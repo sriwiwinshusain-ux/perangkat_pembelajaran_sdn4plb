@@ -6196,11 +6196,13 @@ window.generateSoalDenganGemini = async function(mode) {
       throw new Error(errMsg);
     };
 
-    var hasilParalel = await Promise.all([
-      (nPg > 0 || nMcma > 0) ? callGeminiFast(promptBagian1) : Promise.resolve({ pg: [], pgkMcma: [] }),
-      (nKat > 0 || nIsian > 0 || nUraian > 0) ? callGeminiFast(promptBagian2) : Promise.resolve({ pgkKategori: [], isian: [], uraian: [] })
-    ]);
-
+       var p1 = (nPg > 0 || nMcma > 0)
+      ? callGeminiFast(promptBagian1)
+      : Promise.resolve({ pg: [], pgkMcma: [] });
+    var p2 = (nKat > 0 || nIsian > 0 || nUraian > 0)
+      ? callGeminiFast(promptBagian2)
+      : Promise.resolve({ pgkKategori: [], isian: [], uraian: [] });
+    var hasilParalel = await Promise.all([p1, p2]);
     var parsed = {
       pg: hasilParalel.at(0).pg || [],
       pgkMcma: hasilParalel.at(0).pgkMcma || [],
