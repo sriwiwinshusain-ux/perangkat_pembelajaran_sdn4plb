@@ -4308,6 +4308,12 @@ CP_STANDAR_DB['PJOK'] = CP_STANDAR_DB['Pendidikan Jasmani, Olahraga, dan Kesehat
           </div>
 
           <!-- BAGIAN 1: KISI-KISI SOAL -->
+          <div id="sec-kisi">
+  <div class="no-print" style="display:flex;justify-content:flex-end;gap:8px;margin-bottom:10px;flex-wrap:wrap;">
+    <button type="button" class="btn btn-blue" style="font-size:12px;padding:6px 12px;" onclick="cetakBagianAsesmen('sec-kisi', 'Kisi-Kisi Soal')">🖨️ Cetak / Simpan PDF Kisi-Kisi</button>
+    <button type="button" class="btn btn-green" style="font-size:12px;padding:6px 12px;" onclick="unduhWordBagianAsesmen('sec-kisi', 'Kisi_Kisi_Soal')">📄 Unduh Word Kisi-Kisi (.doc)</button>
+  </div>
+
           ${renderKopSurat(`KISI-KISI PENULISAN SOAL - ${titleDoc}`, `Mata Pelajaran: ${mapel} • Kelas ${kelas} • Semester ${semester} • TA ${appState.context.ta}`)}
           <div class="table-wrap" style="margin-bottom:18px;">
             <table>
@@ -4339,7 +4345,12 @@ CP_STANDAR_DB['PJOK'] = CP_STANDAR_DB['Pendidikan Jasmani, Olahraga, dan Kesehat
         </div>
 
         <!-- BAGIAN 2: NASKAH SOAL (HALAMAN BERIKUTNYA) -->
-        <div class="card page-break">
+      <div class="card page-break" id="sec-naskah">
+  <div class="no-print" style="display:flex;justify-content:flex-end;gap:8px;margin-bottom:10px;flex-wrap:wrap;">
+    <button type="button" class="btn btn-blue" style="font-size:12px;padding:6px 12px;" onclick="cetakBagianAsesmen('sec-naskah', 'Naskah Soal')">🖨️ Cetak / Simpan PDF Soal</button>
+    <button type="button" class="btn btn-green" style="font-size:12px;padding:6px 12px;" onclick="unduhWordBagianAsesmen('sec-naskah', 'Naskah_Soal')">📄 Unduh Word Soal (.doc)</button>
+  </div>
+
           ${renderKopSurat(`NASKAH SOAL - ${titleDoc}`, `Mata Pelajaran: ${mapel} • Kelas ${kelas} • Semester ${semester} • TA ${appState.context.ta}`)}
           <div style="border:1.5px solid #334155;border-radius:10px;padding:10px 14px;margin-bottom:16px;font-size:13px;">
             <div class="grid-2">
@@ -4353,7 +4364,12 @@ CP_STANDAR_DB['PJOK'] = CP_STANDAR_DB['Pendidikan Jasmani, Olahraga, dan Kesehat
         </div>
 
         <!-- BAGIAN 3: KUNCI JAWABAN & PEDOMAN PENSKORAN (HALAMAN BERIKUTNYA) -->
-        <div class="card page-break">
+     <div class="card page-break" id="sec-kunci">
+  <div class="no-print" style="display:flex;justify-content:flex-end;gap:8px;margin-bottom:10px;flex-wrap:wrap;">
+    <button type="button" class="btn btn-blue" style="font-size:12px;padding:6px 12px;" onclick="cetakBagianAsesmen('sec-kunci', 'Kunci Jawaban')">🖨️ Cetak / Simpan PDF Kunci Jawaban</button>
+    <button type="button" class="btn btn-green" style="font-size:12px;padding:6px 12px;" onclick="unduhWordBagianAsesmen('sec-kunci', 'Kunci_Jawaban')">📄 Unduh Word Kunci Jawaban (.doc)</button>
+  </div>
+
           ${renderKopSurat(`KUNCI JAWABAN & PEDOMAN PENSKORAN - ${titleDoc}`, `Mata Pelajaran: ${mapel} • Kelas ${kelas} • Semester ${semester} • TA ${appState.context.ta}`)}
           <div class="table-wrap">
             <table>
@@ -6303,6 +6319,39 @@ window.generateSoalDenganGemini = async function(mode) {
     });
   };
 })();
+window.cetakBagianAsesmen = function(secId, judul) {
+  var el = document.getElementById(secId);
+  if (!el) return;
+  var klon = el.cloneNode(true);
+  klon.querySelectorAll('.no-print').forEach(function(n) { n.remove(); });
+  var win = window.open('', '_blank');
+  if (!win) { alert('Izinkan pop-up pada browser untuk mencetak / menyimpan PDF!'); return; }
+  win.document.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>' + judul + '</title>' +
+    '<style>body{font-family:Arial,sans-serif;font-size:12.5px;color:#0f172a;padding:18px;}table{width:100%;border-collapse:collapse;margin-bottom:12px;}th,td{border:1px solid #334155;padding:6px 8px;text-align:left;vertical-align:top;}th{background:#f1f5f9;font-weight:700;}.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:6px;}.doc-section-title{font-weight:800;margin:12px 0 8px 0;padding:6px 10px;background:#e2e8f0;}@media print{@page{margin:1.2cm;}}</style>' +
+    '</head><body>' + klon.innerHTML + '</body></html>');
+  win.document.close();
+  setTimeout(function() { win.focus(); win.print(); }, 350);
+};
+
+window.unduhWordBagianAsesmen = function(secId, namaFile) {
+  var el = document.getElementById(secId);
+  if (!el) return;
+  var klon = el.cloneNode(true);
+  klon.querySelectorAll('.no-print').forEach(function(n) { n.remove(); });
+  var ctx = appState.context || {};
+  var fullNama = namaFile + '_' + String(ctx.mapel || 'Mapel').replace(/\s+/g, '_') + '_Kelas_' + String(ctx.kelas || '') + '.doc';
+  var htmlWord = '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://w3.org">' +
+    '<head><meta charset="utf-8"><style>body{font-family:Arial,sans-serif;font-size:11pt;color:#000;}table{width:100%;border-collapse:collapse;margin-bottom:10px;}th,td{border:1px solid #000;padding:5px 7px;vertical-align:top;}th{background:#e5e7eb;font-weight:bold;}.doc-section-title{font-weight:bold;margin:10px 0 6px 0;padding:5px 8px;background:#e5e7eb;}</style></head>' +
+    '<body>' + klon.innerHTML + '</body></html>';
+  var blob = new Blob(['\ufeff', htmlWord], { type: 'application/msword;charset=utf-8' });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.href = url;
+  a.download = fullNama;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(function() { document.body.removeChild(a); URL.revokeObjectURL(url); }, 300);
+};
 
     </script>
 
