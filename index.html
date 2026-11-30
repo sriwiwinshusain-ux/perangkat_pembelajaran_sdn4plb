@@ -6134,7 +6134,7 @@ window.generateSoalDenganGemini = async function(mode) {
     materiBuku = Object.keys(babs).map(function(k) { return k + ': ' + String(babs[k]).slice(0, 850); }).join('\n\n');
   }
 
-  var promptText = 'Anda adalah guru SD profesional Kurikulum Merdeka. Susun naskah soal asesmen SD yang ramah anak SD, setiap nomor soal HARUS BERBEDA/UNIK (tidak boleh mengulang soal atau jawaban yang sama), dan sesuai kaidah penulisan soal.\n' +
+   var promptText = 'Anda adalah guru SD profesional Kurikulum Merdeka. Susun naskah soal asesmen SD yang ramah anak SD, setiap nomor soal HARUS BERBEDA/UNIK (tidak boleh mengulang soal atau jawaban yang sama), dan sesuai kaidah penulisan soal.\n' +
     'Identitas: Kelas ' + kelas + ' SD, Semester ' + semester + ', Mapel: ' + mapel + '.\n' +
     'Proporsi Tingkat Kesulitan dari total ' + totalSoal + ' soal: sekitar ' + jmlMudah + ' soal Mudah (70%), ' + jmlSedang + ' soal Sedang (20%), dan ' + jmlSulit + ' soal Sulit (5%).\n' +
     'Jumlah Soal per Bentuk:\n' +
@@ -6143,9 +6143,13 @@ window.generateSoalDenganGemini = async function(mode) {
     '- Pilihan Ganda Kompleks Kategori (4 pernyataan Benar/Salah): ' + nKat + ' soal\n' +
     '- Isian Singkat (jawaban 1-3 kata pasti): ' + nIsian + ' soal\n' +
     '- Uraian (pertanyaan Jelaskan/Sebutkan/Bagaimana): ' + nUraian + ' soal\n\n' +
+    'ATURAN WAJIB STIMULUS SOAL ("bacaan"):\n' +
+    '- Setiap soal PG wajib memiliki "bacaan" berupa cerita pendek, ilustrasi kejadian sehari-hari anak SD, atau fakta kontekstual (2-3 kalimat) yang LANGSUNG MENGARAH KE KUNCI JAWABAN.\n' +
+    '- Jangan hanya menulis definisi umum! Tuliskan situasi/petunjuk konkret di dalam "bacaan" sehingga siswa dapat menemukan atau menyimpulkan kunci jawaban dengan mudah dari bacaan tersebut.\n' +
+    '- Contoh yang BENAR: Jika kunci jawabannya "Norma kesusilaan", maka bacaan berisi cerita: "Siti menemukan dompet milik temannya yang terjatuh di halaman sekolah. Hati nurani Siti tergerak untuk segera mengembalikan dompet tersebut karena merasa tidak jujur jika menyimpannya." Lalu pertanyaan: "Berdasarkan cerita di atas, sikap Siti merupakan penerapan dari norma..."\n\n' +
     'ATURAN KHUSUS KOLOM "kunci":\n' +
     '- Tuliskan LANGSUNG JAWABANNYA SAJA sesuai soal yang dibuat. DILARANG menambahkan kalimat seperti "Memahami konsep dengan baik", "Peserta didik diharapkan", atau penjelasan skor nilai!\n' +
-    '- Contoh kunci PG: "C. Menjaga kebersihan lingkungan sekolah"\n' +
+    '- Contoh kunci PG: "C. Norma kesusilaan"\n' +
     '- Contoh kunci PGK MCMA: "Pernyataan 1 dan 3"\n' +
     '- Contoh kunci PGK Kategori: "1) Benar, 2) Salah, 3) Benar, 4) Salah"\n' +
     '- Contoh kunci Isian Singkat: "Gotong royong"\n' +
