@@ -4278,14 +4278,15 @@ CP_STANDAR_DB['PJOK'] = CP_STANDAR_DB['Pendidikan Jasmani, Olahraga, dan Kesehat
                   • Uraian = <strong>5</strong><br>
                            <em>Total Skor Maksimal: <strong>${generated.totalSkorMaks}</strong></em>
         </div>
-        <div class="form-group" style="margin-top:8px;margin-bottom:0;">
-          <label class="form-label" style="color:#78350f;font-weight:800;">Tingkat Kesulitan & Bahasa Soal (Siswa SD)</label>
-          <select class="form-control" onchange="updateAsesmenCfg('kesulitan', this.value); renderCurrentMenu();">
-            <option value="mudah" ${(cfg.kesulitan || 'mudah') === 'mudah' ? 'selected' : ''}>Mudah (Kalimat Pendek & Sederhana untuk SD)</option>
-            <option value="sedang" ${cfg.kesulitan === 'sedang' ? 'selected' : ''}>Sedang (Cerita Singkat & Penerapan Sehari-hari)</option>
-            <option value="sulit" ${cfg.kesulitan === 'sulit' ? 'selected' : ''}>Sulit (Studi Kasus & Penalaran / HOTS SD)</option>
-          </select>
+               <div style="margin-top:8px;padding:10px 12px;background:#fff;border:1px solid #cbd5e1;border-radius:10px;font-size:12px;">
+          <div style="font-weight:800;color:#78350f;margin-bottom:4px;">Proporsi Tingkat Kesulitan Soal Otomatis:</div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;color:#334155;">
+            <span style="background:#dcfce7;color:#166534;padding:3px 8px;border-radius:6px;font-weight:700;">Mudah: 70%</span>
+            <span style="background:#fef9c3;color:#854d0e;padding:3px 8px;border-radius:6px;font-weight:700;">Sedang: 20%</span>
+            <span style="background:#fee2e2;color:#991b1b;padding:3px 8px;border-radius:6px;font-weight:700;">Sulit: 5%</span>
+          </div>
         </div>
+
         <button type="button" class="btn btn-green btn-block" style="margin-top:10px;" onclick="renderCurrentMenu();">Susun Naskah Soal Sekarang</button>
                 <div style="margin-top:10px;padding:10px 12px;background:#eef2ff;border:1.5px solid #6366f1;border-radius:10px;">
           <label class="form-label" style="color:#312e81;font-size:12px;margin-bottom:4px;">✨ Gemini AI Pembuat Soal Otomatis (Soal Unik Sesuai Buku Siswa &amp; TP)</label>
@@ -6110,7 +6111,17 @@ window.generateSoalDenganGemini = async function(mode) {
   var semester = String(ctx.semester || '1');
   var mapel = String(ctx.mapel || '');
   var cfg = appState.asesmenConfig || {};
-  var kesulitan = cfg.kesulitan || 'mudah';
+
+  var nPg = Number(cfg.pg) || 0;
+  var nMcma = Number(cfg.pgkMcma) || 0;
+  var nKat = Number(cfg.pgkKategori) || 0;
+  var nIsian = Number(cfg.isian) || 0;
+  var nUraian = Number(cfg.uraian) || 0;
+  var totalSoal = Math.max(1, nPg + nMcma + nKat + nIsian + nUraian);
+
+  var jmlSulit = Math.max(nUraian > 0 ? 1 : 0, Math.round(totalSoal * 0.05));
+  var jmlSedang = Math.max(1, Math.round(totalSoal * 0.20));
+  var jmlMudah = Math.max(1, totalSoal - jmlSedang - jmlSulit);
 
   var daftarTp = (appState.atpList || []).filter(function(a) {
     return String(a.kelas || '').trim() === kelas && String(a.semester || '').trim() === semester && String(a.mapel || '').trim() === mapel;
@@ -6120,31 +6131,39 @@ window.generateSoalDenganGemini = async function(mode) {
   var materiBuku = '';
   if (appState.bukuPdfData && appState.bukuPdfData[kelas + '_' + mapel] && appState.bukuPdfData[kelas + '_' + mapel].perBab) {
     var babs = appState.bukuPdfData[kelas + '_' + mapel].perBab;
-    materiBuku = Object.keys(babs).map(function(k) { return k + ': ' + String(babs[k]).slice(0, 800); }).join('\n\n');
+    materiBuku = Object.keys(babs).map(function(k) { return k + ': ' + String(babs[k]).slice(0, 850); }).join('\n\n');
   }
 
-  var promptText = 'Anda adalah guru SD profesional Kurikulum Merdeka. Susun naskah soal asesmen SD yang ramah anak SD, komunikatif, bervariasi (tidak mengulang kalimat sama), dan sesuai kaidah penulisan soal.\n' +
-    'Identitas: Kelas ' + kelas + ' SD, Semester ' + semester + ', Mapel: ' + mapel + ', Tingkat Kesulitan: ' + kesulitan.toUpperCase() + '.\n' +
-    'Jumlah Soal:\n' +
-    '- Pilihan Ganda (PG, 4 opsi A/B/C/D): ' + (Number(cfg.pg) || 0) + ' soal\n' +
-    '- Pilihan Ganda Kompleks MCMA (lebih dari 1 jawaban benar): ' + (Number(cfg.pgkMcma) || 0) + ' soal\n' +
-    '- Pilihan Ganda Kompleks Kategori (Benar/Salah): ' + (Number(cfg.pgkKategori) || 0) + ' soal\n' +
-    '- Isian Singkat (jawaban 1-2 kata pasti): ' + (Number(cfg.isian) || 0) + ' soal\n' +
-    '- Uraian (pertanyaan Jelaskan/Sebutkan/Bagaimana): ' + (Number(cfg.uraian) || 0) + ' soal\n\n' +
+  var promptText = 'Anda adalah guru SD profesional Kurikulum Merdeka. Susun naskah soal asesmen SD yang ramah anak SD, setiap nomor soal HARUS BERBEDA/UNIK (tidak boleh mengulang soal atau jawaban yang sama), dan sesuai kaidah penulisan soal.\n' +
+    'Identitas: Kelas ' + kelas + ' SD, Semester ' + semester + ', Mapel: ' + mapel + '.\n' +
+    'Proporsi Tingkat Kesulitan dari total ' + totalSoal + ' soal: sekitar ' + jmlMudah + ' soal Mudah (70%), ' + jmlSedang + ' soal Sedang (20%), dan ' + jmlSulit + ' soal Sulit (5%).\n' +
+    'Jumlah Soal per Bentuk:\n' +
+    '- Pilihan Ganda (PG, 4 opsi A/B/C/D, acak posisi kunci jawaban A/B/C/D agar tidak A semua): ' + nPg + ' soal\n' +
+    '- Pilihan Ganda Kompleks MCMA (4 pernyataan, lebih dari 1 jawaban benar): ' + nMcma + ' soal\n' +
+    '- Pilihan Ganda Kompleks Kategori (4 pernyataan Benar/Salah): ' + nKat + ' soal\n' +
+    '- Isian Singkat (jawaban 1-3 kata pasti): ' + nIsian + ' soal\n' +
+    '- Uraian (pertanyaan Jelaskan/Sebutkan/Bagaimana): ' + nUraian + ' soal\n\n' +
+    'ATURAN KHUSUS KOLOM "kunci":\n' +
+    '- Tuliskan LANGSUNG JAWABANNYA SAJA sesuai soal yang dibuat. DILARANG menambahkan kalimat seperti "Memahami konsep dengan baik", "Peserta didik diharapkan", atau penjelasan skor nilai!\n' +
+    '- Contoh kunci PG: "C. Menjaga kebersihan lingkungan sekolah"\n' +
+    '- Contoh kunci PGK MCMA: "Pernyataan 1 dan 3"\n' +
+    '- Contoh kunci PGK Kategori: "1) Benar, 2) Salah, 3) Benar, 4) Salah"\n' +
+    '- Contoh kunci Isian Singkat: "Gotong royong"\n' +
+    '- Contoh kunci Uraian: langsung jawaban inti pertanyaan secara ringkas dan jelas.\n\n' +
     'Tujuan Pembelajaran (TP):\n' + (teksTp || mapel) + '\n\n' +
     'Referensi Materi Buku Siswa:\n' + (materiBuku || 'Gunakan materi pokok Kurikulum Merdeka SD sesuai TP di atas.') + '\n\n' +
     'Balas HANYA dalam format JSON valid tanpa markdown dengan struktur:\n' +
-    '{"pg":[{"no":1,"tp":"kodeTP","indikator":"...","bacaan":"...","tanya":"...","opsi":["A. ...","B. ...","C. ...","D. ..."],"kunci":"A","pembahasan":"..."}],' +
-    '"pgkMcma":[{"no":1,"tp":"kodeTP","indikator":"...","tanya":"...","pernyataan":["...","...","...","..."],"kunci":"1 dan 3","pembahasan":"..."}],' +
-    '"pgkKategori":[{"no":1,"tp":"kodeTP","indikator":"...","tanya":"...","baris":[{"teks":"...","kunci":"Benar"},{"teks":"...","kunci":"Salah"}],"pembahasan":"..."}],' +
-    '"isian":[{"no":1,"tp":"kodeTP","indikator":"...","tanya":"... ....","kunci":"...","pembahasan":"..."}],' +
-    '"uraian":[{"no":1,"tp":"kodeTP","indikator":"...","tanya":"...","kunci":"...","pembahasan":"..."}]}';
+    '{"pg":[{"no":1,"tp":"kodeTP","indikator":"...","bacaan":"...","tanya":"...","opsi":["A. ...","B. ...","C. ...","D. ..."],"kunci":"..."}],' +
+    '"pgkMcma":[{"no":1,"tp":"kodeTP","indikator":"...","tanya":"...","pernyataan":["...","...","...","..."],"kunci":"..."}],' +
+    '"pgkKategori":[{"no":1,"tp":"kodeTP","indikator":"...","tanya":"...","baris":[{"teks":"...","kunci":"Benar"},{"teks":"...","kunci":"Salah"},{"teks":"...","kunci":"Benar"},{"teks":"...","kunci":"Salah"}],"kunci":"1) Benar, 2) Salah, 3) Benar, 4) Salah"}],' +
+    '"isian":[{"no":1,"tp":"kodeTP","indikator":"...","tanya":"... ....","kunci":"..."}],' +
+    '"uraian":[{"no":1,"tp":"kodeTP","indikator":"...","tanya":"...","kunci":"..."}]}';
 
   if (btn) btn.disabled = true;
-  if (st) st.textContent = '⏳ Gemini AI sedang menyusun soal sesuai Buku Siswa & TP Anda (5-15 detik)...';
+  if (st) st.textContent = '⏳ Gemini AI sedang menyusun soal & kunci jawaban unik (5-15 detik)...';
 
-    try {
-        var models = ['gemini-3.8-flash', 'gemini-3.8-pro', 'gemini-2.5-flash-lite', 'gemini-2.0-flash'];
+  try {
+    var models = ['gemini-3.8-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash'];
     try {
       var listRes = await fetch('https://generativelanguage.' + 'googleapis.com' + '/v1beta/models?key=' + encodeURIComponent(apiKey));
       var listJson = await listRes.json();
@@ -6166,7 +6185,7 @@ window.generateSoalDenganGemini = async function(mode) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           contents: [{ parts: [{ text: promptText }] }],
-          generationConfig: { temperature: 0.7, responseMimeType: 'application/json' }
+          generationConfig: { temperature: 0.75, responseMimeType: 'application/json' }
         })
       });
       var json = await res.json();
@@ -6179,7 +6198,7 @@ window.generateSoalDenganGemini = async function(mode) {
     if (!rawOut) throw new Error(lastErr);
     var parsed = JSON.parse(rawOut);
 
-        if (!appState.geminiAsesmenCache) appState.geminiAsesmenCache = {};
+    if (!appState.geminiAsesmenCache) appState.geminiAsesmenCache = {};
     var cacheKey = mode + '_' + kelas + '_' + semester + '_' + mapel;
     appState.geminiAsesmenCache[cacheKey] = parsed;
     if (typeof saveState === 'function') saveState();
@@ -6201,21 +6220,33 @@ window.generateSoalDenganGemini = async function(mode) {
     var g = appState.geminiAsesmenCache && appState.geminiAsesmenCache[cacheKey];
     if (!g || typeof g !== 'object') return baseRes;
 
-    var kisiHtml = '', naskahHtml = '', kunciHtml = '';
+    var oldKisi = Array.isArray(baseRes.kisiRows) ? baseRes.kisiRows : [];
+    var newKisi = [];
+    var newKunci = [];
+    var naskahHtml = '';
     var noUrut = 1;
-    var addKisi = function(no, tp, ind, bentuk, bobot) {
-      kisiHtml += '<tr><td style="text-align:center;">' + no + '</td><td>' + escapeHtml(tp || '-') + '</td><td>' + escapeHtml(ind || '-') + '</td><td>' + bentuk + '</td><td style="text-align:center;">L2</td><td style="text-align:center;">' + bobot + '</td></tr>';
-    };
-    var addKunci = function(no, bentuk, kunci, bahas, bobot) {
-      kunciHtml += '<tr><td style="text-align:center;">' + no + '</td><td>' + bentuk + '</td><td><strong>' + escapeHtml(kunci || '-') + '</strong></td><td>' + escapeHtml(bahas || '-') + '</td><td style="text-align:center;">' + bobot + '</td></tr>';
+
+    var pushKisiDanKunci = function(no, tp, ind, bentuk, kunciTeks, skor) {
+      var prev = oldKisi.find(function(k) { return Number(k.noSoal) === no; }) || {};
+      newKisi.push({
+        kodeTp: prev.kodeTp || tp || '-',
+        indikator: ind || prev.indikator || '-',
+        level: prev.level || 'L1',
+        bentuk: prev.bentuk || bentuk,
+        noSoal: no
+      });
+      newKunci.push({
+        noSoal: no,
+        uraianJawaban: '<strong>' + escapeHtml(String(kunciTeks || '-').trim()) + '</strong>',
+        skor: skor
+      });
     };
 
     if (Array.isArray(g.pg) && g.pg.length) {
-      naskahHtml += '<div style="background:#14532d;color:#fff;padding:8px 12px;border-radius:8px;font-weight:800;margin:14px 0 10px 0;">I. PILIHAN GANDA (Pilihlah satu jawaban yang paling tepat!)</div>';
+      naskahHtml += '<div class="doc-section-title">I. PILIHAN GANDA (Pilihlah satu jawaban yang paling tepat!)</div>';
       g.pg.forEach(function(item) {
         var no = noUrut++;
-        addKisi(no, item.tp, item.indikator, 'Pilihan Ganda', 1);
-        addKunci(no, 'Pilihan Ganda', item.kunci, item.pembahasan, 1);
+        pushKisiDanKunci(no, item.tp, item.indikator, 'Pilihan Ganda', item.kunci, 1);
         var bac = item.bacaan ? '<div style="background:#f8fafc;border-left:4px solid #16a34a;padding:8px 12px;margin-bottom:6px;border-radius:6px;font-size:12.5px;">' + escapeHtml(item.bacaan) + '</div>' : '';
         var ops = Array.isArray(item.opsi) ? item.opsi.map(function(o) { return escapeHtml(o) + '<br>'; }).join('') : '';
         naskahHtml += '<div style="margin-bottom:14px;font-size:13px;">' + bac + '<div style="font-weight:700;margin-bottom:4px;">' + no + '. ' + escapeHtml(item.tanya) + '</div><div style="padding-left:18px;">' + ops + '</div></div>';
@@ -6223,56 +6254,53 @@ window.generateSoalDenganGemini = async function(mode) {
     }
 
     if (Array.isArray(g.pgkMcma) && g.pgkMcma.length) {
-      naskahHtml += '<div style="background:#713f12;color:#fff;padding:8px 12px;border-radius:8px;font-weight:800;margin:14px 0 10px 0;">II. PILIHAN GANDA KOMPLEKS - MCMA (Berilah tanda centang &#10003; pada pernyataan yang benar!)</div>';
+      naskahHtml += '<div class="doc-section-title">II. PILIHAN GANDA KOMPLEKS - MCMA (Berilah tanda centang &#10003; pada pernyataan yang benar!)</div>';
       g.pgkMcma.forEach(function(item) {
         var no = noUrut++;
-        addKisi(no, item.tp, item.indikator, 'PGK MCMA', 2);
-        addKunci(no, 'PGK MCMA', item.kunci, item.pembahasan, 2);
+        pushKisiDanKunci(no, item.tp, item.indikator, 'PGK MCMA', item.kunci, 4);
         var pers = Array.isArray(item.pernyataan) ? item.pernyataan.map(function(p) { return '&#9744; ' + escapeHtml(p) + '<br>'; }).join('') : '';
         naskahHtml += '<div style="margin-bottom:14px;font-size:13px;"><div style="font-weight:700;margin-bottom:4px;">' + no + '. ' + escapeHtml(item.tanya) + '</div><div style="padding-left:18px;">' + pers + '</div></div>';
       });
     }
 
     if (Array.isArray(g.pgkKategori) && g.pgkKategori.length) {
-      naskahHtml += '<div style="background:#1e3a8a;color:#fff;padding:8px 12px;border-radius:8px;font-weight:800;margin:14px 0 10px 0;">III. PILIHAN GANDA KOMPLEKS - KATEGORI (Tentukan Benar atau Salah!)</div>';
+      naskahHtml += '<div class="doc-section-title">III. PILIHAN GANDA KOMPLEKS - KATEGORI (Tentukan Benar atau Salah!)</div>';
       g.pgkKategori.forEach(function(item) {
         var no = noUrut++;
-        addKisi(no, item.tp, item.indikator, 'PGK Kategori', 2);
-        addKunci(no, 'PGK Kategori', item.kunci, item.pembahasan, 2);
+        var ringkasKat = item.kunci || (Array.isArray(item.baris) ? item.baris.map(function(b, idx) { return (idx + 1) + ') ' + b.kunci; }).join(', ') : '-');
+        pushKisiDanKunci(no, item.tp, item.indikator, 'PGK Kategori', ringkasKat, 4);
         var rows = Array.isArray(item.baris) ? item.baris.map(function(b) { return '<tr><td>' + escapeHtml(b.teks) + '</td><td style="text-align:center;">&#9744;</td><td style="text-align:center;">&#9744;</td></tr>'; }).join('') : '';
         naskahHtml += '<div style="margin-bottom:14px;font-size:13px;"><div style="font-weight:700;margin-bottom:4px;">' + no + '. ' + escapeHtml(item.tanya) + '</div><table style="width:100%;border-collapse:collapse;margin-top:4px;"><thead><tr><th>Pernyataan</th><th style="width:70px;">Benar</th><th style="width:70px;">Salah</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
       });
     }
 
     if (Array.isArray(g.isian) && g.isian.length) {
-      naskahHtml += '<div style="background:#831843;color:#fff;padding:8px 12px;border-radius:8px;font-weight:800;margin:14px 0 10px 0;">IV. ISIAN SINGKAT (Isilah titik-titik di bawah ini dengan jawaban yang tepat!)</div>';
+      naskahHtml += '<div class="doc-section-title">IV. ISIAN SINGKAT (Isilah titik-titik di bawah ini dengan jawaban yang tepat!)</div>';
       g.isian.forEach(function(item) {
         var no = noUrut++;
-        addKisi(no, item.tp, item.indikator, 'Isian Singkat', 2);
-        addKunci(no, 'Isian Singkat', item.kunci, item.pembahasan, 2);
+        pushKisiDanKunci(no, item.tp, item.indikator, 'Isian Singkat', item.kunci, 2);
         naskahHtml += '<div style="margin-bottom:10px;font-size:13px;"><strong>' + no + '.</strong> ' + escapeHtml(item.tanya) + '</div>';
       });
     }
 
     if (Array.isArray(g.uraian) && g.uraian.length) {
-      naskahHtml += '<div style="background:#312e81;color:#fff;padding:8px 12px;border-radius:8px;font-weight:800;margin:14px 0 10px 0;">V. URAIAN (Jawablah pertanyaan berikut dengan jelas dan lengkap!)</div>';
+      naskahHtml += '<div class="doc-section-title">V. URAIAN (Jawablah pertanyaan berikut dengan jelas dan lengkap!)</div>';
       g.uraian.forEach(function(item) {
         var no = noUrut++;
-        addKisi(no, item.tp, item.indikator, 'Uraian', 4);
-        addKunci(no, 'Uraian', item.kunci, item.pembahasan, 4);
+        pushKisiDanKunci(no, item.tp, item.indikator, 'Uraian', item.kunci, 5);
         naskahHtml += '<div style="margin-bottom:14px;font-size:13px;"><strong>' + no + '.</strong> ' + escapeHtml(item.tanya) + '<div style="border-bottom:1px dotted #94a3b8;height:22px;margin-top:4px;"></div><div style="border-bottom:1px dotted #94a3b8;height:22px;"></div></div>';
       });
     }
 
     return Object.assign({}, baseRes, {
-      kisiRowsHtml: kisiHtml || baseRes.kisiRowsHtml,
+      kisiRows: newKisi.length ? newKisi : baseRes.kisiRows,
       naskahHtml: naskahHtml || baseRes.naskahHtml,
-      kunciRowsHtml: kunciHtml || baseRes.kunciRowsHtml
+      kunciRows: newKunci.length ? newKunci : baseRes.kunciRows
     });
   };
 })();
 
-</script>
+    </script>
 
 </body>
 </html>
