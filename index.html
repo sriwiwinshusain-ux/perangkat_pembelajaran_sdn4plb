@@ -6173,7 +6173,7 @@ window.generateSoalDenganGemini = async function(mode) {
   if (st) st.textContent = '⚡ Menyusun soal & stimulus gambar secara paralel (3–6 detik)...';
   try {
     var callGeminiFast = async function(pText) {
-      var fastModels = ['gemini-2.5-flash-lite', 'gemini-2.5-flash'];
+            var fastModels = ['gemini-3.8-flash', 'gemini-flash-latest'];
       var errMsg = 'Server Gemini sibuk.';
       for (var m = 0; m < fastModels.length; m++) {
         var ep = 'https://generativelanguage.' + 'googleapis.com' + '/v1beta/models/' + fastModels.at(m) + ':generateContent?key=' + encodeURIComponent(apiKey);
