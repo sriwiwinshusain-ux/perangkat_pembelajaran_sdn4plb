@@ -6542,15 +6542,15 @@ window.bagikanLinkUjianSiswa = async function() {
   }
 };
 
-window.tarikNilaiDariServer = async function(silent) {
+window.tarikNilaiDariServer = function(silent) {
   var st = window.ujianOnlineState;
   if (!silent) {
     st.statusSync = '⏳ Menarik nilai terbaru dari HP siswa...';
     if (typeof renderCurrentMenu === 'function') renderCurrentMenu();
   }
-  try {
-    var res = await fetch(window.UO_WEBAPP_URL + '?action=nilai&t=' + Date.now());
-    var rows = await res.json();
+  var cbName = 'uoNilaiCb_' + Date.now();
+  window[cbName] = function(rows) {
+    delete window[cbName];
     if (Array.isArray(rows)) {
       if (!Array.isArray(appState.hasilUjianOnline)) appState.hasilUjianOnline = [];
       var existingIds = {};
@@ -6566,10 +6566,18 @@ window.tarikNilaiDariServer = async function(silent) {
       if (typeof saveState === 'function') saveState();
       st.statusSync = baru > 0 ? '✅ Berhasil menarik ' + baru + ' nilai baru dari siswa!' : '✅ Data nilai sudah paling baru.';
     }
-  } catch (e) {
-    if (!silent) st.statusSync = '⚠️ Tidak dapat terhubung ke server nilai saat ini.';
-  }
-  if (!silent && typeof renderCurrentMenu === 'function') renderCurrentMenu();
+    if (!silent && typeof renderCurrentMenu === 'function') renderCurrentMenu();
+  };
+  var sc = document.createElement('script');
+  sc.src = window.UO_WEBAPP_URL + '?action=nilai&callback=' + cbName + '&t=' + Date.now();
+  sc.onerror = function() {
+    delete window[cbName];
+    if (!silent) {
+      st.statusSync = '⚠️ Tidak dapat terhubung ke server nilai saat ini.';
+      if (typeof renderCurrentMenu === 'function') renderCurrentMenu();
+    }
+  };
+  document.body.appendChild(sc);
 };
 
 window.kirimUjianOnlineSiswa = async function() {
@@ -6861,21 +6869,24 @@ window.viewUjianOnline = function(isSiswaOnly) {
     window.isModeSiswaLink = true;
     window.ujianOnlineState.modeSoal = params.get('mode') || 'asesmen_tp';
     document.body.innerHTML = '<div id="siswa-ujian-root" style="max-width:860px;margin:18px auto;padding:0 12px;"><div class="card" style="text-align:center;padding:30px;">⏳ Memuat lembar soal ujian online...</div></div>';
-      fetch(window.UO_WEBAPP_URL + '?action=soal&t=' + Date.now(), { redirect: 'follow' })
-      .then(function(r) { return r.text(); })
-      .then(function(txt) {
-        var data = null;
-        try { data = JSON.parse(txt); } catch (e) {}
-        if (data && Array.isArray(data.soal) && data.soal.length) {
-          window.ujianOnlineState.remoteSoal = data;
-        }
-        var root = document.getElementById('siswa-ujian-root');
-        if (root) root.innerHTML = window.viewUjianOnline(true);
-      })
-      .catch(function(err) {
-        var root = document.getElementById('siswa-ujian-root');
-        if (root) root.innerHTML = '<div class="card" style="color:#b91c1c;text-align:center;">❌ Gagal memuat soal (' + (err && err.message ? err.message : 'Koneksi terputus') + '). Muat ulang halaman.</div>';
-      });
+         var cbSoal = 'uoSoalCb_' + Date.now();
+    window[cbSoal] = function(data) {
+      delete window[cbSoal];
+      if (data && Array.isArray(data.soal) && data.soal.length) {
+        window.ujianOnlineState.remoteSoal = data;
+      }
+      var root = document.getElementById('siswa-ujian-root');
+      if (root) root.innerHTML = window.viewUjianOnline(true);
+    };
+    var scSoal = document.createElement('script');
+    scSoal.src = window.UO_WEBAPP_URL + '?action=soal&callback=' + cbSoal + '&t=' + Date.now();
+    scSoal.onerror = function() {
+      delete window[cbSoal];
+      var root = document.getElementById('siswa-ujian-root');
+      if (root) root.innerHTML = '<div class="card" style="color:#b91c1c;text-align:center;">❌ Gagal memuat soal. Pastikan guru sudah menekan tombol <b>Bagikan & Salin Link Ujian Siswa</b> lalu muat ulang halaman.</div>';
+    };
+    document.body.appendChild(scSoal);
+     return;
   }
 
   if (typeof renderCurrentMenu !== 'function') return;
