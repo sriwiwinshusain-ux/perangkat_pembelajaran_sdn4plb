@@ -6172,36 +6172,39 @@ window.generateSoalDenganGemini = async function(mode) {
   if (btn) btn.disabled = true;
   if (st) st.textContent = '⚡ Menyusun soal & stimulus gambar secara paralel (3–6 detik)...';
   try {
-    var callGeminiFast = async function(pText) {
-            var fastModels = ['gemini-3.8-flash', 'gemini-flash-latest'];
-      var errMsg = 'Server Gemini sibuk.';
+       var callGeminiFast = async function(pText) {
+      var fastModels = ['gemini-3.8-flash-lite', 'gemini-3.8-flash', 'gemini-3.5-flash', 'gemini-flash-latest'];
+      var errMsg = 'Server Gemini sedang sibuk.';
       for (var m = 0; m < fastModels.length; m++) {
-        var ep = 'https://generativelanguage.' + 'googleapis.com' + '/v1beta/models/' + fastModels.at(m) + ':generateContent?key=' + encodeURIComponent(apiKey);
-        var res = await fetch(ep, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [{ parts: [{ text: pText }] }],
-            generationConfig: { temperature: 0.7, responseMimeType: 'application/json', thinkingConfig: { thinkingBudget: 0 } }
-          })
-        });
-        var j = await res.json();
-        if (res.ok && j.candidates && j.candidates.at(0)) {
-          var cleanTxt = j.candidates.at(0).content.parts.at(0).text.replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim();
-          return JSON.parse(cleanTxt);
+        for (var coba = 0; coba < 2; coba++) {
+          var ep = 'https://generativelanguage.' + 'googleapis.com' + '/v1beta/models/' + fastModels.at(m) + ':generateContent?key=' + encodeURIComponent(apiKey);
+          var res = await fetch(ep, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: pText }] }],
+              generationConfig: { temperature: 0.7, responseMimeType: 'application/json' }
+            })
+          });
+          var j = await res.json();
+          if (res.ok && j.candidates && j.candidates.at(0)) {
+            var cleanTxt = j.candidates.at(0).content.parts.at(0).text.replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim();
+            return JSON.parse(cleanTxt);
+          }
+          errMsg = (j.error && j.error.message) || errMsg;
+          if (res.status === 503 || /high demand|overloaded/i.test(errMsg)) {
+            await new Promise(function(r) { setTimeout(r, 1500); });
+            continue;
+          }
+          break;
         }
-        errMsg = (j.error && j.error.message) || errMsg;
       }
       throw new Error(errMsg);
     };
 
-           var p1 = (jmlPg > 0 || jmlMcma > 0)
-      ? callGeminiFast(promptBagian1)
-      : Promise.resolve({ pg: [], pgkMcma: [] });
-        var p2 = (jmlKat > 0 || jmlIsian > 0 || jmlUraian > 0)
-      ? callGeminiFast(promptBagian2)
-      : Promise.resolve({ pgkKategori: [], isian: [], uraian: [] });
-    var hasilParalel = await Promise.all([p1, p2]);
+    var resBag1 = (jmlPg > 0 || jmlMcma > 0) ? await callGeminiFast(promptBagian1) : { pg: [], pgkMcma: [] };
+    var resBag2 = (jmlKat > 0 || jmlIsian > 0 || jmlUraian > 0) ? await callGeminiFast(promptBagian2) : { pgkKategori: [], isian: [], uraian: [] };
+    var hasilParalel = [resBag1, resBag2];
     var parsed = {
       pg: hasilParalel.at(0).pg || [],
       pgkMcma: hasilParalel.at(0).pgkMcma || [],
