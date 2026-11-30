@@ -6294,20 +6294,71 @@ window.generateSoalDenganGemini = async function(mode) {
     } else if (tag === 'simbol') {
       svg = '<svg viewBox="0 0 220 95" width="220" height="95"><circle cx="110" cy="46" r="30" fill="#fef08a" stroke="#ca8a04" stroke-width="2"/><polygon points="110,22 117,39 135,39 120,50 125,67 110,56 95,67 100,50 85,39 103,39" fill="#eab308"/></svg>';
     }
-    var lblHtml = (svg && lbl) ? '<div style="font-size:11px;color:#475569;margin-top:3px;font-weight:600;">' + lbl + '</div>' : '';
-    var imgHtml = svg ? '<div style="text-align:center;margin-bottom:6px;padding:6px;background:#fff;border:1px solid #cbd5e1;border-radius:6px;">' + svg + lblHtml + '</div>' : '';
+       var lblHtml = (svg && lbl) ? '<div style="font-size:11px;color:#475569;margin-top:3px;font-weight:600;">' + lbl + '</div>' : '';
+    var customImg = String(it && it.customImg || '').trim();
+    var finalImg = customImg
+      ? '<img src="' + customImg + '" style="max-width:260px;max-height:170px;border-radius:6px;display:inline-block;" alt="Gambar Soal" />'
+      : svg;
+    var imgHtml = finalImg ? '<div style="text-align:center;margin-bottom:6px;padding:6px;background:#fff;border:1px solid #cbd5e1;border-radius:6px;">' + finalImg + (customImg ? '' : lblHtml) + '</div>' : '';
     var bacStr = String(it && it.bacaan || '').trim();
     var bacHtml = bacStr ? '<div>' + escapeHtml(bacStr) + '</div>' : '';
-    if (!imgHtml && !bacHtml) return '';
-    return '<div style="background:#f8fafc;border-left:4px solid #16a34a;padding:8px 12px;margin-bottom:6px;border-radius:6px;font-size:12.5px;">' + imgHtml + bacHtml + '</div>';
+    var jenisKey = String(it && it._jenisKey || 'pg');
+    var idxItem = Number(it && it._idxItem || 0);
+    var cKeyEnc = encodeURIComponent(cacheKey);
+    var btnUploadHtml = '<div class="no-print" style="margin-top:6px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;">' +
+      '<label style="cursor:pointer;background:#e0f2fe;color:#0369a1;border:1px solid #7dd3fc;padding:2px 8px;border-radius:5px;font-size:11px;font-weight:600;">🖼️ ' + (customImg ? 'Ganti Gambar' : 'Unggah Gambar') +
+      '<input type="file" accept="image/*" style="display:none;" onchange="window.unggahGambarSoal(\'' + cKeyEnc + '\',\'' + jenisKey + '\',' + idxItem + ',this)" /></label>' +
+      ((customImg || svg) ? '<button type="button" onclick="window.hapusGambarSoal(\'' + cKeyEnc + '\',\'' + jenisKey + '\',' + idxItem + ')" style="cursor:pointer;background:#fee2e2;color:#b91c1c;border:1px solid #fca5a5;padding:2px 8px;border-radius:5px;font-size:11px;font-weight:600;">🗑️ Hapus Gambar</button>' : '') +
+      '</div>';
+    return '<div style="background:#f8fafc;border-left:4px solid #16a34a;padding:8px 12px;margin-bottom:6px;border-radius:6px;font-size:12.5px;">' + imgHtml + bacHtml + btnUploadHtml + '</div>';
   };
+
+  if (!window.unggahGambarSoal) {
+    window.unggahGambarSoal = function(cKeyEnc, jenis, idx, inputEl) {
+      var file = inputEl && inputEl.files && inputEl.files.at(0);
+      if (!file) return;
+      var reader = new FileReader();
+      reader.onload = function(ev) {
+        var img = new Image();
+        img.onload = function() {
+          var maxW = 420;
+          var scale = img.width > maxW ? (maxW / img.width) : 1;
+          var canvas = document.createElement('canvas');
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
+          var ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          var dataUrl = canvas.toDataURL('image/jpeg', 0.82);
+          var cKey = decodeURIComponent(cKeyEnc);
+          var cacheObj = appState.geminiAsesmenCache && appState.geminiAsesmenCache[cKey];
+          if (cacheObj && Array.isArray(cacheObj[jenis]) && cacheObj[jenis][idx]) {
+            cacheObj[jenis][idx].customImg = dataUrl;
+            if (typeof saveState === 'function') saveState();
+            if (typeof renderCurrentMenu === 'function') renderCurrentMenu();
+          }
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    };
+    window.hapusGambarSoal = function(cKeyEnc, jenis, idx) {
+      var cKey = decodeURIComponent(cKeyEnc);
+      var cacheObj = appState.geminiAsesmenCache && appState.geminiAsesmenCache[cKey];
+      if (cacheObj && Array.isArray(cacheObj[jenis]) && cacheObj[jenis][idx]) {
+        cacheObj[jenis][idx].customImg = '';
+        cacheObj[jenis][idx].gambarTag = '';
+        if (typeof saveState === 'function') saveState();
+        if (typeof renderCurrentMenu === 'function') renderCurrentMenu();
+      }
+    };
+  }
 
   if (Array.isArray(g.pg) && g.pg.length) {
     naskahHtml += '<div class="doc-section-title">I. PILIHAN GANDA (Pilihlah satu jawaban yang paling tepat!)</div>';
-    g.pg.forEach(function(item) {
+    g.pg.forEach(function(item, idx) {
       var no = noUrut++;
       pushKisiDanKunci(no, item.tp, item.indikator, 'Pilihan Ganda', item.kunci, 1);
-      var bac = renderStimulusGambar(item);
+      var bac = renderStimulusGambar(Object.assign({}, item, { _jenisKey: 'pg', _idxItem: idx }));
       var ops = Array.isArray(item.opsi) ? item.opsi.map(function(o) { return escapeHtml(o) + '<br>'; }).join('') : '';
       naskahHtml += '<div style="margin-bottom:14px;font-size:13px;">' + bac + '<div style="font-weight:700;margin-bottom:4px;">' + no + '. ' + escapeHtml(item.tanya) + '</div><div style="padding-left:18px;">' + ops + '</div></div>';
     });
@@ -6315,10 +6366,10 @@ window.generateSoalDenganGemini = async function(mode) {
 
   if (Array.isArray(g.pgkMcma) && g.pgkMcma.length) {
     naskahHtml += '<div class="doc-section-title">II. PILIHAN GANDA KOMPLEKS - MCMA (Berilah tanda centang &#10003; pada pernyataan yang benar!)</div>';
-    g.pgkMcma.forEach(function(item) {
+    g.pgkMcma.forEach(function(item, idx) {
       var no = noUrut++;
       pushKisiDanKunci(no, item.tp, item.indikator, 'PGK MCMA', item.kunci, 4);
-      var bac = renderStimulusGambar(item);
+      var bac = renderStimulusGambar(Object.assign({}, item, { _jenisKey: 'pgkMcma', _idxItem: idx }));
       var pers = Array.isArray(item.pernyataan) ? item.pernyataan.map(function(p) { return '&#9744; ' + escapeHtml(p) + '<br>'; }).join('') : '';
       naskahHtml += '<div style="margin-bottom:14px;font-size:13px;">' + bac + '<div style="font-weight:700;margin-bottom:4px;">' + no + '. ' + escapeHtml(item.tanya) + '</div><div style="padding-left:18px;">' + pers + '</div></div>';
     });
@@ -6326,33 +6377,35 @@ window.generateSoalDenganGemini = async function(mode) {
 
   if (Array.isArray(g.pgkKategori) && g.pgkKategori.length) {
     naskahHtml += '<div class="doc-section-title">III. PILIHAN GANDA KOMPLEKS - KATEGORI (Tentukan Benar atau Salah!)</div>';
-    g.pgkKategori.forEach(function(item) {
+    g.pgkKategori.forEach(function(item, idx) {
       var no = noUrut++;
-      var ringkasKat = item.kunci || (Array.isArray(item.baris) ? item.baris.map(function(b, idx) { return (idx + 1) + ') ' + b.kunci; }).join(', ') : '-');
+      var ringkasKat = item.kunci || (Array.isArray(item.baris) ? item.baris.map(function(b, i2) { return (i2 + 1) + ') ' + b.kunci; }).join(', ') : '-');
       pushKisiDanKunci(no, item.tp, item.indikator, 'PGK Kategori', ringkasKat, 4);
-      var bac = renderStimulusGambar(item);
+      var bac = renderStimulusGambar(Object.assign({}, item, { _jenisKey: 'pgkKategori', _idxItem: idx }));
       var rows = Array.isArray(item.baris) ? item.baris.map(function(b) { return '<tr><td>' + escapeHtml(b.teks) + '</td><td style="text-align:center;width:70px;">&#9711;</td><td style="text-align:center;width:70px;">&#9711;</td></tr>'; }).join('') : '';
       naskahHtml += '<div style="margin-bottom:14px;font-size:13px;">' + bac + '<div style="font-weight:700;margin-bottom:4px;">' + no + '. ' + escapeHtml(item.tanya) + '</div><table style="width:100%;border-collapse:collapse;margin-top:4px;"><thead><tr><th>Pernyataan</th><th style="width:70px;">Benar</th><th style="width:70px;">Salah</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
     });
   }
 
-    if (Array.isArray(g.isian) && g.isian.length) {
-      naskahHtml += '<div class="doc-section-title">IV. ISIAN SINGKAT (Isilah titik-titik di bawah ini dengan jawaban yang tepat!)</div>';
-      g.isian.forEach(function(item) {
-        var no = noUrut++;
-        pushKisiDanKunci(no, item.tp, item.indikator, 'Isian Singkat', item.kunci, 2);
-        naskahHtml += '<div style="margin-bottom:10px;font-size:13px;"><strong>' + no + '.</strong> ' + escapeHtml(item.tanya) + '</div>';
-      });
-    }
+  if (Array.isArray(g.isian) && g.isian.length) {
+    naskahHtml += '<div class="doc-section-title">IV. ISIAN SINGKAT (Isilah titik-titik di bawah ini dengan jawaban yang tepat!)</div>';
+    g.isian.forEach(function(item, idx) {
+      var no = noUrut++;
+      pushKisiDanKunci(no, item.tp, item.indikator, 'Isian Singkat', item.kunci, 2);
+      var bac = renderStimulusGambar(Object.assign({}, item, { _jenisKey: 'isian', _idxItem: idx }));
+      naskahHtml += '<div style="margin-bottom:10px;font-size:13px;">' + bac + '<strong>' + no + '.</strong> ' + escapeHtml(item.tanya) + '</div>';
+    });
+  }
 
-    if (Array.isArray(g.uraian) && g.uraian.length) {
-      naskahHtml += '<div class="doc-section-title">V. URAIAN (Jawablah pertanyaan berikut dengan jelas dan lengkap!)</div>';
-      g.uraian.forEach(function(item) {
-        var no = noUrut++;
-        pushKisiDanKunci(no, item.tp, item.indikator, 'Uraian', item.kunci, 5);
-        naskahHtml += '<div style="margin-bottom:14px;font-size:13px;"><strong>' + no + '.</strong> ' + escapeHtml(item.tanya) + '<div style="border-bottom:1px dotted #94a3b8;height:22px;margin-top:4px;"></div><div style="border-bottom:1px dotted #94a3b8;height:22px;"></div></div>';
-      });
-    }
+  if (Array.isArray(g.uraian) && g.uraian.length) {
+    naskahHtml += '<div class="doc-section-title">V. URAIAN (Jawablah pertanyaan berikut dengan jelas dan lengkap!)</div>';
+    g.uraian.forEach(function(item, idx) {
+      var no = noUrut++;
+      pushKisiDanKunci(no, item.tp, item.indikator, 'Uraian', item.kunci, 5);
+      var bac = renderStimulusGambar(Object.assign({}, item, { _jenisKey: 'uraian', _idxItem: idx }));
+      naskahHtml += '<div style="margin-bottom:14px;font-size:13px;">' + bac + '<strong>' + no + '.</strong> ' + escapeHtml(item.tanya) + '</div>';
+    });
+  }
 
     return Object.assign({}, baseRes, {
       kisiRows: newKisi.length ? newKisi : baseRes.kisiRows,
