@@ -6358,78 +6358,7 @@ window.generateSoalDenganGemini = async function(mode) {
       if (typeof renderCurrentMenu === 'function') renderCurrentMenu();
     }
   };
-  window.susunTpAnalisisDenganGemini = async function() {
-    var apiKey = '';
-    try {
-      apiKey = localStorage.getItem('gemini_api_key') || (appState && appState.geminiApiKey) || '';
-      if (!apiKey) {
-        for (var i = 0; i < localStorage.length; i++) {
-          var v = localStorage.getItem(localStorage.key(i)) || '';
-          if (v.indexOf('AIza') === 0) { apiKey = v.trim(); break; }
-        }
-      }
-    } catch (e) {}
-    if (!apiKey) {
-      apiKey = prompt('Masukkan API Key Gemini Anda (AIza...):') || '';
-      if (apiKey) try { localStorage.setItem('gemini_api_key', apiKey.trim()); } catch (e2) {}
-    }
-    if (!apiKey) return;
-
-    var materi = (document.getElementById('f-an-materi-gabung') || {}).value || '';
-    var elemen = (document.getElementById('f-an-elemen') || {}).value || '';
-    var cp = (document.getElementById('f-an-cp') || {}).value || '';
-    var btn = document.getElementById('btn-ai-tp-cp');
-    var st = document.getElementById('st-ai-tp-cp');
-
-    if (!cp && !materi) {
-      if (st) st.textContent = '⚠️ Pilih konten materi atau isi CP Elemen terlebih dahulu.';
-      return;
-    }
-
-    var pText = 'Anda adalah pakar Kurikulum Merdeka SD Indonesia.\n' +
-      'Elemen: ' + elemen + '\n' +
-      'CP Elemen: ' + cp + '\n' +
-      'Konten Materi Terpilih: ' + materi + '\n\n' +
-      'Tugas: Rumuskan "kompetensi" (kata kerja operasional yang selaras dengan CP Elemen, bukan mengulang nama elemen) dan "tp" (1 kalimat Tujuan Pembelajaran operasional, alami, lugas, diawali "Peserta didik mampu...", tanpa pengulangan kata kerja yang kaku).\n' +
-      'Balas HANYA JSON valid: {"kompetensi":"...","tp":"Peserta didik mampu ..."}';
-
-    if (btn) btn.disabled = true;
-    if (st) st.textContent = '⚡ Menyusun Kompetensi & TP selaras CP...';
-
-    try {
-      var models = ['gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-3.1-flash-lite', 'gemini-flash-latest'];
-      var sukses = false;
-      var errMsg = 'Server Gemini sedang sibuk.';
-      for (var m = 0; m < models.length; m++) {
-        var ep = 'https://generativelanguage.' + 'googleapis.com' + '/v1beta/models/' + models.at(m) + ':generateContent?key=' + encodeURIComponent(apiKey.trim());
-        var res = await fetch(ep, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [{ parts: [{ text: pText }] }],
-            generationConfig: { temperature: 0.4, responseMimeType: 'application/json', thinkingConfig: { thinkingBudget: 0 } }
-          })
-        });
-        var j = await res.json();
-        if (res.ok && j.candidates && j.candidates.at(0)) {
-          var raw = j.candidates.at(0).content.parts.at(0).text.replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim();
-          var obj = JSON.parse(raw);
-          if (obj.kompetensi && document.getElementById('f-an-komp')) document.getElementById('f-an-komp').value = obj.kompetensi;
-          if (obj.tp && document.getElementById('f-an-tp')) document.getElementById('f-an-tp').value = obj.tp;
-          if (st) st.textContent = '✅ Kompetensi & TP berhasil disusun selaras dengan CP!';
-          sukses = true;
-          break;
-        }
-        errMsg = (j.error && j.error.message) || errMsg;
-      }
-      if (!sukses && st) st.textContent = '❌ ' + errMsg;
-    } catch (err) {
-      if (st) st.textContent = '❌ Gagal menyusun TP: ' + (err.message || err);
-    } finally {
-      if (btn) btn.disabled = false;
-    }
-  };
-
+  
   if (Array.isArray(g.pg) && g.pg.length) {
     naskahHtml += '<div class="doc-section-title">I. PILIHAN GANDA (Pilihlah satu jawaban yang paling tepat!)</div>';
     g.pg.forEach(function(item, idx) {
@@ -7073,7 +7002,77 @@ window.viewUjianOnline = function(isSiswaOnly) {
     return origRenderMenu.apply(this, arguments);
   };
 })();
+window.susunTpAnalisisDenganGemini = async function() {
+    var apiKey = '';
+    try {
+      apiKey = localStorage.getItem('gemini_api_key') || (appState && appState.geminiApiKey) || '';
+      if (!apiKey) {
+        for (var i = 0; i < localStorage.length; i++) {
+          var v = localStorage.getItem(localStorage.key(i)) || '';
+          if (v.indexOf('AIza') === 0) { apiKey = v.trim(); break; }
+        }
+      }
+    } catch (e) {}
+    if (!apiKey) {
+      apiKey = prompt('Masukkan API Key Gemini Anda (AIza...):') || '';
+      if (apiKey) try { localStorage.setItem('gemini_api_key', apiKey.trim()); } catch (e2) {}
+    }
+    if (!apiKey) return;
 
+    var materi = (document.getElementById('f-an-materi-gabung') || {}).value || '';
+    var elemen = (document.getElementById('f-an-elemen') || {}).value || '';
+    var cp = (document.getElementById('f-an-cp') || {}).value || '';
+    var btn = document.getElementById('btn-ai-tp-cp');
+    var st = document.getElementById('st-ai-tp-cp');
+
+    if (!cp && !materi) {
+      if (st) st.textContent = '⚠️ Pilih konten materi atau isi CP Elemen terlebih dahulu.';
+      return;
+    }
+
+    var pText = 'Anda adalah pakar Kurikulum Merdeka SD Indonesia.\n' +
+      'Elemen: ' + elemen + '\n' +
+      'CP Elemen: ' + cp + '\n' +
+      'Konten Materi Terpilih: ' + materi + '\n\n' +
+      'Tugas: Rumuskan "kompetensi" (kata kerja operasional yang selaras dengan CP Elemen, bukan mengulang nama elemen) dan "tp" (1 kalimat Tujuan Pembelajaran operasional, alami, lugas, diawali "Peserta didik mampu...", tanpa pengulangan kata kerja yang kaku).\n' +
+      'Balas HANYA JSON valid: {"kompetensi":"...","tp":"Peserta didik mampu ..."}';
+
+    if (btn) btn.disabled = true;
+    if (st) st.textContent = '⚡ Menyusun Kompetensi & TP selaras CP...';
+
+    try {
+      var models = ['gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-3.1-flash-lite', 'gemini-flash-latest'];
+      var sukses = false;
+      var errMsg = 'Server Gemini sedang sibuk.';
+      for (var m = 0; m < models.length; m++) {
+        var ep = 'https://generativelanguage.' + 'googleapis.com' + '/v1beta/models/' + models.at(m) + ':generateContent?key=' + encodeURIComponent(apiKey.trim());
+        var res = await fetch(ep, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: pText }] }],
+            generationConfig: { temperature: 0.4, responseMimeType: 'application/json', thinkingConfig: { thinkingBudget: 0 } }
+          })
+        });
+        var j = await res.json();
+        if (res.ok && j.candidates && j.candidates.at(0)) {
+          var raw = j.candidates.at(0).content.parts.at(0).text.replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim();
+          var obj = JSON.parse(raw);
+          if (obj.kompetensi && document.getElementById('f-an-komp')) document.getElementById('f-an-komp').value = obj.kompetensi;
+          if (obj.tp && document.getElementById('f-an-tp')) document.getElementById('f-an-tp').value = obj.tp;
+          if (st) st.textContent = '✅ Kompetensi & TP berhasil disusun selaras dengan CP!';
+          sukses = true;
+          break;
+        }
+        errMsg = (j.error && j.error.message) || errMsg;
+      }
+      if (!sukses && st) st.textContent = '❌ ' + errMsg;
+    } catch (err) {
+      if (st) st.textContent = '❌ Gagal menyusun TP: ' + (err.message || err);
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  };
 
     </script>
 
