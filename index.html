@@ -6353,7 +6353,7 @@ window.unduhWordBagianAsesmen = function(secId, namaFile) {
   a.click();
   setTimeout(function() { document.body.removeChild(a); URL.revokeObjectURL(url); }, 300);
 };
-window.UO_WEBAPP_URL = 'https://google.com';
+window.UO_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbzKxA-CCxhxdqggyEd0E9mDA0GpOzB3SIaoEIVL0ZXBZZWEnhEUJeATF9zlFVCsCDj-/exec
 
 window.ujianOnlineState = window.ujianOnlineState || {
   tab: 'ujian',
@@ -6377,14 +6377,24 @@ window.ambilBankSoalUntukUjian = function(mode) {
   var kelas = String(ctx.kelas || '5');
   var semester = String(ctx.semester || '1');
   var mapel = String(ctx.mapel || '');
-  var cacheKey = mode + '_' + kelas + '_' + semester + '_' + mapel;
-  var g = appState.geminiAsesmenCache && appState.geminiAsesmenCache[cacheKey];
 
-  if (!g && appState.geminiAsesmenCache) {
-    var kAlt = Object.keys(appState.geminiAsesmenCache).find(function(k) {
-      return k.indexOf(mode + '_') === 0 && k.indexOf('_' + mapel) !== -1;
-    });
-    if (kAlt) g = appState.geminiAsesmenCache[kAlt];
+  var shortMode = mode === 'asesmen_tp' ? 'tp' : (mode === 'asesmen_bab' ? 'bab' : 'sas');
+  var cekKeys = [
+    mode + '_' + kelas + '_' + semester + '_' + mapel,
+    shortMode + '_' + kelas + '_' + semester + '_' + mapel
+  ];
+
+  var g = null;
+  if (appState.geminiAsesmenCache) {
+    for (var i = 0; i < cekKeys.length; i++) {
+      if (appState.geminiAsesmenCache[cekKeys.at(i)]) { g = appState.geminiAsesmenCache[cekKeys.at(i)]; break; }
+    }
+    if (!g) {
+      var kAlt = Object.keys(appState.geminiAsesmenCache).find(function(k) {
+        return (k.indexOf(mode + '_') === 0 || k.indexOf(shortMode + '_') === 0) && k.indexOf('_' + mapel) !== -1;
+      });
+      if (kAlt) g = appState.geminiAsesmenCache[kAlt];
+    }
   }
 
   if (g && typeof g === 'object') {
@@ -6416,32 +6426,54 @@ window.ambilBankSoalUntukUjian = function(mode) {
   });
   var pilihTp = daftarTp.length ? daftarTp : [{ kodeTp: 'TP-1', tujuanPembelajaran: mapel || 'Materi Pokok' }];
   if (typeof buildAsesmenPackage === 'function') {
-    var pkg = buildAsesmenPackage(mode, pilihTp, appState.asesmenConfig || {});
+    var cfg = Object.assign({}, appState.asesmenConfig || {});
+    var pkg = buildAsesmenPackage(shortMode, pilihTp, cfg);
+    if (!pkg || !pkg.naskahHtml) pkg = buildAsesmenPackage(mode, pilihTp, cfg);
+
     var div = document.createElement('div');
-    div.innerHTML = pkg.naskahHtml || '';
-    var kRows = Array.isArray(pkg.kunciRows) ? pkg.kunciRows : [];
+    div.innerHTML = (pkg && pkg.naskahHtml) || '';
+    var kRows = (pkg && Array.isArray(pkg.kunciRows)) ? pkg.kunciRows : [];
     var listBawaan = [];
     var idxSoal = 0;
 
     div.querySelectorAll('div[style*="margin-bottom"]').forEach(function(box) {
-      var txt = (box.innerText || '').trim();
-      var mNo = txt.match(/^(\d+)\.\s*([^\n]+)/);
+      var subDivs = box.querySelectorAll(':scope > div');
+      var bacaanTeks = '';
+      var tanyaTeks = '';
+      var opsiHtml = '';
+
+      if (subDivs.length >= 2) {
+        if (subDivs.length >= 3) {
+          bacaanTeks = subDivs.at(0).innerText.trim();
+          tanyaTeks = subDivs.at(1).innerText.trim();
+          opsiHtml = subDivs.at(2).innerHTML;
+        } else {
+          tanyaTeks = subDivs.at(0).innerText.trim();
+          opsiHtml = subDivs.at(1).innerHTML;
+        }
+      } else {
+        tanyaTeks = (box.innerText || '').trim().split('\n').at(0) || '';
+        opsiHtml = box.innerHTML;
+      }
+
+      var mNo = tanyaTeks.match(/^(\d+)\.\s*(.+)/);
       if (!mNo) return;
       var noS = Number(mNo.at(1));
+      var soalBersih = mNo.at(2).trim();
       var kInfo = kRows.find(function(k) { return Number(k.noSoal) === noS; }) || {};
       var kRaw = String(kInfo.uraianJawaban || '').replace(/<[^>]+>/g, '').trim();
-      var rawHtml = box.innerHTML;
-      var brs = rawHtml.split(/<br\s*\/?>/i).map(function(s) { return s.replace(/<[^>]+>/g, '').trim(); }).filter(Boolean);
+
+      var brs = opsiHtml.split(/<br\s*\/?>/i).map(function(s) { return s.replace(/<[^>]+>/g, '').trim(); }).filter(Boolean);
       var opsiPg = brs.filter(function(l) { return /^[A-D]\.\s/.test(l); });
       var opsiCheck = brs.filter(function(l) { return /^☐/.test(l); }).map(function(l) { return l.replace(/^☐\s*/, ''); });
       var tblKat = box.querySelector('table');
 
       if (opsiPg.length >= 2) {
         var kH = (kRaw.charAt(0) || 'A').toUpperCase();
-        listBawaan.push({ no: ++idxSoal, tipe: 'pg', bacaan: '', tanya: mNo.at(2), opsi: opsiPg, kunci: kH, skorMax: 1 });
+        listBawaan.push({ no: ++idxSoal, tipe: 'pg', bacaan: bacaanTeks, tanya: soalBersih, opsi: opsiPg, kunci: kH, skorMax: 1 });
       } else if (opsiCheck.length >= 2) {
         var nums = (kRaw.match(/\d+/g) || []).map(Number);
-        listBawaan.push({ no: ++idxSoal, tipe: 'mcma', tanya: mNo.at(2), pernyataan: opsiCheck, kunciNums: nums, kunciTeks: kRaw, skorMax: 4 });
+        listBawaan.push({ no: ++idxSoal, tipe: 'mcma', bacaan: bacaanTeks, tanya: soalBersih, pernyataan: opsiCheck, kunciNums: nums, kunciTeks: kRaw, skorMax: 4 });
       } else if (tblKat) {
         var barisKat = [];
         tblKat.querySelectorAll('tbody tr').forEach(function(tr, ri) {
@@ -6449,17 +6481,18 @@ window.ambilBankSoalUntukUjian = function(mode) {
           var isSalah = new RegExp((ri + 1) + '\\)\\s*Salah', 'i').test(kRaw);
           if (tdTeks) barisKat.push({ teks: tdTeks, kunci: isSalah ? 'Salah' : 'Benar' });
         });
-        listBawaan.push({ no: ++idxSoal, tipe: 'kategori', tanya: mNo.at(2), baris: barisKat, kunciTeks: kRaw, skorMax: 4 });
-      } else if (/\.{3,}|_{3,}/.test(mNo.at(2))) {
-        listBawaan.push({ no: ++idxSoal, tipe: 'isian', tanya: mNo.at(2), kunci: kRaw || '-', skorMax: 2 });
+        listBawaan.push({ no: ++idxSoal, tipe: 'kategori', bacaan: bacaanTeks, tanya: soalBersih, baris: barisKat, kunciTeks: kRaw, skorMax: 4 });
+      } else if (/\.\.\.\.|____/.test(soalBersih) && !/^(Jelaskan|Sebutkan|Bagaimana|Mengapa|Tuliskan|Uraikan)/i.test(soalBersih)) {
+        listBawaan.push({ no: ++idxSoal, tipe: 'isian', bacaan: bacaanTeks, tanya: soalBersih, kunci: kRaw || '-', skorMax: 2 });
       } else {
-        listBawaan.push({ no: ++idxSoal, tipe: 'uraian', tanya: mNo.at(2), kunci: kRaw || '-', skorMax: 5 });
+        listBawaan.push({ no: ++idxSoal, tipe: 'uraian', bacaan: bacaanTeks, tanya: soalBersih, kunci: kRaw || '-', skorMax: 5 });
       }
     });
-    if (listBawaan.length) return { sumber: 'Naskah SAS / Asesmen', kelas: kelas, semester: semester, mapel: mapel, mode: mode, soal: listBawaan };
+    if (listBawaan.length) return { sumber: 'Naskah ' + shortMode.toUpperCase(), kelas: kelas, semester: semester, mapel: mapel, mode: mode, soal: listBawaan };
   }
   return { sumber: '', soal: [] };
 };
+
 window.bagikanLinkUjianSiswa = async function() {
   var st = window.ujianOnlineState;
   var bank = window.ambilBankSoalUntukUjian(st.modeSoal);
@@ -6828,20 +6861,21 @@ window.viewUjianOnline = function(isSiswaOnly) {
     window.isModeSiswaLink = true;
     window.ujianOnlineState.modeSoal = params.get('mode') || 'asesmen_tp';
     document.body.innerHTML = '<div id="siswa-ujian-root" style="max-width:860px;margin:18px auto;padding:0 12px;"><div class="card" style="text-align:center;padding:30px;">⏳ Memuat lembar soal ujian online...</div></div>';
-    fetch(window.UO_WEBAPP_URL + '?action=soal&t=' + Date.now())
-      .then(function(r) { return r.json(); })
-      .then(function(data) {
+      fetch(window.UO_WEBAPP_URL + '?action=soal&t=' + Date.now(), { redirect: 'follow' })
+      .then(function(r) { return r.text(); })
+      .then(function(txt) {
+        var data = null;
+        try { data = JSON.parse(txt); } catch (e) {}
         if (data && Array.isArray(data.soal) && data.soal.length) {
           window.ujianOnlineState.remoteSoal = data;
         }
         var root = document.getElementById('siswa-ujian-root');
         if (root) root.innerHTML = window.viewUjianOnline(true);
       })
-      .catch(function() {
+      .catch(function(err) {
         var root = document.getElementById('siswa-ujian-root');
-        if (root) root.innerHTML = '<div class="card" style="color:#b91c1c;text-align:center;">❌ Gagal memuat soal. Pastikan koneksi internet aktif lalu muat ulang halaman.</div>';
+        if (root) root.innerHTML = '<div class="card" style="color:#b91c1c;text-align:center;">❌ Gagal memuat soal (' + (err && err.message ? err.message : 'Koneksi terputus') + '). Muat ulang halaman.</div>';
       });
-    return;
   }
 
   if (typeof renderCurrentMenu !== 'function') return;
