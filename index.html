@@ -6885,12 +6885,13 @@ window.viewUjianOnline = function(isSiswaOnly) {
       var mainEl = document.getElementById('main-content') || document.querySelector('.main-content') || document.querySelector('main');
       if (mainEl) {
         mainEl.innerHTML = window.viewUjianOnline(false);
-        return;
+         return;
       }
     }
     return origRenderMenu.apply(this, arguments);
   };
 })();
+
 
     </script>
 
