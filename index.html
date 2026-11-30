@@ -6183,11 +6183,11 @@ window.generateSoalDenganGemini = async function(mode) {
 
   try {
     var callGeminiFast = async function(pText) {
-               var fastModels = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-flash-latest'];
+                  var fastModels = ['gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-3.1-flash-lite', 'gemini-flash-latest'];
       var errMsg = 'Server Gemini sedang sibuk.';
       for (var m = 0; m < fastModels.length; m++) {
         var ctrl = new AbortController();
-        var tid = setTimeout(function() { ctrl.abort(); }, 12000);
+             var tid = setTimeout(function() { ctrl.abort(); }, 28000);
         try {
           var ep = 'https://generativelanguage.' + 'googleapis.com' + '/v1beta/models/' + fastModels.at(m) + ':generateContent?key=' + encodeURIComponent(apiKey);
           var res = await fetch(ep, {
