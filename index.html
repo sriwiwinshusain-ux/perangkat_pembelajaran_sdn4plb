@@ -5384,9 +5384,9 @@ window.openAnalisisCPModal = function(id) {
   var daftarElemenUnik = [];
   cps.forEach(function(x) { if (x.elemen && !daftarElemenUnik.includes(x.elemen)) daftarElemenUnik.push(x.elemen); });
   if (fcp && fcp.elemen && !daftarElemenUnik.includes(fcp.elemen)) daftarElemenUnik.unshift(fcp.elemen);
-  var opsiElemenUnik = daftarElemenUnik.map(function(el) {
-    return '<option value="' + escapeHtml(el) + '"' + (fcp && el === fcp.elemen ? ' selected' : '') + '>' + escapeHtml(el) + '</option>';
-  }).join('');
+ var opsiElemenUnik = daftarElemenUnik.map(function(el) {
+  return '<option value="' + escapeHtml(el) + '"' + (fcp && el === fcp.elemen ? ' selected' : '') + '>' + escapeHtml(el) + '</option>';
+}).join('');
 
   var opsiBabUnik = daftarBabUnik.map(function(b) {
     return '<option value="' + escapeHtml(b) + '"' + (b === babAwal ? ' selected' : '') + '>' + escapeHtml(b) + '</option>';
@@ -5428,9 +5428,9 @@ window.openAnalisisCPModal = function(id) {
     var kompBaru = kkoCocok ? (kkoCocok.at(1).charAt(0).toUpperCase() + kkoCocok.at(1).slice(1)) : ('Memahami ' + namaEl);
     if (document.getElementById('f-an-komp')) document.getElementById('f-an-komp').value = kompBaru;
     if (document.getElementById('f-an-tp')) {
-      var objTp = matTeks ? (matTeks.charAt(0).toLowerCase() + matTeks.slice(1)) : namaEl.toLowerCase();
-      document.getElementById('f-an-tp').value = 'Peserta didik mampu ' + kompBaru.toLowerCase() + ' ' + objTp + ' sesuai capaian elemen ' + namaEl + ' dengan tepat.';
-    }
+    var objTp = matTeks ? (matTeks.charAt(0).toLowerCase() + matTeks.slice(1)) : namaEl.toLowerCase();
+    document.getElementById('f-an-tp').value = 'Peserta didik mampu ' + kompBaru.toLowerCase() + ' ' + objTp + ' sesuai capaian elemen ' + namaEl + ' dengan tepat.';
+  }
     if (typeof updateKodeTpOtomatis === 'function') updateKodeTpOtomatis();
   };
   setTimeout(function() {
