@@ -6164,23 +6164,28 @@ window.generateSoalDenganGemini = async function(mode) {
   var jmlIsian = nIsian;
   var jmlUraian = nUraian;
 
-  var baseInfo = 'Guru SD Kurikulum Merdeka. Kelas ' + kelas + ' SD, Sem ' + semester + ', Mapel: ' + mapel + '.\n' +
-    'Kesulitan: 70% Mudah, 20% Sedang, 5-10% Sulit.\n' +
+    var baseInfo = 'Anda adalah penyusun soal asesmen SD Kurikulum Merdeka profesional. Kelas ' + kelas + ' SD, Semester ' + semester + ', Mapel: ' + mapel + '.\n' +
+    'KOMPOSISI TINGKAT KESULITAN (WAJIB SEIMBANG): 25% Mudah (LOTS/C1-C2), 55% Sedang (MOTS/C3), dan 20% Sukar (HOTS/C4-C6). Wajib isi field "level" ("Mudah"|"Sedang"|"Sukar") pada setiap soal.\n' +
+    'BAHASA & STIMULUS BERTINGKAT (SESUAIKAN DENGAN JENJANG KELAS ' + kelas + ' SD):\n' +
+    '- Gunakan bahasa Indonesia yang lugas, jelas, dan mudah dipahami siswa kelas ' + kelas + ' SD agar siswa tidak kesulitan memahami teks cerita padahal konsep intinya sederhana. Variasikan nama tokoh anak Indonesia secara alami (jangan mengulang nama Budi/Siti terus-menerus).\n' +
+    '- Soal "Mudah": Stimulus/bacaan berupa 1-2 kalimat lugas yang langsung memuat informasi inti tanpa kalimat bertele-tele.\n' +
+    '- Soal "Sedang": Stimulus/bacaan berupa cerita pendek sehari-hari (2-3 kalimat) yang jelas dan fokus pada satu konteks permasalahan.\n' +
+    '- Soal "Sukar": Tambahkan kerumitan pada hubungan antar-informasi (misalnya membandingkan dua data pendukung, ada syarat/kondisi tertentu, atau menghubungkan beberapa fakta yang harus dianalisis untuk menarik kesimpulan), BUKAN sekadar menambah kalimat hiasan.\n' +
     'ATURAN KETAT TP: HANYA buat soal dari daftar TP terpilih berikut ini, DILARANG KERAS membuat soal di luar TP berikut:\n' + (daftarTpStr || mapel) + '\n' +
     'Materi Pendukung (ambil HANYA bagian yang sesuai TP terpilih di atas):\n' + (typeof materiBuku !== 'undefined' && materiBuku ? String(materiBuku).slice(0, 900) : 'Sesuai TP terpilih di atas.') + '\n' +
-          'Stimulus: Setiap PG/MCMA/Kategori wajib punya "bacaan" cerita pendek anak SD yg mengarah ke kunci. Hanya pada soal yang benar-benar butuh gambar (maksimal 5-7 soal saja), isi "gambarTag" dengan salah satu kata kunci tepat ini sesuai isi cerita: "apel" | "anyaman" | "simpul" | "bunga" | "diagram" | "pecahan" | "bangun" | "siklus" | "magnet" | "simbol", dan "gambarLabel" (keterangan singkat gambar 2-4 kata); untuk soal lainnya isi "".\n' +
-    'Kunci: PG="C. Teks", MCMA="Pernyataan 1 dan 3", Kategori="1) Benar, 2) Salah, 3) Benar, 4) Salah", Isian="1-3 kata", Uraian="jawaban ringkas".\n';
+    'GAMBAR STIMULUS: Hanya pada soal yang memang memerlukan ilustrasi visual (maksimal 4-6 soal), isi "gambarTag" dengan salah satu kata kunci tepat ini: "apel" | "anyaman" | "simpul" | "bunga" | "diagram" | "pecahan" | "bangun" | "siklus" | "magnet" | "simbol", dan "gambarLabel" (2-4 kata); untuk soal lainnya isi "".\n' +
+    'FORMAT KUNCI: PG="C. Teks", MCMA="Pernyataan 1 dan 3", Kategori="1) Benar, 2) Salah, 3) Benar, 4) Salah", Isian="1-3 kata", Uraian="jawaban ringkas".\n';
 
   var promptBagian1 = baseInfo +
     'Buat ' + jmlPg + ' PG (4 opsi A/B/C/D, acak kunci) & ' + jmlMcma + ' PGK MCMA (4 pernyataan, >1 benar).\n' +
-    'JSON saja: {"pg":[{"no":1,"tp":"kodeTP","indikator":"...","bacaan":"...","gambarTag":"","gambarLabel":"","tanya":"...","opsi":["A. ...","B. ...","C. ...","D. ..."],"kunci":"C. ..."}],' +
-    '"pgkMcma":[{"no":1,"tp":"kodeTP","indikator":"...","bacaan":"...","gambarTag":"","gambarLabel":"","tanya":"...","pernyataan":["...","...","...","..."],"kunci":"Pernyataan 1 dan 3"}]}';
+    'JSON saja: {"pg":[{"no":1,"tp":"kodeTP","level":"Sedang","indikator":"...","bacaan":"...","gambarTag":"","gambarLabel":"","tanya":"...","opsi":["A. ...","B. ...","C. ...","D. ..."],"kunci":"C. ..."}],' +
+    '"pgkMcma":[{"no":1,"tp":"kodeTP","level":"Sukar","indikator":"...","bacaan":"...","gambarTag":"","gambarLabel":"","tanya":"...","pernyataan":["...","...","...","..."],"kunci":"Pernyataan 1 dan 3"}]}';
 
   var promptBagian2 = baseInfo +
     'Buat ' + jmlKat + ' PGK Kategori (4 pernyataan Benar/Salah), ' + jmlIsian + ' Isian Singkat, & ' + jmlUraian + ' Uraian.\n' +
-    'JSON saja: {"pgkKategori":[{"no":1,"tp":"kodeTP","indikator":"...","bacaan":"...","gambarTag":"","gambarLabel":"","tanya":"...","baris":[{"teks":"...","kunci":"Benar"},{"teks":"...","kunci":"Salah"},{"teks":"...","kunci":"Benar"},{"teks":"...","kunci":"Salah"}],"kunci":"1) Benar, 2) Salah, 3) Benar, 4) Salah"}],' +
-    '"isian":[{"no":1,"tp":"kodeTP","indikator":"...","tanya":"... ....","kunci":"..."}],' +
-    '"uraian":[{"no":1,"tp":"kodeTP","indikator":"...","tanya":"...","kunci":"..."}]}';
+    'JSON saja: {"pgkKategori":[{"no":1,"tp":"kodeTP","level":"Sedang","indikator":"...","bacaan":"...","gambarTag":"","gambarLabel":"","tanya":"...","baris":[{"teks":"...","kunci":"Benar"},{"teks":"...","kunci":"Salah"},{"teks":"...","kunci":"Benar"},{"teks":"...","kunci":"Salah"}],"kunci":"1) Benar, 2) Salah, 3) Benar, 4) Salah"}],' +
+    '"isian":[{"no":1,"tp":"kodeTP","level":"Mudah","indikator":"...","bacaan":"...","tanya":"... ....","kunci":"..."}],' +
+    '"uraian":[{"no":1,"tp":"kodeTP","level":"Sukar","indikator":"...","bacaan":"...","tanya":"...","kunci":"..."}]}';
 
   if (btn) btn.disabled = true;
   if (st) st.textContent = '⚡ Menyusun soal cepat (2–5 detik)...';
@@ -6363,7 +6368,7 @@ window.generateSoalDenganGemini = async function(mode) {
     naskahHtml += '<div class="doc-section-title">I. PILIHAN GANDA (Pilihlah satu jawaban yang paling tepat!)</div>';
     g.pg.forEach(function(item, idx) {
       var no = noUrut++;
-      pushKisiDanKunci(no, item.tp, item.indikator, 'Pilihan Ganda', item.kunci, 1);
+         pushKisiDanKunci(no, item.tp, item.indikator, 'Pilihan Ganda' + (item.level ? ' (' + item.level + ')' : ''), item.kunci, 1);
       var bac = renderStimulusGambar(Object.assign({}, item, { _jenisKey: 'pg', _idxItem: idx }));
       var ops = Array.isArray(item.opsi) ? item.opsi.map(function(o) { return escapeHtml(o) + '<br>'; }).join('') : '';
       naskahHtml += '<div style="margin-bottom:14px;font-size:13px;">' + bac + '<div style="font-weight:700;margin-bottom:4px;">' + no + '. ' + escapeHtml(item.tanya) + '</div><div style="padding-left:18px;">' + ops + '</div></div>';
@@ -6374,7 +6379,7 @@ window.generateSoalDenganGemini = async function(mode) {
     naskahHtml += '<div class="doc-section-title">II. PILIHAN GANDA KOMPLEKS - MCMA (Berilah tanda centang &#10003; pada pernyataan yang benar!)</div>';
     g.pgkMcma.forEach(function(item, idx) {
       var no = noUrut++;
-      pushKisiDanKunci(no, item.tp, item.indikator, 'PGK MCMA', item.kunci, 4);
+         pushKisiDanKunci(no, item.tp, item.indikator, 'PGK MCMA' + (item.level ? ' (' + item.level + ')' : ''), item.kunci, 4);
       var bac = renderStimulusGambar(Object.assign({}, item, { _jenisKey: 'pgkMcma', _idxItem: idx }));
       var pers = Array.isArray(item.pernyataan) ? item.pernyataan.map(function(p) { return '&#9744; ' + escapeHtml(p) + '<br>'; }).join('') : '';
       naskahHtml += '<div style="margin-bottom:14px;font-size:13px;">' + bac + '<div style="font-weight:700;margin-bottom:4px;">' + no + '. ' + escapeHtml(item.tanya) + '</div><div style="padding-left:18px;">' + pers + '</div></div>';
@@ -6386,7 +6391,7 @@ window.generateSoalDenganGemini = async function(mode) {
     g.pgkKategori.forEach(function(item, idx) {
       var no = noUrut++;
       var ringkasKat = item.kunci || (Array.isArray(item.baris) ? item.baris.map(function(b, i2) { return (i2 + 1) + ') ' + b.kunci; }).join(', ') : '-');
-      pushKisiDanKunci(no, item.tp, item.indikator, 'PGK Kategori', ringkasKat, 4);
+         pushKisiDanKunci(no, item.tp, item.indikator, 'PGK Kategori' + (item.level ? ' (' + item.level + ')' : ''), ringkasKat, 4);
       var bac = renderStimulusGambar(Object.assign({}, item, { _jenisKey: 'pgkKategori', _idxItem: idx }));
       var rows = Array.isArray(item.baris) ? item.baris.map(function(b) { return '<tr><td>' + escapeHtml(b.teks) + '</td><td style="text-align:center;width:70px;">&#9711;</td><td style="text-align:center;width:70px;">&#9711;</td></tr>'; }).join('') : '';
       naskahHtml += '<div style="margin-bottom:14px;font-size:13px;">' + bac + '<div style="font-weight:700;margin-bottom:4px;">' + no + '. ' + escapeHtml(item.tanya) + '</div><table style="width:100%;border-collapse:collapse;margin-top:4px;"><thead><tr><th>Pernyataan</th><th style="width:70px;">Benar</th><th style="width:70px;">Salah</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
@@ -6397,7 +6402,7 @@ window.generateSoalDenganGemini = async function(mode) {
     naskahHtml += '<div class="doc-section-title">IV. ISIAN SINGKAT (Isilah titik-titik di bawah ini dengan jawaban yang tepat!)</div>';
     g.isian.forEach(function(item, idx) {
       var no = noUrut++;
-      pushKisiDanKunci(no, item.tp, item.indikator, 'Isian Singkat', item.kunci, 2);
+         pushKisiDanKunci(no, item.tp, item.indikator, 'Isian Singkat' + (item.level ? ' (' + item.level + ')' : ''), item.kunci, 2);
       var bac = renderStimulusGambar(Object.assign({}, item, { _jenisKey: 'isian', _idxItem: idx }));
       naskahHtml += '<div style="margin-bottom:10px;font-size:13px;">' + bac + '<strong>' + no + '.</strong> ' + escapeHtml(item.tanya) + '</div>';
     });
@@ -6407,7 +6412,7 @@ window.generateSoalDenganGemini = async function(mode) {
     naskahHtml += '<div class="doc-section-title">V. URAIAN (Jawablah pertanyaan berikut dengan jelas dan lengkap!)</div>';
     g.uraian.forEach(function(item, idx) {
       var no = noUrut++;
-      pushKisiDanKunci(no, item.tp, item.indikator, 'Uraian', item.kunci, 5);
+      pushKisiDanKunci(no, item.tp, item.indikator, 'Uraian' + (item.level ? ' (' + item.level + ')' : ''), item.kunci, 5);
       var bac = renderStimulusGambar(Object.assign({}, item, { _jenisKey: 'uraian', _idxItem: idx }));
       naskahHtml += '<div style="margin-bottom:14px;font-size:13px;">' + bac + '<strong>' + no + '.</strong> ' + escapeHtml(item.tanya) + '</div>';
     });
