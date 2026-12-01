@@ -4351,15 +4351,37 @@ CP_STANDAR_DB['PJOK'] = CP_STANDAR_DB['Pendidikan Jasmani, Olahraga, dan Kesehat
     <button type="button" class="btn btn-green" style="font-size:12px;padding:6px 12px;" onclick="unduhWordBagianAsesmen('sec-naskah', 'Naskah_Soal')">📄 Unduh Word Soal (.doc)</button>
   </div>
 
-          ${renderKopSurat(`NASKAH SOAL - ${titleDoc}`, `Mata Pelajaran: ${mapel} • Kelas ${kelas} • Semester ${semester} • TA ${appState.context.ta}`)}
-          <div style="border:1.5px solid #334155;border-radius:10px;padding:10px 14px;margin-bottom:16px;font-size:13px;">
-            <div class="grid-2">
-              <div>Nama Peserta Didik : ......................................................</div>
-              <div>Hari / Tanggal : ......................................................</div>
-              <div>Kelas / Semester : ${kelas} / ${semester}</div>
-              <div>Waktu : 90 Menit</div>
-            </div>
-          </div>
+                   ${(function() {
+            var idn = (appState && appState.identitas) || {};
+            var logoKiri = idn.logoKab ? '<img src="' + idn.logoKab + '" style="width:68px;height:68px;object-fit:contain;" />' : '';
+            var logoKanan = idn.logoTut ? '<img src="' + idn.logoTut + '" style="width:68px;height:68px;object-fit:contain;" />' : '';
+            var thAjar = escapeHtml(idn.tahunPelajaran || idn.tahunAjaran || '2026/2027');
+            var judulUjian = escapeHtml(String(titleDoc || 'ASESMEN SUMATIF AKHIR SEMESTER').toUpperCase());
+            return '<div style="font-family:\'Times New Roman\',Times,serif;color:#000;margin-bottom:14px;">' +
+              '<table style="width:100%;border-collapse:collapse;border:none;">' +
+                '<tr>' +
+                  '<td style="width:80px;text-align:center;vertical-align:middle;border:none;padding:2px;">' + logoKiri + '</td>' +
+                  '<td style="text-align:center;vertical-align:middle;border:none;padding:2px;line-height:1.25;">' +
+                    '<div style="font-size:15px;font-weight:bold;">PEMERINTAH KABUPATEN GORONTALO</div>' +
+                    '<div style="font-size:15px;font-weight:bold;">DINAS PENDIDIKAN DAN KEBUDAYAAN KEC. PULUBALA</div>' +
+                    '<div style="font-size:16px;font-weight:bold;">' + escapeHtml(String(idn.namaSekolah || 'SDN 4 PULUBALA').toUpperCase()) + '</div>' +
+                    '<div style="font-size:13px;font-weight:bold;">' + escapeHtml(idn.alamatSekolah || 'Jln Runi Hemeto Desa Toyidito, Kec. Pulubala, Kab. Gorontalo, Prov. Gorontalo') + '</div>' +
+                  '</td>' +
+                  '<td style="width:80px;text-align:center;vertical-align:middle;border:none;padding:2px;">' + logoKanan + '</td>' +
+                '</tr>' +
+              '</table>' +
+              '<div style="border-top:3px solid #000;border-bottom:1px solid #000;height:3px;margin:6px 0 12px 0;"></div>' +
+              '<div style="text-align:center;font-weight:bold;font-size:14px;margin-bottom:4px;">' + judulUjian + '</div>' +
+              '<table style="margin:0 auto;border-collapse:collapse;border:none;font-weight:bold;font-size:13px;line-height:1.45;">' +
+                '<tr><td style="border:none;padding:1px 14px 1px 0;">MATA PELAJARAN</td><td style="border:none;padding:1px 0;">: ' + escapeHtml(String(mapel || '').toUpperCase()) + '</td></tr>' +
+                '<tr><td style="border:none;padding:1px 14px 1px 0;">KELAS / SEMESTER</td><td style="border:none;padding:1px 0;">: ' + escapeHtml(String(kelas || '').toUpperCase()) + ' / ' + escapeHtml(String(semester || '').toUpperCase()) + '</td></tr>' +
+                '<tr><td style="border:none;padding:1px 14px 1px 0;">TAHUN PELAJARAN</td><td style="border:none;padding:1px 0;">: ' + thAjar + '</td></tr>' +
+                '<tr><td style="border:none;padding:1px 14px 1px 0;">WAKTU</td><td style="border:none;padding:1px 0;">: 07.30-09.30 WITA</td></tr>' +
+                '<tr><td style="border:none;padding:1px 14px 1px 0;">HARI/TANGGAL</td><td style="border:none;padding:1px 0;">: ........................................</td></tr>' +
+                '<tr><td style="border:none;padding:1px 14px 1px 0;">NAMA SISWA</td><td style="border:none;padding:1px 0;">: ........................................</td></tr>' +
+              '</table>' +
+            '</div>';
+          })()}
           ${generated.naskahHtml}
         </div>
 
