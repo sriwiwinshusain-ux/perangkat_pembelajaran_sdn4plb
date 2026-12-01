@@ -5381,6 +5381,7 @@ window.openAnalisisCPModal = function(id) {
   if (!daftarBabUnik.length) daftarBabUnik.push('BAB 1');
   var babAwal = (ex && ex.bab) ? ex.bab : daftarBabUnik.at(0);
   if (!daftarBabUnik.includes(babAwal)) daftarBabUnik.unshift(babAwal);
+    var fcp = (typeof ex !== 'undefined' && ex) ? (cps.find(function(x) { return x.elemen === ex.elemen; }) || cps.at(0) || { elemen: ex.elemen || '', cp: ex.cpElemen || '' }) : (cps.at(0) || { elemen: '', cp: '' });
   var daftarElemenUnik = [];
   cps.forEach(function(x) { if (x.elemen && !daftarElemenUnik.includes(x.elemen)) daftarElemenUnik.push(x.elemen); });
   if (fcp && fcp.elemen && !daftarElemenUnik.includes(fcp.elemen)) daftarElemenUnik.unshift(fcp.elemen);
