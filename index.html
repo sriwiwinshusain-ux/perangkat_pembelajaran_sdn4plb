@@ -5381,40 +5381,64 @@ window.openAnalisisCPModal = function(id) {
   if (!daftarBabUnik.length) daftarBabUnik.push('BAB 1');
   var babAwal = (ex && ex.bab) ? ex.bab : daftarBabUnik.at(0);
   if (!daftarBabUnik.includes(babAwal)) daftarBabUnik.unshift(babAwal);
+  var daftarElemenUnik = [];
+  cps.forEach(function(x) { if (x.elemen && !daftarElemenUnik.includes(x.elemen)) daftarElemenUnik.push(x.elemen); });
+  if (fcp && fcp.elemen && !daftarElemenUnik.includes(fcp.elemen)) daftarElemenUnik.unshift(fcp.elemen);
+  var opsiElemenUnik = daftarElemenUnik.map(function(el) {
+    return '<option value="' + escapeHtml(el) + '"' + (fcp && el === fcp.elemen ? ' selected' : '') + '>' + escapeHtml(el) + '</option>';
+  }).join('');
 
   var opsiBabUnik = daftarBabUnik.map(function(b) {
-    return '<option value="' + escapeHtml(b) + '" ' + (b === babAwal ? 'selected' : '') + '>' + escapeHtml(b) + '</option>';
+    return '<option value="' + escapeHtml(b) + '"' + (b === babAwal ? ' selected' : '') + '>' + escapeHtml(b) + '</option>';
   }).join('');
 
   openModal(ex ? 'Edit Analisis CP' : 'Tambah Analisis CP',
     '<form onsubmit="saveAnalisisCP(event,\'' + (id || '') + '\')">' +
       '<div class="grid-2">' +
-        '<div class="form-group"><label class="form-label">Pilih BAB</label><select id="f-an-bab" class="form-control" onchange="renderCheckboxMateriAnalisis(this.value, \'\'); isiOtomatisCpDariBabMateri(); updateGabunganMateriAnalisis(true);">' + opsiBabUnik + '</select></div>' +
-              '<div class="form-group"><label class="form-label">Kode TP & Alokasi JP</label><div style="display:flex;gap:6px;"><input type="text" id="f-an-kode" data-is-edit="' + (ex ? '1' : '0') + '" class="form-control" value="' + escapeHtml(ex ? ex.kode : ('TP.' + no)) + '"><input type="number" id="f-an-jp" class="form-control" value="' + (ex ? ex.jp : 4) + '" style="width:75px;"></div></div>' +
-
+        '<div class="form-group"><label class="form-label">Pilih BAB</label><select id="f-an-bab" class="form-control" onchange="renderCheckboxMateriAnalisis(this.value);isiOtomatisCpDariBabMateri();updateGabunganMateriAnalisis(true);">' + opsiBabUnik + '</select></div>' +
+        '<div class="form-group"><label class="form-label">Kode TP & Alokasi JP</label><div style="display:flex;gap:6px;"><input type="text" id="f-an-kodetp" class="form-control" value="' + escapeHtml(ex ? (ex.kodeTp || '') : '') + '"><input type="number" id="f-an-jp" class="form-control" style="width:76px;" value="' + (ex ? (ex.jp || 4) : 4) + '"></div></div>' +
       '</div>' +
-      '<div class="form-group" style="background:#f0fdf4;padding:10px;border-radius:8px;border:1px solid #bbf7d0;" onchange="isiOtomatisCpDariBabMateri(); updateGabunganMateriAnalisis(true);">' +
+      '<div class="form-group" style="background:#f0fdf4;padding:10px;border-radius:8px;border:1px solid #bbf7d0;" onchange="updateGabunganMateriAnalisis(true);window.pilihElemenAnalisisCP();">' +
         '<label class="form-label">Centang Konten Materi dari BAB Ini (Bisa Pilih 1 atau Gabung Beberapa Materi)</label>' +
         '<div id="box-checklist-materi-an" style="max-height:140px;overflow-y:auto;margin-bottom:8px;"></div>' +
         '<label class="form-label" style="font-size:11px;color:#14532d;">Hasil Gabungan Konten Materi (Otomatis Terisi, Bisa Diedit):</label>' +
-        '<input type="text" id="f-an-materi-gabung" class="form-control" value="' + escapeHtml(ex ? (ex.kontenMateri || ex.materi) : '') + '">' +
+        '<input type="text" id="f-an-materi-gabung" class="form-control" value="' + escapeHtml(ex ? (ex.kontenMateri || ex.materi || '') : '') + '">' +
       '</div>' +
-      '<div class="form-group"><label class="form-label">Elemen</label><input type="text" id="f-an-elemen" class="form-control" value="' + escapeHtml(ex ? ex.elemen : fCp.elemen) + '" required></div>' +
-      '<div class="form-group"><label class="form-label">CP Elemen</label><textarea id="f-an-cp" class="form-control" rows="3" required>' + escapeHtml(ex ? ex.cp : fCp.cp) + '</textarea></div>' +
-         '<div style="margin:8px 0;padding:8px;background:#eef2ff;border:1px solid #c7d2fe;border-radius:8px;">' +
-      '<button type="button" id="btn-ai-tp-cp" class="btn btn-block" style="background:#4f46e5;color:#fff;font-weight:700;" onclick="window.susunTpAnalisisDenganGemini()">✨ Susun Kompetensi &amp; TP via Gemini AI</button>' +
-      '<div id="st-ai-tp-cp" style="font-size:11px;color:#3730a3;margin-top:4px;text-align:center;"></div>' +
-    '</div>' +
-            '<div class="form-group"><label class="form-label">Kompetensi</label><input type="text" id="f-an-komp" class="form-control" value="' + escapeHtml(ex ? ex.kompetensi : '') + '" required></div>' +
-      '<div class="form-group"><label class="form-label">Tujuan Pembelajaran (TP)</label><textarea id="f-an-tp" rows="3" class="form-control" required>' + escapeHtml(ex ? ex.tp : '') + '</textarea></div>' +
+      '<div class="form-group"><label class="form-label">Elemen (Pilih Elemen CP)</label><select id="f-an-elemen" class="form-control" onchange="window.pilihElemenAnalisisCP(this.value)">' + opsiElemenUnik + '</select></div>' +
+      '<div class="form-group"><label class="form-label">CP Elemen</label><textarea id="f-an-cp" class="form-control" rows="3">' + escapeHtml(ex ? (ex.cpElemen || ex.cp || '') : (fcp ? fcp.cp : '')) + '</textarea></div>' +
+      '<div style="margin:8px 0;padding:8px;background:#eef2ff;border:1px solid #c7d2fe;border-radius:8px;">' +
+        '<button type="button" id="btn-ai-tp-cp" class="btn btn-block" style="background:#4f46e5;color:#fff;font-weight:700;" onclick="window.susunTpAnalisisDenganGemini()">✨ Susun Kompetensi &amp; TP via Gemini AI</button>' +
+        '<div id="st-ai-tp-cp" style="font-size:11px;color:#3730a3;margin-top:4px;text-align:center;"></div>' +
+      '</div>' +
+      '<div class="form-group"><label class="form-label">Kompetensi</label><input type="text" id="f-an-komp" class="form-control" value="' + escapeHtml(ex ? (ex.kompetensi || '') : '') + '"></div>' +
+      '<div class="form-group"><label class="form-label">Tujuan Pembelajaran (TP)</label><textarea id="f-an-tp" rows="3" class="form-control">' + escapeHtml(ex ? (ex.tujuanPembelajaran || ex.tp || '') : '') + '</textarea></div>' +
       '<button type="submit" class="btn btn-green btn-block">Simpan Analisis CP</button>' +
     '</form>'
   );
+  window.pilihElemenAnalisisCP = function(elDipilih) {
+    var selEl = document.getElementById('f-an-elemen');
+    var namaEl = elDipilih || (selEl ? selEl.value : '');
+    var cocokCp = cps.find(function(x) { return x.elemen === namaEl; });
+    if (cocokCp && document.getElementById('f-an-cp')) {
+      document.getElementById('f-an-cp').value = cocokCp.cp || '';
+    }
+    var cpTeks = (document.getElementById('f-an-cp') || {}).value || '';
+    var matTeks = (document.getElementById('f-an-materi-gabung') || {}).value || '';
+    var kkoCocok = cpTeks.match(/peserta didik\s+(?:mampu\s+|dapat\s+)?([a-z]+(?:\s+dan\s+[a-z]+)?)/i);
+    var kompBaru = kkoCocok ? (kkoCocok.at(1).charAt(0).toUpperCase() + kkoCocok.at(1).slice(1)) : ('Memahami ' + namaEl);
+    if (document.getElementById('f-an-komp')) document.getElementById('f-an-komp').value = kompBaru;
+    if (document.getElementById('f-an-tp')) {
+      var objTp = matTeks ? (matTeks.charAt(0).toLowerCase() + matTeks.slice(1)) : namaEl.toLowerCase();
+      document.getElementById('f-an-tp').value = 'Peserta didik mampu ' + kompBaru.toLowerCase() + ' ' + objTp + ' sesuai capaian elemen ' + namaEl + ' dengan tepat.';
+    }
+    if (typeof updateKodeTpOtomatis === 'function') updateKodeTpOtomatis();
+  };
   setTimeout(function() {
     renderCheckboxMateriAnalisis(babAwal, ex ? ex.kontenMateri : '');
     if (!ex) {
       isiOtomatisCpDariBabMateri();
       updateGabunganMateriAnalisis(true);
+      window.pilihElemenAnalisisCP();
     }
   }, 20);
 };
