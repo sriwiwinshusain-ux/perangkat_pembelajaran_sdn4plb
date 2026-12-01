@@ -6168,9 +6168,10 @@ window.generateSoalDenganGemini = async function(mode) {
     'KOMPOSISI TINGKAT KESULITAN (WAJIB SEIMBANG): 25% Mudah (LOTS/C1-C2), 55% Sedang (MOTS/C3), dan 20% Sukar (HOTS/C4-C6). Wajib isi field "level" ("Mudah"|"Sedang"|"Sukar") pada setiap soal.\n' +
     'BAHASA & STIMULUS BERTINGKAT (SESUAIKAN DENGAN JENJANG KELAS ' + kelas + ' SD):\n' +
     '- Gunakan bahasa Indonesia yang lugas, jelas, dan mudah dipahami siswa kelas ' + kelas + ' SD agar siswa tidak kesulitan memahami teks cerita padahal konsep intinya sederhana. Variasikan nama tokoh anak Indonesia secara alami (jangan mengulang nama Budi/Siti terus-menerus).\n' +
-    '- Soal "Mudah": Stimulus/bacaan berupa 1-2 kalimat lugas yang langsung memuat informasi inti tanpa kalimat bertele-tele.\n' +
-    '- Soal "Sedang": Stimulus/bacaan berupa cerita pendek sehari-hari (2-3 kalimat) yang jelas dan fokus pada satu konteks permasalahan.\n' +
-    '- Soal "Sukar": Tambahkan kerumitan pada hubungan antar-informasi (misalnya membandingkan dua data pendukung, ada syarat/kondisi tertentu, atau menghubungkan beberapa fakta yang harus dianalisis untuk menarik kesimpulan), BUKAN sekadar menambah kalimat hiasan.\n' +
+       '- PANJANG STIMULUS WAJIB 2 SAMPAI 4 KALIMAT UTUH pada setiap soal (bukan 1 kalimat pendek saja):\n' +
+    '  * Soal "Mudah": 2-3 kalimat lugas yang memperkenalkan situasi sehari-hari secara jelas dan langsung memuat informasi inti.\n' +
+    '  * Soal "Sedang": 3-4 kalimat cerita pendek sehari-hari yang runtut, jelas, dan fokus pada satu konteks permasalahan.\n' +
+    '  * Soal "Sukar": 3-4 kalimat yang memuat hubungan antar-informasi (misalnya membandingkan dua data pendukung, ada syarat/kondisi tertentu, atau menghubungkan beberapa fakta untuk dianalisis), BUKAN sekadar menambah kalimat hiasan.\n' +
     'ATURAN KETAT TP: HANYA buat soal dari daftar TP terpilih berikut ini, DILARANG KERAS membuat soal di luar TP berikut:\n' + (daftarTpStr || mapel) + '\n' +
     'Materi Pendukung (ambil HANYA bagian yang sesuai TP terpilih di atas):\n' + (typeof materiBuku !== 'undefined' && materiBuku ? String(materiBuku).slice(0, 900) : 'Sesuai TP terpilih di atas.') + '\n' +
     'GAMBAR STIMULUS: Hanya pada soal yang memang memerlukan ilustrasi visual (maksimal 4-6 soal), isi "gambarTag" dengan salah satu kata kunci tepat ini: "apel" | "anyaman" | "simpul" | "bunga" | "diagram" | "pecahan" | "bangun" | "siklus" | "magnet" | "simbol", dan "gambarLabel" (2-4 kata); untuk soal lainnya isi "".\n' +
