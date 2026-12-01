@@ -6315,11 +6315,13 @@ window.generateSoalDenganGemini = async function(mode) {
     var bacHtml = bacStr ? '<div>' + escapeHtml(bacStr) + '</div>' : '';
     var jenisKey = String(it && it._jenisKey || 'pg');
     var idxItem = Number(it && it._idxItem || 0);
-       var btnUploadHtml = '<div class="no-print" style="margin-top:6px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;">' +
+        var teksCekGambar = (bacStr + ' ' + String(it && it.tanya || '') + ' ' + String(it && it.gambarLabel || '')).toLowerCase();
+    var butuhGambar = !!(customImg || svg || tag || /\b(gambar|ilustrasi|perhatikan|amati|diagram|bagan|grafik|denah|peta|simbol|lambang|poster|foto|lukisan|pola)\b/.test(teksCekGambar));
+    var btnUploadHtml = butuhGambar ? ('<div class="no-print" style="margin-top:6px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;">' +
       '<label style="cursor:pointer;background:#e0f2fe;color:#0369a1;border:1px solid #7dd3fc;padding:3px 9px;border-radius:5px;font-size:11px;font-weight:600;">🖼️ ' + (customImg ? 'Ganti Gambar' : 'Unggah Gambar') +
       '<input type="file" accept="image/*" data-ckey="' + escapeHtml(cacheKey) + '" data-jenis="' + jenisKey + '" data-idx="' + idxItem + '" style="display:none;" onchange="window.unggahGambarSoal(this)" /></label>' +
       ((customImg || svg) ? '<button type="button" data-ckey="' + escapeHtml(cacheKey) + '" data-jenis="' + jenisKey + '" data-idx="' + idxItem + '" onclick="window.hapusGambarSoal(this)" style="cursor:pointer;background:#fee2e2;color:#b91c1c;border:1px solid #fca5a5;padding:3px 9px;border-radius:5px;font-size:11px;font-weight:600;">🗑️ Hapus Gambar</button>' : '') +
-      '</div>';
+      '</div>') : '';
     return '<div style="background:#f8fafc;border-left:4px solid #16a34a;padding:8px 12px;margin-bottom:6px;border-radius:6px;font-size:12.5px;">' + imgHtml + bacHtml + btnUploadHtml + '</div>';
   };
 
