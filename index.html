@@ -6347,8 +6347,8 @@ window.simpanBatchAtpCeklis = function(e) {
 
     var itemBaru = {
       id: existingIdx >= 0 ? appState.atpList[existingIdx].id : ('atp_' + Date.now() + '_' + idx),
-      kelas: an.kelas || c.kelas,
-      semester: String(an.semester || '1'),
+            kelas: an.kelas || c.kelas,
+      semester: String(c.semester || an.semester || '1'),
       mapel: an.mapel || c.mapel,
       bab: an.bab || '',
       elemen: an.elemen || '',
