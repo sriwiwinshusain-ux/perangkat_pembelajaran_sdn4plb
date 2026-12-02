@@ -3154,17 +3154,54 @@ CP_STANDAR_DB['PJOK'] = CP_STANDAR_DB['Pendidikan Jasmani, Olahraga, dan Kesehat
     /* --------------------------------------------------------------------------
        MENU 7: PROGRAM TAHUNAN (PROTA)
        -------------------------------------------------------------------------- */
-    function viewProta() {
-      const { kelas, mapel } = appState.context;
-      const list = appState.protaList.filter(p => p.kelas === kelas && p.mapel === mapel);
-      const totalJp = list.reduce((acc, item) => acc + (parseInt(item.jp, 10) || 0), 0);
-      return `
-        <div class="card">
-          <div class="card-header no-print">
-            <div class="card-title">Program Tahunan (Prota) • Kelas ${kelas} • ${escapeHtml(mapel)}</div>
-            <button type="button" class="btn btn-green" onclick="openProtaModal()">+ Tambah Baris Prota</button>
-          </div>
+   function syncProtaFromATP(silent = false) {
+  const { kelas, mapel } = appState.context;
+  const sumberAtp = (appState.atpList || []).filter(a => a.kelas === kelas && a.mapel === mapel);
+  const sumberCp = (appState.analisisCpList || []).filter(a => a.kelas === kelas && a.mapel === mapel);
+  const sumber = sumberAtp.length ? sumberAtp : sumberCp;
+  if (!sumber.length) {
+    if (!silent) showToast('Data ATP / Analisis CP masih kosong pada kelas & mapel ini.', true);
+    return;
+  }
+  appState.protaList = (appState.protaList || []).filter(p => !(p.kelas === kelas && p.mapel === mapel));
+  const urutSem = [...sumber].sort((a, b) => String(a.semester || '1').localeCompare(String(b.semester || '1')));
+  urutSem.forEach((a, idx) => {
+    const babLabel = a.bab ? `${a.bab}: ` : '';
+    const isiMateri = a.kontenMateri || a.materi || a.tujuanPembelajaran || '-';
+    appState.protaList.push({
+      id: `prota_${Date.now()}_${idx}`,
+      kelas,
+      semester: String(a.semester || '1'),
+      mapel,
+      kodeTp: a.kodeTp || `TP.${kelas}.${a.semester || '1'}.${idx + 1}`,
+      materiPokok: `${babLabel}${isiMateri}`,
+      jp: parseInt(a.jp, 10) || 4
+    });
+  });
+  saveState();
+  if (!silent) {
+    renderCurrentMenu();
+    showToast('Program Tahunan berhasil disinkronkan dari ATP / Analisis CP!');
+  }
+}
 
+function viewProta() {
+  const { kelas, mapel } = appState.context;
+  let list = (appState.protaList || []).filter(p => p.kelas === kelas && p.mapel === mapel);
+  if (!list.length) {
+    syncProtaFromATP(true);
+    list = (appState.protaList || []).filter(p => p.kelas === kelas && p.mapel === mapel);
+  }
+  const totalJp = list.reduce((acc, item) => acc + (parseInt(item.jp, 10) || 0), 0);
+  return `
+    <div class="card">
+      <div class="card-header no-print">
+        <div class="card-title">Program Tahunan (Prota) • Kelas ${kelas} • ${escapeHtml(mapel)}</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-amber" onclick="syncProtaFromATP()">🔄 Sinkron Otomatis dari ATP / CP</button>
+          <button type="button" class="btn btn-green" onclick="openProtaModal()">+ Tambah Baris Prota</button>
+        </div>
+      </div>
           ${renderKopSurat(`PROGRAM TAHUNAN (PROTA)`, `Mata Pelajaran: ${mapel} • Kelas ${kelas} • Tahun Ajaran ${appState.context.ta}`)}
 
           <div class="table-wrap">
@@ -3268,20 +3305,73 @@ CP_STANDAR_DB['PJOK'] = CP_STANDAR_DB['Pendidikan Jasmani, Olahraga, dan Kesehat
     /* --------------------------------------------------------------------------
        MENU 8: PROGRAM SEMESTER (PROSEM)
        -------------------------------------------------------------------------- */
-    function viewProsem() {
-      const { kelas, semester, mapel } = appState.context;
-      const list = appState.prosemList.filter(p => p.kelas === kelas && p.semester === semester && p.mapel === mapel);
-      const he = appState.hariEfektif;
-      const infoEfektif = semester === '1'
-        ? (he.mingguEfektifSem1 > 0 ? `${he.mingguEfektifSem1} Minggu Efektif (${he.hariEfektifSem1} Hari)` : '18 Minggu Efektif (Standar)')
-        : (he.mingguEfektifSem2 > 0 ? `${he.mingguEfektifSem2} Minggu Efektif (${he.hariEfektifSem2} Hari)` : '17 Minggu Efektif (Standar)');
+   function syncProsemFromATP(silent = false) {
+  const { kelas, semester, mapel } = appState.context;
+  const sumberAtp = (appState.atpList || []).filter(a => a.kelas === kelas && a.semester === semester && a.mapel === mapel);
+  const sumberCp = (appState.analisisCpList || []).filter(a => a.kelas === kelas && a.semester === semester && a.mapel === mapel);
+  const sumber = sumberAtp.length ? sumberAtp : sumberCp;
+  if (!sumber.length) {
+    if (!silent) showToast('Data ATP / Analisis CP kosong pada kelas & semester ini.', true);
+    return;
+  }
+  appState.prosemList = (appState.prosemList || []).filter(p => !(p.kelas === kelas && p.semester === semester && p.mapel === mapel));
+  const daftarBulan = semester === '1'
+    ? ['Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember']
+    : ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni'];
+  let ptrBulan = 0;
+  let ptrMinggu = 1;
+  sumber.forEach((a, idx) => {
+    const jpVal = parseInt(a.jp, 10) || 4;
+    const jmlMinggu = Math.max(1, Math.min(4, Math.round(jpVal / 2)));
+    const babLabel = a.bab ? `${a.bab}: ` : '';
+    const isiMateri = a.kontenMateri || a.materi || a.tujuanPembelajaran || '-';
+    const row = {
+      id: `prosem_${Date.now()}_${idx}`,
+      kelas,
+      semester,
+      mapel,
+      materiPokok: `${babLabel}${isiMateri} (${a.kodeTp || 'TP'})`,
+      jp: jpVal,
+      bulan: daftarBulan[Math.min(ptrBulan, daftarBulan.length - 1)],
+      m1: false, m2: false, m3: false, m4: false, m5: false
+    };
+    for (let k = 0; k < jmlMinggu; k++) {
+      row['m' + ptrMinggu] = true;
+      ptrMinggu++;
+      if (ptrMinggu > 4) {
+        ptrMinggu = 1;
+        ptrBulan = Math.min(ptrBulan + 1, daftarBulan.length - 1);
+      }
+    }
+    appState.prosemList.push(row);
+  });
+  saveState();
+  if (!silent) {
+    renderCurrentMenu();
+    showToast('Program Semester berhasil disinkronkan dari ATP / Analisis CP!');
+  }
+}
 
-      return `
-        <div class="card">
-          <div class="card-header no-print">
-            <div class="card-title">Program Semester (Prosem) • Semester ${semester} (${infoEfektif})</div>
-            <button type="button" class="btn btn-green" onclick="openProsemModal()">+ Tambah Baris Prosem</button>
-          </div>
+function viewProsem() {
+  const { kelas, semester, mapel } = appState.context;
+  let list = (appState.prosemList || []).filter(p => p.kelas === kelas && p.semester === semester && p.mapel === mapel);
+  if (!list.length) {
+    syncProsemFromATP(true);
+    list = (appState.prosemList || []).filter(p => p.kelas === kelas && p.semester === semester && p.mapel === mapel);
+  }
+  const he = appState.hariEfektif;
+  const infoEfektif = semester === '1'
+    ? (he.mingguEfektifSem1 > 0 ? `${he.mingguEfektifSem1} Minggu Efektif (${he.hariEfektifSem1} Hari)` : '18 Minggu Efektif')
+    : (he.mingguEfektifSem2 > 0 ? `${he.mingguEfektifSem2} Minggu Efektif (${he.hariEfektifSem2} Hari)` : '17 Minggu Efektif');
+  return `
+    <div class="card">
+      <div class="card-header no-print">
+        <div class="card-title">Program Semester (Prosem) • Semester ${semester} (${infoEfektif})</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-amber" onclick="syncProsemFromATP()">🔄 Sinkron Otomatis dari ATP / CP</button>
+          <button type="button" class="btn btn-green" onclick="openProsemModal()">+ Tambah Baris Prosem</button>
+        </div>
+      </div>
 
           ${renderKopSurat(`PROGRAM SEMESTER (PROSEM) - SEMESTER ${semester}`, `Mata Pelajaran: ${mapel} • Kelas ${kelas} • TA ${appState.context.ta} • ${infoEfektif}`)}
 
