@@ -4141,171 +4141,187 @@ function viewProsem() {
   return `
     <div class="card">
       <div class="card-header no-print">
-        <div class="card-title">Bahan / Materi Ajar Otomatis Lengkap</div>
-        <button type="button" class="btn btn-yellow" onclick="window.print()">Cetak Materi Ajar</button>
+             <div class="card-title">Bahan / Materi Ajar Otomatis Lengkap (Gemini AI)</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" id="btn-ai-materi-ajar" class="btn" style="background:#4f46e5;color:#fff;font-weight:700;" onclick="window.susunMateriAjarDenganGemini()">✨ Susun Materi Sangat Lengkap via Gemini AI</button>
+          <button type="button" class="btn btn-yellow" onclick="window.print()">Cetak Materi Ajar</button>
+        </div>
       </div>
       <div class="no-print" style="background:#f0fdf4;padding:14px;border-radius:12px;border:1px solid #bbf7d0;margin-bottom:14px;">
         <label class="form-label">Pilih BAB (Sesuai Data Bank BAB &amp; Materi)</label>
-        <select class="form-control" onchange="appState.selectedMateriBab=this.value; if(typeof saveState==='function') saveState(); renderCurrentMenu();">
+        <select id="sel-bab-materi-ajar" class="form-control" onchange="appState.selectedMateriBab=this.value; if(typeof saveState==='function') saveState(); renderCurrentMenu();">
           ${listBabUnik.map(namaBab => {
             const subMat = daftarBabBank.filter(b => String(b.bab || '').trim() === namaBab).map(b => String(b.materi || '').trim()).filter(Boolean);
             const labelOpsi = subMat.length ? `${namaBab} (${subMat.join(', ')})` : namaBab;
             return `<option value="${escapeHtml(namaBab)}" ${namaBab === babTerpilih ? 'selected' : ''}>${escapeHtml(labelOpsi)}</option>`;
           }).join('')}
         </select>
+        <div id="st-ai-materi-ajar" style="font-size:12px;color:#3730a3;font-weight:600;margin-top:6px;"></div>
       </div>
-       <div class="no-print" style="background:#eff6ff;padding:14px;border-radius:12px;border:1.5px solid #2563eb;margin-bottom:14px;">
-      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px;">
-        <div>
-          <label class="form-label" style="color:#1e3a8a;margin-bottom:2px;">Sumber Materi Buku Siswa (${escapeHtml(mapel)} Kelas ${escapeHtml(kelas)}) — Otomatis per BAB</label>
-          <div style="font-size:12px;color:#475569;">Pilih file <strong>.pdf / .txt</strong> ATAU langsung <strong>tempel (Paste) ringkasan materi</strong> dari Buku Siswa / Gemini / ChatGPT di bawah ini.</div>
+      <div class="no-print" style="background:#eff6ff;padding:14px;border-radius:12px;border:1.5px solid #2563eb;margin-bottom:16px;">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px;">
+          <div>
+            <label class="form-label" style="color:#1e3a8a;margin-bottom:2px;">Referensi Tambahan Buku Siswa (${escapeHtml(mapel)}) — Opsional</label>
+            <div style="font-size:12px;color:#475569;">Unggah <strong>.pdf / .txt</strong> atau tempel teks buku siswa sebagai referensi tambahan Gemini AI (atau langsung klik tombol Gemini AI di atas).</div>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <input type="file" id="inp-pdf-buku-siswa" accept=".pdf,.txt,application/pdf,text/plain" style="font-size:12px;" onchange="handleUploadPdfBukuSiswa(this)" />
+            ${(appState.bukuPdfData && appState.bukuPdfData[kelas + '_' + mapel]) ? `<button type="button" class="btn btn-red btn-sm" onclick="hapusPdfBukuSiswa()">Hapus File</button>` : ''}
+          </div>
         </div>
-        <div style="display:flex;gap:8px;align-items:center;">
-          <input type="file" id="inp-pdf-buku-siswa" accept=".pdf,.txt,application/pdf,text/plain" style="font-size:12px;" onchange="prosesPdfBukuSiswa(this)" />
-          ${(appState.bukuPdfData && appState.bukuPdfData[kelas + '_' + mapel]) ? `<button type="button" class="btn btn-red" style="padding:5px 10px;font-size:11px;" onclick="hapusPdfBukuSiswa()">Hapus Materi</button>` : ''}
+        <textarea id="txt-paste-buku-siswa" class="form-control" rows="2" style="font-size:12px;background:#fff;margin-bottom:8px;" placeholder="Opsional: tempel ringkasan materi dari Buku Siswa di sini...">${escapeHtml((appState.bukuPdfData && appState.bukuPdfData[kelas + '_' + mapel] && appState.bukuPdfData[kelas + '_' + mapel].teks) || '')}</textarea>
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;">
+          <button type="button" class="btn btn-blue" style="padding:6px 14px;font-size:12px;" onclick="simpanTeksBukuSiswa()">Simpan Referensi Buku Siswa</button>
+          <div id="status-pdf-buku" style="font-size:12px;font-weight:700;color:#15803d;">
+            ${(appState.bukuPdfData && appState.bukuPdfData[kelas + '_' + mapel])
+              ? `✅ Referensi aktif: "${escapeHtml(appState.bukuPdfData[kelas + '_' + mapel].namaFile)}" (${Object.keys(appState.bukuPdfData[kelas + '_' + mapel].perBab || {}).length} BAB terdeteksi)`
+              : 'Belum ada file referensi tambahan (Gemini AI tetap menyusun materi lengkap otomatis).'}
+          </div>
         </div>
       </div>
-      <textarea id="txt-paste-buku-siswa" class="form-control" rows="3" style="font-size:12px;background:#fff;margin-bottom:8px;" placeholder="Contoh tempel materi:&#10;BAB 1: Terampil Bergerak. Gerak lokomotor adalah gerak berpindah tempat seperti berjalan, berlari, dan melompat...&#10;BAB 2: Permainan Bola Besar. Teknik dasar passing bawah dan passing atas..."></textarea>
-      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;">
-        <button type="button" class="btn btn-blue" style="padding:6px 14px;font-size:12px;" onclick="simpanTeksBukuSiswa()">Simpan Materi ke Bahan Ajar & Soal</button>
-        <div id="status-pdf-buku" style="font-size:12px;font-weight:700;color:#15803d;">
-          ${(appState.bukuPdfData && appState.bukuPdfData[kelas + '_' + mapel])
-            ? `✅ Materi aktif: "${escapeHtml(appState.bukuPdfData[kelas + '_' + mapel].namaFile)}" (${Object.keys(appState.bukuPdfData[kelas + '_' + mapel].perBab || {}).length} bagian BAB tersimpan)`
-            : 'Belum ada materi buku siswa yang disimpan untuk mapel & kelas ini.'}
-        </div>
-      </div>
-    </div>
 
-          ${renderKopSurat(`BAHAN AJAR PESERTA DIDIK (MATERI LENGKAP)`, `Mata Pelajaran: ${mapel} • Kelas ${kelas} • Semester ${semester} • TA ${appState.context.ta}`)}
+      ${renderKopSurat(`BAHAN AJAR PESERTA DIDIK (MATERI LENGKAP)`, `Mata Pelajaran: ${mapel} • Kelas ${kelas} • Semester ${semester} • TA ${appState.identitas.tahunPelajaran}`)}
 
-                    ${(function() {
-        const rawPdf = typeof ambilMateriPdfSesuaiBab === 'function' ? ambilMateriPdfSesuaiBab(kelas, mapel, currentAtp.bab, currentAtp.lingkupMateri) : '';
-        const bersihPdf = String(rawPdf || '')
-          .replace(/\|[^.!?\n]*\d+\s*/g, ' ')
-          .replace(/^BAB\s*(?:[1-9]|1[0-5]|[IVX]+)\s*[:.\-–]?\s*/i, '')
-          .replace(/\b(?:Yuk|Mari|Ayo),?\s+baca[^.!?]*[.!?]/gi, ' ')
-          .replace(/\b(?:pembahasan mendalam di bawah ini|perhatikan gambar berikut|amati gambar|daftar isi)[^.!?]*[.!?]/gi, ' ')
-          .replace(/\s+/g, ' ')
-          .trim();
-
-        const kataKunciSub = materiDalamBab.join(' ').toLowerCase().split(/[\s,.\-–()]+/).filter(w => w.length >= 4 && !/^(eksplorasi|gerakan|aktivitas|materi|pada|dan|yang|untuk)$/.test(w));
-
-        const semuaKalimat = bersihPdf
-          ? bersihPdf.split(/(?<=[.!?])\s+/)
-              .map(s => s.replace(/^[|\-–•\d\s]+/, '').trim())
-              .filter(s => s.length >= 35 && s.length <= 200 && !/[|]/.test(s) && !/^(gambar|tabel|sumber|halaman|ayo|mari|coba|yuk|bab|unit)\b/i.test(s) && !/\b\d{2,}\b/.test(s))
-          : [];
-
-        const kalimatRelevan = kataKunciSub.length
-          ? semuaKalimat.filter(s => kataKunciSub.some(kw => s.toLowerCase().indexOf(kw) !== -1))
-          : semuaKalimat;
-
-        const sumberKalimat = kalimatRelevan.length >= 2 ? kalimatRelevan : semuaKalimat;
-
-        const poinRangkuman = [];
-        if (materiDalamBab.length) {
-          poinRangkuman.push(`Pada ${currentAtp.bab}, peserta didik mempelajari pokok materi meliputi: ${materiDalamBab.join(', ')}.`);
-        }
-        sumberKalimat.slice(0, 4).forEach(k => {
-          if (!poinRangkuman.includes(k)) poinRangkuman.push(k);
-        });
-
-        const sub1 = materiDalamBab.at(0) || currentAtp.lingkupMateri;
-        const sub2 = materiDalamBab.at(1) || sub1;
-        const sub3 = materiDalamBab.at(2) || sub1;
-
-        const kalDefinisi = sumberKalimat.find(k => /\b(adalah|merupakan|yaitu|bertujuan untuk|berfungsi untuk)\b/i.test(k));
-        let soalIsian1 = {
-          tanya: `Pokok bahasan utama yang dipelajari peserta didik pada <strong>${escapeHtml(currentAtp.bab)}</strong> adalah ....`,
-          jawab: escapeHtml(currentAtp.bab.replace(/^BAB\s*\d+\s*[:.\-–]?\s*/i, '') || sub1)
-        };
-        if (kalDefinisi) {
-          const m = kalDefinisi.replace(/[.!?]+$/, '').match(/^(.+?\b(?:adalah|merupakan|yaitu|bertujuan untuk|berfungsi untuk))\s+(.+)$/i);
-          if (m && m.at(2).split(/\s+/).length >= 2 && m.at(2).split(/\s+/).length <= 6) {
-            soalIsian1 = { tanya: `${escapeHtml(m.at(1))} ....`, jawab: escapeHtml(m.at(2)) };
-          }
-        }
-
-        const isianItems = [
-          soalIsian1,
-          {
-            tanya: `Salah satu contoh keterampilan atau materi yang dipelajari pada <strong>${escapeHtml(sub1)}</strong> adalah ....`,
-            jawab: escapeHtml(sub2 !== sub1 ? sub2 : sub1)
-          },
-          {
-            tanya: `Saat mempraktikkan kegiatan <strong>${escapeHtml(sub3)}</strong> di sekolah, setiap peserta didik harus mengutamakan sikap disiplin dan ....`,
-            jawab: 'keselamatan (sportivitas)'
-          }
-        ];
-
-        const uraianItems = [
-          {
-            tanya: `Jelaskan apa saja materi atau keterampilan yang kamu pelajari pada <strong>${escapeHtml(currentAtp.bab)}</strong>!`,
-            jawab: escapeHtml(
-              materiDalamBab.length
-                ? `Materi yang dipelajari pada ${currentAtp.bab} meliputi ${materiDalamBab.join(', ')}.`
-                : (sumberKalimat.slice(0, 2).join(' ') || `Memahami konsep dasar dan mempraktikkan keterampilan pada ${currentAtp.lingkupMateri} dengan benar.`)
-            )
-          },
-          {
-            tanya: `Bagaimana cara melakukan atau mempraktikkan <strong>${escapeHtml(sub1)}</strong> dengan baik dan aman saat pelajaran berlangsung?`,
-            jawab: escapeHtml(
-              sumberKalimat.at(0)
-                ? `${sumberKalimat.at(0)} Selain itu, dilakukan dengan pemanasan terlebih dahulu, mengikuti petunjuk guru, dan menjaga keselamatan.`
-                : `Dilakukan secara bertahap sesuai petunjuk guru, diawali pemanasan, menjaga ketertiban, serta memperhatikan keselamatan diri dan teman.`
-            )
-          }
-        ];
+      ${(function() {
+        const keyMateri = `${kelas}_${semester}_${mapel}_${babTerpilih}`;
+        if (!appState.geminiMateriAjarMap) appState.geminiMateriAjarMap = {};
+        const materiTersimpan = appState.geminiMateriAjarMap[keyMateri] || '';
+        const rawPdf = typeof ambilMateriPdfSesuaiBab === 'function' ? ambilMateriPdfSesuaiBab(kelas, mapel, currentAtp.bab, materiDalamBab) : '';
+        const bersihPdf = String(rawPdf || '').replace(/\|\s*[^\n]*\d+\s*/g, ' ').replace(/\s+/g, ' ').trim();
 
         return `
           <div style="background:#fefce8;border:2px solid #eab308;border-radius:14px;padding:16px;margin-bottom:16px;">
-            <div style="font-size:15px;font-weight:900;color:#78350f;margin-bottom:4px;">BAB &amp; Lingkup Materi: ${escapeHtml(currentAtp.lingkupMateri)}</div>
+            <div style="font-size:15px;font-weight:900;color:#78350f;margin-bottom:4px;">BAB &amp; Lingkup Materi: ${escapeHtml(currentAtp.bab)} — ${escapeHtml(currentAtp.lingkupMateri)}</div>
             <div style="font-size:13px;color:#334155;"><strong>Tujuan Pembelajaran (TP):</strong> ${escapeHtml(currentAtp.tujuanPembelajaran)}</div>
           </div>
 
-          <div class="doc-section-title">1. Ringkasan Materi Pokok (Sesuai Buku Siswa)</div>
-          <div style="font-size:13.5px;line-height:1.75;margin-bottom:16px;background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:14px 16px;text-align:justify;">
-            ${bersihPdf
-              ? `<p style="margin:0;">${escapeHtml(bersihPdf)}</p>`
-              : `<p style="margin:0;color:#64748b;"><em>Belum ada file PDF Buku Siswa untuk BAB ini. Silakan unggah PDF Buku Siswa atau tempel ringkasan materi pada kotak biru di atas agar ringkasan materi otomatis muncul di sini.</em></p>`}
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <div class="doc-section-title" style="margin:0;">Uraian Materi Pembelajaran Lengkap</div>
+            <button type="button" class="btn btn-amber btn-sm no-print" onclick="window.toggleEditManualMateriAjar()">✏️ Edit Manual Materi</button>
           </div>
 
-          <div class="doc-section-title">2. Poin-Poin Rangkuman Materi</div>
-          <div style="background:#f1f5f9;padding:12px 18px;border-radius:10px;font-size:13px;line-height:1.7;margin-bottom:16px;">
-            <ul style="margin:0;padding-left:18px;">
-              ${poinRangkuman.length
-                ? poinRangkuman.map(p => `<li style="margin-bottom:4px;">${escapeHtml(p)}</li>`).join('')
-                : `<li>Memahami konsep pokok dan tujuan pembelajaran pada <strong>${escapeHtml(currentAtp.lingkupMateri)}</strong>.</li>
-                   <li>Mempraktikkan langkah-langkah pembelajaran dengan tertib, percaya diri, dan penuh tanggung jawab.</li>`}
-            </ul>
-          </div>
-
-          <div class="doc-section-title">3. Latihan Soal Siswa (3 Isian Singkat &amp; 2 Uraian)</div>
-          <div style="background:#fdf2f8;border:1.5px solid #f472b6;border-radius:12px;padding:14px 16px;font-size:13.5px;line-height:1.7;margin-bottom:16px;">
-            <div style="font-weight:800;color:#9d174d;margin-bottom:6px;">A. Isilah titik-titik di bawah ini dengan jawaban yang tepat!</div>
-            <ol style="margin:0 0 14px 0;padding-left:20px;">
-              ${isianItems.map(it => `<li style="margin-bottom:6px;">${it.tanya}</li>`).join('')}
-            </ol>
-
-            <div style="font-weight:800;color:#9d174d;margin-bottom:6px;">B. Jawablah pertanyaan-pertanyaan berikut dengan jelas dan benar!</div>
-            <ol start="4" style="margin:0 0 14px 0;padding-left:20px;">
-              ${uraianItems.map(it => `<li style="margin-bottom:6px;">${it.tanya}</li>`).join('')}
-            </ol>
-
-            <div style="background:#fff;border:1px dashed #ec4899;border-radius:8px;padding:10px 12px;font-size:12.5px;">
-              <strong style="color:#831843;">Kunci Jawaban Latihan:</strong><br>
-              <strong>Isian:</strong> 1) ${isianItems.at(0).jawab} &nbsp;|&nbsp; 2) ${isianItems.at(1).jawab} &nbsp;|&nbsp; 3) ${isianItems.at(2).jawab}<br>
-              <strong>Uraian:</strong><br>
-              4) ${uraianItems.at(0).jawab}<br>
-              5) ${uraianItems.at(1).jawab}
+          <div id="box-edit-manual-materi" class="no-print" style="display:none;background:#fffbeb;border:1.5px solid #f59e0b;border-radius:10px;padding:12px;margin-bottom:14px;">
+            <label class="form-label">Sunting Isi Materi Pembelajaran (HTML/Teks Rapi):</label>
+            <textarea id="txt-edit-manual-materi" class="form-control" rows="12" style="font-size:13px;line-height:1.6;">${escapeHtml(materiTersimpan || bersihPdf)}</textarea>
+            <div style="margin-top:8px;display:flex;gap:8px;">
+              <button type="button" class="btn btn-green btn-sm" onclick="window.simpanEditManualMateriAjar()">💾 Simpan Perubahan Materi</button>
+              <button type="button" class="btn btn-pink btn-sm" onclick="window.toggleEditManualMateriAjar()">Batal</button>
             </div>
+          </div>
+
+          <div id="wadah-isi-materi-lengkap" style="font-size:14px;line-height:1.85;margin-bottom:18px;background:#fff;border:1px solid #cbd5e1;border-radius:12px;padding:20px 22px;color:#0f172a;text-align:justify;">
+            ${materiTersimpan
+              ? materiTersimpan
+              : (bersihPdf
+                  ? `<p style="margin:0;">${escapeHtml(bersihPdf)}</p>`
+                  : `<div style="text-align:center;padding:24px 12px;color:#475569;">
+                      <div style="font-size:15px;font-weight:700;color:#1e293b;margin-bottom:6px;">Materi Lengkap Belum Disusun untuk BAB Ini</div>
+                      <div style="font-size:13px;margin-bottom:12px;">Klik tombol di bawah agar Gemini AI menyusun uraian materi pelajaran yang sangat lengkap, sistematis, dan mudah dipahami peserta didik (khusus uraian materi tanpa rangkuman &amp; tugas).</div>
+                      <button type="button" class="btn no-print" style="background:#4f46e5;color:#fff;font-weight:700;padding:10px 18px;" onclick="window.susunMateriAjarDenganGemini()">✨ Susun Materi Sangat Lengkap via Gemini AI</button>
+                    </div>`)}
           </div>
         `;
       })()}
-          ${renderTandaTangan()}
-        </div>
-      `;
+      ${renderTandaTangan()}
+    </div>
+  `;
+}
+
+window.toggleEditManualMateriAjar = function() {
+  var box = document.getElementById('box-edit-manual-materi');
+  if (box) box.style.display = (box.style.display === 'none' || !box.style.display) ? 'block' : 'none';
+};
+
+window.simpanEditManualMateriAjar = function() {
+  var c = appState.context;
+  var selBab = document.getElementById('sel-bab-materi-ajar');
+  var babAktif = (selBab && selBab.value) || appState.selectedMateriBab || 'BAB 1';
+  var keyMateri = `${c.kelas}_${c.semester}_${c.mapel}_${babAktif}`;
+  if (!appState.geminiMateriAjarMap) appState.geminiMateriAjarMap = {};
+  var val = (document.getElementById('txt-edit-manual-materi') || {}).value || '';
+  appState.geminiMateriAjarMap[keyMateri] = val.trim();
+  if (typeof saveState === 'function') saveState();
+  renderCurrentMenu();
+  showToast('Perubahan materi ajar berhasil disimpan!');
+};
+
+window.susunMateriAjarDenganGemini = async function() {
+  var c = appState.context;
+  var fase = typeof kelasToFase === 'function' ? kelasToFase(c.kelas) : 'Fase C';
+  var selBab = document.getElementById('sel-bab-materi-ajar');
+  var babAktif = (selBab && selBab.value) || appState.selectedMateriBab || 'BAB 1';
+  var keyMateri = `${c.kelas}_${c.semester}_${c.mapel}_${babAktif}`;
+
+  var daftarBank = (appState.bankBabList || []).filter(function(b) {
+    return b.kelas === c.kelas && String(b.semester || '1') === String(c.semester) && b.mapel === c.mapel && String(b.bab || '').trim() === babAktif;
+  });
+  var subMateriList = daftarBank.map(function(b) { return b.materi; }).filter(Boolean);
+
+  var daftarTp = (appState.atpList || []).filter(function(a) {
+    return a.kelas === c.kelas && String(a.semester || '1') === String(c.semester) && a.mapel === c.mapel && String(a.bab || '').trim() === babAktif;
+  });
+  if (!daftarTp.length && Array.isArray(appState.analisisList)) {
+    daftarTp = appState.analisisList.filter(function(a) {
+      return a.kelas === c.kelas && String(a.semester || '1') === String(c.semester) && a.mapel === c.mapel && String(a.bab || '').trim() === babAktif;
+    });
+  }
+  var teksTp = daftarTp.map(function(t) { return (t.kodeTp ? '[' + t.kodeTp + '] ' : '') + (t.tujuanPembelajaran || t.tp || ''); }).filter(Boolean).join('; ');
+  var refBuku = (appState.bukuPdfData && appState.bukuPdfData[c.kelas + '_' + c.mapel] && appState.bukuPdfData[c.kelas + '_' + c.mapel].teks) || '';
+
+  var btn = document.getElementById('btn-ai-materi-ajar');
+  var st = document.getElementById('st-ai-materi-ajar');
+  if (btn) btn.disabled = true;
+  if (st) st.textContent = '⏳ Gemini AI sedang menyusun bahan ajar materi sangat lengkap untuk ' + babAktif + '...';
+
+  try {
+    var apiKey = typeof getGeminiApiKey === 'function' ? getGeminiApiKey() : (appState.geminiApiKey || '');
+    if (!apiKey) throw new Error('API Key Gemini belum diisi. Silakan isi API Key Gemini terlebih dahulu.');
+
+    var promptMateri =
+      'Anda adalah guru Sekolah Dasar profesional penyusun buku teks Kurikulum Merdeka.\n' +
+      'Susunlah BAHAN AJAR PESERTA DIDIK berupa URAIAN MATERI PELAJARAN YANG SANGAT LENGKAP, MENDALAM, SISTEMATIS, DAN KOMUNIKATIF untuk:\n' +
+      '- Mata Pelajaran: ' + c.mapel + '\n' +
+      '- Kelas / Fase: Kelas ' + c.kelas + ' (' + fase + '), Semester ' + c.semester + '\n' +
+      '- BAB: ' + babAktif + '\n' +
+      '- Sub-Materi / Lingkup Materi: ' + (subMateriList.join(', ') || babAktif) + '\n' +
+      '- Tujuan Pembelajaran: ' + (teksTp || 'Sesuai capaian pembelajaran bab ini') + '\n' +
+      (refBuku ? '- Referensi Teks Buku Siswa: ' + refBuku.slice(0, 2500) + '\n' : '') +
+      '\nATURAN WAJIB:\n' +
+      '1. Tulis HANYA URAIAN MATERI PEMBELAJARAN YANG SANGAT LENGKAP DAN MENDALAM. DILARANG KERAS menyertakan bagian Rangkuman, Ringkasan Akhir, Kesimpulan, Latihan Soal, Tugas, Kuis, atau Glosarium.\n' +
+      '2. Jelaskan secara rinci, jelas, dan mengalir dengan bahasa yang ramah bagi siswa SD kelas ' + c.kelas + '.\n' +
+      '3. Strukturkan materi secara rapi per sub-topik menggunakan tag HTML bersih berikut saja: <h4 style="color:#0f766e;margin:14px 0 6px 0;font-size:15px;">Judul Sub-Bab</h4>, <p style="margin:0 0 10px 0;">Paragraf penjelasan mendalam...</p>, dan <ul style="margin:0 0 12px 20px;"><li>Poin penjelasan/contoh konkret...</li></ul>.\n' +
+      '4. Sertakan penjelasan konsep, latar belakang/makna, langkah-langkah atau ciri-ciri secara rinci, serta contoh-contoh nyata dalam kehidupan sehari-hari siswa pada setiap sub-topik.\n' +
+      '5. Keluarkan langsung konten HTML materi tersebut tanpa pembuka/penutup percakapan dan tanpa tanda ```html.';
+
+    var hasilHtml = '';
+    if (typeof callGeminiText === 'function') {
+      hasilHtml = await callGeminiText(promptMateri);
+    } else {
+      var res = await fetch('https://googleapis.com' + encodeURIComponent(apiKey), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ contents: [{ parts: [{ text: promptMateri }] }] })
+      });
+      var data = await res.json();
+      if (!res.ok) throw new Error((data && data.error && data.error.message) || 'Gagal memanggil Gemini AI');
+      hasilHtml = (data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts && data.candidates[0].content.parts[0] && data.candidates[0].content.parts[0].text) || '';
     }
+
+    hasilHtml = String(hasilHtml || '').replace(/^```html\s*/i, '').replace(/```\s*$/i, '').trim();
+    if (!hasilHtml) throw new Error('Respons materi dari Gemini AI kosong.');
+
+    if (!appState.geminiMateriAjarMap) appState.geminiMateriAjarMap = {};
+    appState.geminiMateriAjarMap[keyMateri] = hasilHtml;
+    if (typeof saveState === 'function') saveState();
+    renderCurrentMenu();
+    showToast('Materi ajar lengkap berhasil disusun oleh Gemini AI!');
+  } catch (err) {
+    if (st) st.textContent = '❌ Gagal: ' + (err && err.message ? err.message : err);
+    showToast('Gagal menyusun materi via Gemini AI: ' + (err && err.message ? err.message : err), true);
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+};
 
     /* --------------------------------------------------------------------------
        MENU 13, 14, 15: ASESMEN AKHIR TP, ASESMEN AKHIR BAB, DAN ASESMEN SAS
