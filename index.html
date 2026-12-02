@@ -6244,7 +6244,11 @@ window.generateSoalDenganGemini = async function(mode) {
     'Materi Pendukung (ambil HANYA bagian yang sesuai TP terpilih di atas):\n' + (typeof materiBuku !== 'undefined' && materiBuku ? String(materiBuku).slice(0, 900) : 'Sesuai TP terpilih di atas.') + '\n' +
     'GAMBAR STIMULUS: Hanya pada soal yang memang memerlukan ilustrasi visual (maksimal 4-6 soal), isi "gambarTag" dengan salah satu kata kunci tepat ini: "apel" | "anyaman" | "simpul" | "bunga" | "diagram" | "pecahan" | "bangun" | "siklus" | "magnet" | "simbol", dan "gambarLabel" (2-4 kata); untuk soal lainnya isi "".\n' +
        'RUMUS INDIKATOR SOAL (WAJIB UNTUK FIELD "indikator" DI KISI-KISI): Setiap "indikator" HARUS disusun mengikuti pola: [Kondisi/Stimulus/Data] + [peserta didik dapat + KKO terukur] + [Konten/Konsep yang diukur] + [Hasil/Bentuk jawaban yang diharapkan]. Contoh tepat: "Disajikan cerita mengenai persediaan barang berdasarkan nilai tempatnya, peserta didik dapat menentukan pernyataan yang benar tentang total bilangan dan nilai angka tertentu." Dilarang menulis indikator singkat/umum.\n' +
-    'FORMAT KUNCI: PG="C. Teks", MCMA="Pernyataan 1 dan 3", Kategori="1) Benar, 2) Salah, 3) Benar, 4) Salah", Isian="1-3 kata", Uraian="jawaban ringkas".\n';
+      'FORMAT KUNCI & ACAK POLA JAWABAN:\n' +
+    '- PG="C. Teks" (acak posisi kunci A/B/C/D di tiap soal).\n' +
+    '- MCMA="Pernyataan 1 dan 3" (variasikan kombinasi nomor yang benar di tiap soal).\n' +
+    '- PGK Kategori (Benar/Salah): WAJIB ACAK & VARIASIKAN kombinasi Benar/Salah pada setiap nomor soal! DILARANG KERAS mengulang pola yang sama (misal soal 1: "1) Salah, 2) Benar, 3) Benar, 4) Salah", soal 2: "1) Benar, 2) Benar, 3) Salah, 4) Benar", soal 3: "1) Salah, 2) Salah, 3) Benar, 4) Benar", soal 4: "1) Benar, 2) Salah, 3) Salah, 4) Benar").\n' +
+    '- Isian="1-3 kata", Uraian="jawaban ringkas".\n';
 
   var promptBagian1 = baseInfo +
     'Buat ' + jmlPg + ' PG (4 opsi A/B/C/D, acak kunci) & ' + jmlMcma + ' PGK MCMA (4 pernyataan, >1 benar).\n' +
@@ -6252,11 +6256,10 @@ window.generateSoalDenganGemini = async function(mode) {
     '"pgkMcma":[{"no":1,"tp":"kodeTP","level":"Sukar","indikator":"Disajikan ..., peserta didik dapat menentukan pernyataan yang benar tentang ...","bacaan":"...","gambarTag":"","gambarLabel":"","tanya":"...","pernyataan":["...","...","...","..."],"kunci":"Pernyataan 1 dan 3"}]}';
 
   var promptBagian2 = baseInfo +
-    'Buat ' + jmlKat + ' PGK Kategori (4 pernyataan Benar/Salah), ' + jmlIsian + ' Isian Singkat, & ' + jmlUraian + ' Uraian.\n' +
-    'JSON saja: {"pgkKategori":[{"no":1,"tp":"kodeTP","level":"Sedang","indikator":"Disajikan ..., peserta didik dapat menentukan kebenaran (Benar/Salah) pernyataan mengenai ...","bacaan":"...","gambarTag":"","gambarLabel":"","tanya":"...","baris":[{"teks":"...","kunci":"Benar"},{"teks":"...","kunci":"Salah"},{"teks":"...","kunci":"Benar"},{"teks":"...","kunci":"Salah"}],"kunci":"1) Benar, 2) Salah, 3) Benar, 4) Salah"}],' +
+    'Buat ' + jmlKat + ' PGK Kategori (4 pernyataan Benar/Salah dengan kombinasi kunci BERBEDA-BEDA tiap nomor soal), ' + jmlIsian + ' Isian Singkat, & ' + jmlUraian + ' Uraian.\n' +
+    'JSON saja: {"pgkKategori":[{"no":1,"tp":"kodeTP","level":"Sedang","indikator":"Disajikan ..., peserta didik dapat menentukan kebenaran (Benar/Salah) pernyataan mengenai ...","bacaan":"...","gambarTag":"","gambarLabel":"","tanya":"...","baris":[{"teks":"...","kunci":"Salah"},{"teks":"...","kunci":"Benar"},{"teks":"...","kunci":"Benar"},{"teks":"...","kunci":"Salah"}],"kunci":"1) Salah, 2) Benar, 3) Benar, 4) Salah"}],' +
     '"isian":[{"no":1,"tp":"kodeTP","level":"Mudah","indikator":"Disajikan ..., peserta didik dapat menuliskan ... secara singkat dan tepat.","bacaan":"...","tanya":"... ....","kunci":"..."}],' +
     '"uraian":[{"no":1,"tp":"kodeTP","level":"Sukar","indikator":"Disajikan ..., peserta didik dapat menjelaskan/menyelesaikan ... secara lengkap.","bacaan":"...","tanya":"...","kunci":"..."}]}';
-
   if (btn) btn.disabled = true;
   if (st) st.textContent = '⚡ Menyusun soal cepat (2–5 detik)...';
 
