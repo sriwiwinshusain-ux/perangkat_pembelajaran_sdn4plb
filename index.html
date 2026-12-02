@@ -3781,8 +3781,8 @@ function viewProsem() {
           <div class="table-wrap">
             <table>
               <tbody>
-                <tr><td class="label-col">Kesiapan Peserta Didik</td><td>Peserta didik kelas ${kelas} berada pada tahap perkembangan operasional konkret, memiliki rasa ingin tahu tinggi, dan antusias belajar melalui pengamatan langsung serta kerja kelompok.</td></tr>
-                <tr><td class="label-col">Analisis Pengetahuan Awal</td><td>Sebagian besar peserta didik telah mengenal fenomena dasar terkait ${escapeHtml(currentAtp.lingkupMateri)} dalam keseharian di Desa Pulubala, namun perlu penguatan konsep secara sistematis.</td></tr>
+                           <tr><td class="label-col">Kesiapan Peserta Didik</td><td>${escapeHtml((appState.geminiRpmFullMap && appState.geminiRpmFullMap[rpmAiKey] && appState.geminiRpmFullMap[rpmAiKey].kesiapan) || `Peserta didik kelas ${kelas} berada pada tahap perkembangan operasional konkret, memiliki rasa ingin tahu tinggi, dan antusias belajar melalui pengamatan langsung serta kerja kelompok.`)}</td></tr>
+            <tr><td class="label-col">Analisis Pengetahuan Awal</td><td>${escapeHtml((appState.geminiRpmFullMap && appState.geminiRpmFullMap[rpmAiKey] && appState.geminiRpmFullMap[rpmAiKey].pengetahuanAwal) || `Sebagian besar peserta didik telah mengenal fenomena dasar terkait ${currentAtp.lingkupMateri} dalam keseharian di ${appState.identitas.desa || 'Pulubala'}, namun perlu penguatan konsep secara sistematis.`)}</td></tr>
                 <tr><td class="label-col">Materi Pembelajaran</td><td>${escapeHtml(currentAtp.lingkupMateri)} (Faktual, Konseptual, Prosedural, dan Metakognitif).</td></tr>
                 <tr><td class="label-col">Dimensi Profil Lulusan</td><td>${escapeHtml(currentAtp.profilLulusan)}</td></tr>
                 <tr><td class="label-col">Elemen</td><td>${escapeHtml(currentAtp.elemen)}</td></tr>
@@ -3802,13 +3802,17 @@ function viewProsem() {
               if (cpCocok) return cpCocok.cp;
               return (currentAtp && (currentAtp.cpElemen || currentAtp.cp)) || ('Capaian Pembelajaran elemen ' + (elTarget || '-') + ' pada Fase ' + fase + '.');
             })())}</td></tr>
-                <tr><td class="label-col">Lintas Disiplin Ilmu</td><td>Bahasa Indonesia (keterampilan komunikasi & literasi), Pendidikan Pancasila (sikap gotong royong), dan Seni Budaya (penyajian karya kreatif).</td></tr>
-                <tr><td class="label-col">Tujuan Pembelajaran (TP)</td><td><strong>[${escapeHtml(currentAtp.kodeTp)}]</strong> ${escapeHtml(currentAtp.tujuanPembelajaran)}</td></tr>
-                <tr><td class="label-col">Praktik Pedagogis</td><td>Model <strong>${escapeHtml(modelPedagogis)}</strong> dengan pendekatan Pembelajaran Mendalam (<em>Berkesadaran, Bermakna, dan Menggembirakan</em>).</td></tr>
-                <tr><td class="label-col">Kemitraan Pembelajaran</td><td>Kolaborasi antar peserta didik dalam kelompok kecil, bimbingan guru kelas, serta pelibatan orang tua dalam pengamatan di lingkungan rumah.</td></tr>
-                <tr><td class="label-col">Lingkungan Pembelajaran</td><td>Ruang kelas SDN 4 Pulubala yang ditata fleksibel untuk diskusi kelompok serta pemanfaatan pekarangan/lingkungan sekitar sekolah sebagai sumber belajar nyata.</td></tr>
-                <tr><td class="label-col">Pemanfaatan Digital</td><td>Pemanfaatan media presentasi visual, gambar ilustrasi edukatif, dan perangkat audio-visual sekolah untuk memperjelas konsep.</td></tr>
-              </tbody>
+                            <tr><td class="label-col">Lintas Disiplin Ilmu</td><td>${escapeHtml((appState.geminiRpmFullMap && appState.geminiRpmFullMap[rpmAiKey] && appState.geminiRpmFullMap[rpmAiKey].lintasDisiplin) || 'Bahasa Indonesia (keterampilan komunikasi & literasi), Pendidikan Pancasila (sikap gotong royong), dan Seni Budaya (penyajian karya kreatif).')}</td></tr>
+            <tr><td class="label-col">Tujuan Pembelajaran (TP)</td><td>${escapeHtml(currentAtp.tujuanPembelajaran)}</td></tr>
+            <tr><td class="label-col">Praktik Pedagogis</td><td>${(() => {
+              const aiObj = appState.geminiRpmFullMap && appState.geminiRpmFullMap[rpmAiKey];
+              if (aiObj && aiObj.praktikPedagogis) return escapeHtml(aiObj.praktikPedagogis);
+              return `Model <strong>${escapeHtml(modelPedagogis)}</strong> dengan Metode <strong>Diskusi Kelompok, Tanya Jawab Interaktif, Demonstrasi, dan Penugasan</strong> berpendekatan Pembelajaran Mendalam (<em>Berkesadaran, Bermakna, dan Menggembirakan</em>).`;
+            })()}</td></tr>
+            <tr><td class="label-col">Kemitraan Pembelajaran</td><td>${escapeHtml((appState.geminiRpmFullMap && appState.geminiRpmFullMap[rpmAiKey] && appState.geminiRpmFullMap[rpmAiKey].kemitraan) || 'Kolaborasi antar peserta didik dalam kelompok kecil, bimbingan guru kelas, serta pelibatan orang tua dalam pengamatan di lingkungan rumah.')}</td></tr>
+            <tr><td class="label-col">Lingkungan Pembelajaran</td><td>${escapeHtml((appState.geminiRpmFullMap && appState.geminiRpmFullMap[rpmAiKey] && appState.geminiRpmFullMap[rpmAiKey].lingkungan) || `Ruang kelas ${appState.identitas.namaSekolah || 'SDN 4 Pulubala'} yang ditata fleksibel untuk diskusi kelompok serta pemanfaatan pekarangan/lingkungan sekitar sekolah sebagai sumber belajar nyata.`)}</td></tr>
+            <tr><td class="label-col">Pemanfaatan Digital</td><td>${escapeHtml((appState.geminiRpmFullMap && appState.geminiRpmFullMap[rpmAiKey] && appState.geminiRpmFullMap[rpmAiKey].digital) || 'Pemanfaatan media presentasi visual, gambar ilustrasi edukatif, dan perangkat audio-visual sekolah untuk memperjelas konsep.')}</td></tr>
+</tbody>
             </table>
           </div>
 
@@ -3816,7 +3820,7 @@ function viewProsem() {
           <div class="table-wrap">
             <table>
               <tbody>
-                          <tr>
+                                    <tr>
               <td class="label-col">Kegiatan Pendahuluan<br><span style="font-weight:500;font-size:11.5px;">(Berkesadaran &amp; Menggembirakan)</span></td>
               <td>
                 ${(() => {
@@ -3870,14 +3874,12 @@ function viewProsem() {
             </table>
           </div>
 
-          <div class="doc-section-title">5. ASESMEN PEMBELAJARAN</div>
-          <div class="table-wrap">
-            <table>
-              <tbody>
-                <tr><td class="label-col">Asesmen Awal (Diagnostik)</td><td>Tanya jawab lisan dan kuis pemantik singkat untuk memetakan kesiapan dan pengetahuan awal peserta didik.</td></tr>
-                <tr><td class="label-col">Asesmen Proses (Formatif)</td><td>Observasi keaktifan diskusi kelompok, kolaborasi, penalaran kritis, serta penilaian kinerja saat mengerjakan LKPD.</td></tr>
-                <tr><td class="label-col">Asesmen Akhir (Sumatif)</td><td>Tes tertulis pemahaman konsep dan evaluasi produk hasil karya kelompok sesuai KKTP.</td></tr>
-              </tbody>
+           <tbody>
+            <tr><td class="label-col">Asesmen Awal (Diagnostik)</td><td>${escapeHtml((appState.geminiRpmFullMap && appState.geminiRpmFullMap[rpmAiKey] && appState.geminiRpmFullMap[rpmAiKey].asesmenAwal) || 'Tanya jawab lisan dan kuis pemantik singkat untuk memetakan kesiapan dan pengetahuan awal peserta didik.')}</td></tr>
+            <tr><td class="label-col">Asesmen Proses (Formatif)</td><td>${escapeHtml((appState.geminiRpmFullMap && appState.geminiRpmFullMap[rpmAiKey] && appState.geminiRpmFullMap[rpmAiKey].asesmenProses) || 'Observasi keaktifan diskusi kelompok, kolaborasi, penalaran kritis, serta penilaian kinerja saat mengerjakan LKPD.')}</td></tr>
+            <tr><td class="label-col">Asesmen Akhir (Sumatif)</td><td>${escapeHtml((appState.geminiRpmFullMap && appState.geminiRpmFullMap[rpmAiKey] && appState.geminiRpmFullMap[rpmAiKey].asesmenAkhir) || 'Tes tertulis pemahaman konsep dan evaluasi produk hasil karya kelompok sesuai KKTP.')}</td></tr>
+          </tbody>
+
             </table>
           </div>
           ${renderTandaTangan()}
@@ -7822,7 +7824,7 @@ window.susunKegiatanIntiRpmGemini = async function() {
   var btn = document.getElementById('btn-ai-rpm-inti');
   var st = document.getElementById('st-ai-rpm-inti');
   if (btn) btn.disabled = true;
-  if (st) st.textContent = '⏳ Gemini AI menyusun Pendahuluan, Inti & Penutup...';
+  if (st) st.textContent = '⏳ Gemini AI menyusun seluruh isi RPM...';
 
   try {
     var apiKey =
@@ -7842,22 +7844,30 @@ window.susunKegiatanIntiRpmGemini = async function() {
     }
     if (!apiKey) throw new Error('API Key Gemini belum diisi di Menu 1.');
 
+    var sekolahNama = (appState.identitas && appState.identitas.namaSekolah) || 'SDN 4 Pulubala';
     var promptRpm =
       'Anda adalah guru Sekolah Dasar profesional penyusun Rencana Pembelajaran Mendalam (RPM) Kurikulum Merdeka.\n' +
-      'Susunlah langkah kegiatan pembelajaran yang operasional, konkret, dan spesifik sesuai materi untuk:\n' +
+      'Susunlah seluruh komponen RPM yang operasional, konkret, dan spesifik sesuai materi pelajaran untuk:\n' +
+      '- Satuan Pendidikan: ' + sekolahNama + '\n' +
       '- Mata Pelajaran: ' + mapel + '\n' +
       '- Kelas / Fase: Kelas ' + kelas + ' (' + fase + '), Semester ' + semester + '\n' +
       '- Lingkup Materi: ' + (currentAtp.lingkupMateri || '') + '\n' +
       '- Tujuan Pembelajaran: ' + (currentAtp.tujuanPembelajaran || '') + '\n' +
-      '- Model Praktik Pedagogis: ' + modelPedagogis + '\n\n' +
-      'KELUARKAN DALAM 3 BAGIAN PERSIS DENGAN HEADER BERIKUT:\n' +
-      '[PENDAHULUAN]\n' +
-      '(Tulis 5 langkah kegiatan pendahuluan bernomor 1. sampai 5., mencakup salam & doa, kesepakatan kelas, ice breaking kontekstual, apersepsi pertanyaan pemantik sesuai materi, dan penyampaian tujuan pembelajaran. SETIAP KALIMAT WAJIB DIAKHIRI LABEL DALAM TANDA KURUNG seperti: (Berkesadaran), (Menggembirakan), (Bermakna).)\n\n' +
-      '[INTI]\n' +
-      '(Tulis 12 langkah kegiatan inti bernomor 1. sampai 12. sesuai alur Memahami, Mengaplikasikan, hingga Merefleksikan dan sintaks ' + modelPedagogis + '. SETIAP KALIMAT WAJIB DIAKHIRI LABEL DALAM TANDA KURUNG seperti: (Memahami – Menggembirakan), (Memahami – Berkesadaran), (Bermakna), (Mengaplikasikan – Kolaboratif), (Mengaplikasikan), (Merefleksikan – Berkesadaran).)\n\n' +
-      '[PENUTUP]\n' +
-      '(Tulis 4 langkah kegiatan penutup bernomor 1. sampai 4., mencakup menyimpulkan materi, refleksi diri siswa, umpan balik apresiatif, dan doa/salam penutup. SETIAP KALIMAT WAJIB DIAKHIRI LABEL DALAM TANDA KURUNG seperti: (Merefleksikan – Bermakna), (Merefleksikan – Berkesadaran), (Menggembirakan), (Berkesadaran).)\n\n' +
-      'ATURAN KETAT: Jangan gunakan tanda markdown ** atau ``` dan jangan menulis teks pembuka/penutup di luar 3 bagian di atas.';
+      '- Model Pembelajaran Utama: ' + modelPedagogis + '\n\n' +
+      'KELUARKAN DALAM 13 TAG PERSIS SEPERTI BERIKUT (tanpa tanda markdown ** atau ```):\n' +
+      '[KESIAPAN]\n(1 paragraf singkat 2 kalimat tentang kesiapan belajar peserta didik kelas ' + kelas + ' terkait materi ini.)\n' +
+      '[PENGETAHUAN_AWAL]\n(1 paragraf singkat 2 kalimat tentang analisis pengetahuan awal peserta didik terkait materi "' + (currentAtp.lingkupMateri || '') + '".)\n' +
+      '[LINTAS_DISIPLIN]\n(1 kalimat menyebut 2-3 mata pelajaran lain yang relevan beserta keterkaitannya dengan materi ini.)\n' +
+      '[PRAKTIK_PEDAGOGIS]\n(1 kalimat lengkap menyebut Model ' + modelPedagogis + ' DAN Metode Pembelajaran spesifik seperti Diskusi Kelompok, Tanya Jawab, Demonstrasi, Penugasan dengan pendekatan Pembelajaran Mendalam Berkesadaran, Bermakna, dan Menggembirakan.)\n' +
+      '[KEMITRAAN]\n(1 kalimat tentang kolaborasi guru, peserta didik, dan orang tua/narasumber sekitar terkait materi ini.)\n' +
+      '[LINGKUNGAN]\n(1 kalimat tentang pengaturan ruang kelas ' + sekolahNama + ' dan lingkungan sekitar sekolah sebagai sumber belajar materi ini.)\n' +
+      '[DIGITAL]\n(1 kalimat tentang pemanfaatan media/perangkat digital yang relevan untuk materi ini.)\n' +
+      '[PENDAHULUAN]\n(Tulis 5 langkah bernomor 1. sampai 5. SETIAP KALIMAT WAJIB DIAKHIRI LABEL DALAM TANDA KURUNG seperti: (Berkesadaran), (Menggembirakan), (Bermakna).)\n' +
+      '[INTI]\n(Tulis 12 langkah bernomor 1. sampai 12. sesuai sintaks ' + modelPedagogis + ' & alur Memahami, Mengaplikasikan, Merefleksikan. SETIAP KALIMAT WAJIB DIAKHIRI LABEL DALAM TANDA KURUNG seperti: (Memahami – Menggembirakan), (Memahami – Berkesadaran), (Bermakna), (Mengaplikasikan – Kolaboratif), (Mengaplikasikan), (Merefleksikan – Berkesadaran).)\n' +
+      '[PENUTUP]\n(Tulis 4 langkah bernomor 1. sampai 4. SETIAP KALIMAT WAJIB DIAKHIRI LABEL DALAM TANDA KURUNG seperti: (Merefleksikan – Bermakna), (Merefleksikan – Berkesadaran), (Menggembirakan), (Berkesadaran).)\n' +
+      '[ASESMEN_AWAL]\n(1 kalimat spesifik tentang teknik & instrumen asesmen diagnostik awal untuk materi ini.)\n' +
+      '[ASESMEN_PROSES]\n(1 kalimat spesifik tentang teknik & instrumen asesmen formatif selama diskusi/LKPD materi ini.)\n' +
+      '[ASESMEN_AKHIR]\n(1 kalimat spesifik tentang teknik & instrumen asesmen sumatif akhir materi ini.)';
 
     var fastModels = ['gemini-2.5-flash', 'gemini-flash-latest', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'];
     var hasilTeks = '';
@@ -7889,44 +7899,61 @@ window.susunKegiatanIntiRpmGemini = async function() {
     }
 
     var teksBersih = String(hasilTeks || '').replace(/\*\*/g, '');
-    function ambilBlok(teks, startTag, endTag) {
-      var idxStart = teks.indexOf(startTag);
-      if (idxStart === -1) return [];
-      var sub = teks.slice(idxStart + startTag.length);
-      if (endTag) {
-        var idxEnd = sub.indexOf(endTag);
-        if (idxEnd !== -1) sub = sub.slice(0, idxEnd);
-      }
-      return sub.split(/\r?\n/)
+    var allTags = ['[KESIAPAN]', '[PENGETAHUAN_AWAL]', '[LINTAS_DISIPLIN]', '[PRAKTIK_PEDAGOGIS]', '[KEMITRAAN]', '[LINGKUNGAN]', '[DIGITAL]', '[PENDAHULUAN]', '[INTI]', '[PENUTUP]', '[ASESMEN_AWAL]', '[ASESMEN_PROSES]', '[ASESMEN_AKHIR]'];
+
+    function ambilIsiTag(tag) {
+      var idxStart = teksBersih.indexOf(tag);
+      if (idxStart === -1) return '';
+      var sub = teksBersih.slice(idxStart + tag.length);
+      var minEnd = sub.length;
+      allTags.forEach(function(t) {
+        if (t !== tag) {
+          var p = sub.indexOf(t);
+          if (p !== -1 && p < minEnd) minEnd = p;
+        }
+      });
+      return sub.slice(0, minEnd).trim();
+    }
+
+    function keArrayLangkah(raw) {
+      return String(raw || '').split(/\r?\n/)
         .map(function(line) { return line.replace(/^\s*\d+[\.\)]\s*/, '').trim(); })
         .filter(function(line) { return line.length > 10 && line.indexOf('[') !== 0; });
     }
 
-    var pendArr = ambilBlok(teksBersih, '[PENDAHULUAN]', '[INTI]');
-    var intiArr = ambilBlok(teksBersih, '[INTI]', '[PENUTUP]');
-    var penutupArr = ambilBlok(teksBersih, '[PENUTUP]', '');
-
+    var intiArr = keArrayLangkah(ambilIsiTag('[INTI]'));
     if (!intiArr.length) throw new Error(errMsg);
 
     if (!appState.geminiRpmFullMap) appState.geminiRpmFullMap = {};
     appState.geminiRpmFullMap[rpmAiKey] = {
-      pendahuluan: pendArr,
+      kesiapan: ambilIsiTag('[KESIAPAN]'),
+      pengetahuanAwal: ambilIsiTag('[PENGETAHUAN_AWAL]'),
+      lintasDisiplin: ambilIsiTag('[LINTAS_DISIPLIN]'),
+      praktikPedagogis: ambilIsiTag('[PRAKTIK_PEDAGOGIS]'),
+      kemitraan: ambilIsiTag('[KEMITRAAN]'),
+      lingkungan: ambilIsiTag('[LINGKUNGAN]'),
+      digital: ambilIsiTag('[DIGITAL]'),
+      pendahuluan: keArrayLangkah(ambilIsiTag('[PENDAHULUAN]')),
       inti: intiArr,
-      penutup: penutupArr
+      penutup: keArrayLangkah(ambilIsiTag('[PENUTUP]')),
+      asesmenAwal: ambilIsiTag('[ASESMEN_AWAL]'),
+      asesmenProses: ambilIsiTag('[ASESMEN_PROSES]'),
+      asesmenAkhir: ambilIsiTag('[ASESMEN_AKHIR]')
     };
     if (!appState.geminiRpmIntiMap) appState.geminiRpmIntiMap = {};
     appState.geminiRpmIntiMap[rpmAiKey] = intiArr;
 
     if (typeof saveState === 'function') saveState();
     renderCurrentMenu();
-    showToast('Kegiatan Pendahuluan, Inti & Penutup RPM berhasil disusun oleh Gemini AI!');
+    showToast('Seluruh isi RPM (Bagian 2, 3, 4 & 5) berhasil disusun oleh Gemini AI!');
   } catch (err) {
     if (st) st.textContent = '❌ ' + (err && err.message ? err.message : err);
-    showToast('Gagal menyusun kegiatan RPM via Gemini AI: ' + (err && err.message ? err.message : err), true);
+    showToast('Gagal menyusun RPM via Gemini AI: ' + (err && err.message ? err.message : err), true);
   } finally {
     if (btn) btn.disabled = false;
   }
 };
+
 
     </script>
 
