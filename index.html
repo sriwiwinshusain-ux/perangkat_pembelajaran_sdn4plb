@@ -6562,68 +6562,80 @@ window.simpanBatchAtpCeklis = function(e) {
       });
     });
 
-    btnLogout.addEventListener("click", function() {
-      localStorage.clear();
-      sessionStorage.clear();
-      auth.signOut().then(function() {
-        location.reload();
-      });
+     let cloudSudahTarik = false;
+
+  btnLogout.addEventListener("click", function() {
+    sessionStorage.clear();
+    auth.signOut().then(function() {
+      location.reload();
     });
+  });
 
-    async function verifikasiDanTarikData() {
-      if (!currentToken) return;
-      try {
-        const res = await fetch(dbBaseUrl + "?auth=" + currentToken + "&t=" + Date.now());
-        if (res.status === 401 || res.status === 403) {
-          localStorage.clear();
-          layarKunci.style.display = "flex";
-          barKecil.style.display = "none";
-          statusEl.innerHTML = "<span style='color:#dc2626; font-weight:bold;'>⛔ AKSES DITOLAK!</span><br>Email Anda tidak terdaftar sebagai guru SDN 4 Pulubala. Silakan keluar dan pilih akun yang terdaftar.";
-          btnLogin.innerText = "Ganti Akun Google";
-          return;
-        }
-
-        const cloudData = await res.json();
-        // Email sah! Buka layar kunci aplikasi
-        layarKunci.style.display = "none";
-        barKecil.style.display = "flex";
-        teksKecilEl.innerText = "✅ Cloud Aktif";
-
-        if (cloudData && typeof cloudData === "object" && !cloudData.error) {
-          let berubah = false;
-          for (const key in cloudData) {
-            if (localStorage.getItem(key) !== cloudData[key]) {
-              localStorage.setItem(key, cloudData[key]);
-              berubah = true;
-            }
-          }
-          lastJsonSent = JSON.stringify(cloudData);
-          if (berubah && !sessionStorage.getItem("sudah_reload_cloud")) {
-            sessionStorage.setItem("sudah_reload_cloud", "1");
-            location.reload();
-          } else {
-            sessionStorage.removeItem("sudah_reload_cloud");
-          }
-        }
-      } catch (e) {
-        console.error("Gagal tarik cloud:", e);
+  async function verifikasiDanTarikData() {
+    if (!auth.currentUser && !currentToken) return;
+    try {
+      if (auth.currentUser) {
+        currentToken = await auth.currentUser.getIdToken(true);
       }
-    }
+      const res = await fetch(dbBaseUrl + "?auth=" + currentToken + "&t=" + Date.now());
+      if (res.status === 401 || res.status === 403) {
+        layarKunci.style.display = "flex";
+        barKecil.style.display = "none";
+        statusEl.innerHTML = "<span style='color:#dc2626; font-weight:bold;'>⛔ AKSES DITOLAK!</span><br>Email Anda tidak terdaftar atau sesi habis.";
+        btnLogin.innerText = "Ganti Akun Google";
+        return;
+      }
 
-    async function kirimKeCloud() {
-      if (isSyncing || !currentToken) return;
-      const semuaData = {};
-      for (let i = 0; i < localStorage.length; i++) {
-        const k = localStorage.key(i);
+      const cloudData = await res.json();
+      // Email sah! Buka layar kunci aplikasi
+      layarKunci.style.display = "none";
+      barKecil.style.display = "flex";
+      teksKecilEl.innerText = "✅ Cloud Aktif";
+
+      if (cloudData && typeof cloudData === "object" && !cloudData.error) {
+        let berubah = false;
+        for (const key in cloudData) {
+          if (cloudData[key] !== null && localStorage.getItem(key) !== cloudData[key]) {
+            localStorage.setItem(key, cloudData[key]);
+            berubah = true;
+          }
+        }
+        lastJsonSent = JSON.stringify(cloudData);
+        cloudSudahTarik = true;
+        if (berubah && !sessionStorage.getItem("sudah_reload_cloud")) {
+          sessionStorage.setItem("sudah_reload_cloud", "1");
+          location.reload();
+          return;
+        } else {
+          sessionStorage.removeItem("sudah_reload_cloud");
+        }
+      } else {
+        cloudSudahTarik = true;
+      }
+    } catch (e) {
+      console.error("Gagal tarik cloud:", e);
+    }
+  }
+
+  async function kirimKeCloud() {
+    if (isSyncing || !cloudSudahTarik || (!auth.currentUser && !currentToken)) return;
+    const semuaData = {};
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.indexOf("firebase:") !== 0) {
         semuaData[k] = localStorage.getItem(k);
       }
-      const currentJson = JSON.stringify(semuaData);
-      if (currentJson === "{}" || currentJson === lastJsonSent) return;
+    }
+    const currentJson = JSON.stringify(semuaData);
+    if (currentJson === "{}" || currentJson === lastJsonSent) return;
 
-      isSyncing = true;
-      try {
-        const res = await fetch(dbBaseUrl + "?auth=${currentToken}", {
-          method: "PUT",
+    isSyncing = true;
+    try {
+      if (auth.currentUser) {
+        currentToken = await auth.currentUser.getIdToken(true);
+      }
+      const res = await fetch(dbBaseUrl + `?auth=${currentToken}`, {
+        method: "PATCH",
           headers: { "Content-Type": "application/json" },
           body: currentJson
         });
