@@ -3725,7 +3725,14 @@ function viewProsem() {
           <div class="table-wrap">
             <table>
               <tbody>
-                <tr><td class="label-col">Capaian Pembelajaran (CP)</td><td>Mengacu pada regulasi <strong>${escapeHtml(appState.activeCpVersion || 'BSKAP No. 046/H/KR/2025')}</strong> pada ${fase} elemen ${escapeHtml(currentAtp.elemen)}.</td></tr>
+                          <tr><td class="label-col">Capaian Pembelajaran (CP)</td><td>${escapeHtml((function() {
+              const elTarget = String((currentAtp && currentAtp.elemen) || '').trim();
+              const anCocok = (appState.analisisCpList || []).find(a => a.kelas === kelas && a.mapel === mapel && String(a.elemen || '').trim() === elTarget && (a.cpElemen || a.cp));
+              if (anCocok) return anCocok.cpElemen || anCocok.cp;
+              const cpCocok = (appState.cpList || []).find(c => c.fase === fase && c.mapel === mapel && String(c.elemen || '').trim() === elTarget && c.cp);
+              if (cpCocok) return cpCocok.cp;
+              return (currentAtp && (currentAtp.cpElemen || currentAtp.cp)) || ('Capaian Pembelajaran elemen ' + (elTarget || '-') + ' pada Fase ' + fase + '.');
+            })())}</td></tr>
                 <tr><td class="label-col">Lintas Disiplin Ilmu</td><td>Bahasa Indonesia (keterampilan komunikasi & literasi), Pendidikan Pancasila (sikap gotong royong), dan Seni Budaya (penyajian karya kreatif).</td></tr>
                 <tr><td class="label-col">Tujuan Pembelajaran (TP)</td><td><strong>[${escapeHtml(currentAtp.kodeTp)}]</strong> ${escapeHtml(currentAtp.tujuanPembelajaran)}</td></tr>
                 <tr><td class="label-col">Praktik Pedagogis</td><td>Model <strong>${escapeHtml(modelPedagogis)}</strong> dengan pendekatan Pembelajaran Mendalam (<em>Berkesadaran, Bermakna, dan Menggembirakan</em>).</td></tr>
