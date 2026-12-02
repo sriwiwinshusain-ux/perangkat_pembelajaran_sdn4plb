@@ -5450,9 +5450,14 @@ window.susunMateriAjarDenganGemini = async function() {
     }).join('') : '<tr><td colspan="4" style="text-align:center;">Belum ada data BAB & Materi. Ketik BAB satu kali di atas, lalu masukkan materinya satu per satu.</td></tr>';
 
     return '<div class="card">' +
-      '<div class="card-header no-print">' +
-        '<div class="card-title">Bank BAB & Materi • Kelas ' + c.kelas + ' (' + kelasToFase(c.kelas) + ') • Semester ' + c.semester + '</div>' +
-      '</div>' +
+      '<div class="card-header no-print" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">' +
+   '<div class="card-title">Bank BAB & Materi • Kelas ' + c.kelas + ' (' + kelasToFase(c.kelas) + ') • Semester ' + c.semester + ' • ' + escapeHtml(c.mapel) + '</div>' +
+   '<div style="display:flex;align-items:center;gap:8px;">' +
+     '<span id="st-ai-bbm" style="font-size:12px;font-weight:700;color:#6d28d9;"></span>' +
+     '<button type="button" id="btn-ai-bbm" class="btn" style="background:linear-gradient(135deg,#7c3aed,#4f46e5);color:#fff;font-weight:700;" onclick="susunBabMateriGemini()">✨ Susun BAB & Materi Otomatis (Gemini AI)</button>' +
+   '</div>' +
+ '</div>' +
+
       '<div class="no-print" style="background:#f0fdf4;border:1.5px solid #16a34a;border-radius:12px;padding:14px;margin-bottom:16px;">' +
         '<div style="font-size:12px;font-weight:800;color:#14532d;margin-bottom:8px;">TIPS CEPAT: Ketik Nama BAB sekali saja, lalu ketik Materi 1 &rarr; Simpan, Materi 2 &rarr; Simpan (Nama BAB otomatis tidak hilang!)</div>' +
         '<form onsubmit="simpanBbm(event)">' +
@@ -7978,6 +7983,126 @@ window.susunKegiatanIntiRpmGemini = async function() {
   } catch (err) {
     if (st) st.textContent = '❌ ' + (err && err.message ? err.message : err);
     showToast('Gagal menyusun RPM via Gemini AI: ' + (err && err.message ? err.message : err), true);
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+};
+window.susunBabMateriGemini = async function() {
+  var c = appState.context || {};
+  var kelas = c.kelas || '1';
+  var semester = c.semester || '1';
+  var mapel = c.mapel || '';
+  var fase = typeof kelasToFase === 'function' ? kelasToFase(kelas) : 'Fase A';
+
+  var cpAktif = (appState.cpList || []).filter(function(x) {
+    return x.fase === fase && x.mapel === mapel;
+  });
+  var ringkasanCp = cpAktif.map(function(x) {
+    return '- Elemen ' + (x.elemen || '') + ': ' + (x.deskripsi || '');
+  }).join('\n');
+
+  var btn = document.getElementById('btn-ai-bbm');
+  var st = document.getElementById('st-ai-bbm');
+  if (btn) btn.disabled = true;
+  if (st) st.textContent = '⏳ Menyusun BAB & Materi...';
+
+  try {
+    var apiKey =
+      (typeof getGeminiApiKey === 'function' ? getGeminiApiKey() : '') ||
+      (appState && appState.geminiApiKey) ||
+      (appState && appState.identitas && (appState.identitas.geminiApiKey || appState.identitas.apiKeyGemini)) ||
+      localStorage.getItem('gemini_api_key') ||
+      localStorage.getItem('geminiApiKey') ||
+      localStorage.getItem('sdn4_gemini_key') ||
+      '';
+    apiKey = String(apiKey || '').trim();
+    if (!apiKey) {
+      for (var kIdx = 0; kIdx < localStorage.length; kIdx++) {
+        var kVal = String(localStorage.getItem(localStorage.key(kIdx) || '') || '').trim();
+        if (/^AIza[0-9A-Za-z\-_]{30,}/.test(kVal)) { apiKey = kVal; break; }
+      }
+    }
+    if (!apiKey) throw new Error('API Key Gemini belum diisi di Menu 1.');
+
+    var promptBbm =
+      'Anda adalah guru Sekolah Dasar Kurikulum Merdeka yang menyusun pemetaan BAB dan Konten/Lingkup Materi.\n' +
+      'Susunlah daftar BAB dan Konten/Lingkup Materi yang runtut dan sesuai buku teks/kurikulum untuk:\n' +
+      '- Mata Pelajaran: ' + mapel + '\n' +
+      '- Kelas / Fase: Kelas ' + kelas + ' (' + fase + '), Semester ' + semester + '\n' +
+      (ringkasanCp ? ('- Capaian Pembelajaran (CP) Aktif:\n' + ringkasanCp + '\n') : '') +
+      '\nATURAN FORMAT KELUARAN (WAJIB DIPATUHI):\n' +
+      '- Susun 3 sampai 5 BAB untuk Semester ' + semester + ', dan masing-masing BAB terdiri dari 2 sampai 4 Konten/Lingkup Materi.\n' +
+      '- Tulis setiap item dalam SATU BARIS dengan format persis: BAB X | Konten / Lingkup Materi\n' +
+      '- Contoh:\n' +
+      'BAB 1 | Mengenal Bunyi dan Huruf Vokal\n' +
+      'BAB 1 | Membaca dan Menulis Suku Kata Sederhana\n' +
+      'BAB 2 | Memahami Teks Cerita Pendek Sehari-hari\n' +
+      '- JANGAN tulis teks pembuka, penutup, tanda bintang (**), atau penomoran lain di luar format BAB X | Materi.';
+
+    var fastModels = ['gemini-2.5-flash', 'gemini-flash-latest', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'];
+    var hasilTeks = '';
+    var errMsg = 'Server Gemini sedang sibuk.';
+    for (var m = 0; m < fastModels.length; m++) {
+      try {
+        var modelName = fastModels.slice(m, m + 1).pop();
+        var ep = 'https://generativelanguage.' + 'googleapis.com' + '/v1beta/models/' + modelName + ':generateContent?key=' + encodeURIComponent(apiKey);
+        var res = await fetch(ep, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: promptBbm }] }],
+            generationConfig: { temperature: 0.5 }
+          })
+        });
+        var j = await res.json();
+        var cand = (j && Array.isArray(j.candidates) && j.candidates.length > 0) ? j.candidates.slice(0, 1).pop() : null;
+        var part = (cand && cand.content && Array.isArray(cand.content.parts) && cand.content.parts.length > 0) ? cand.content.parts.slice(0, 1).pop() : null;
+        if (res.ok && part && part.text) {
+          hasilTeks = part.text;
+          break;
+        } else if (j && j.error && j.error.message) {
+          errMsg = j.error.message;
+        }
+      } catch (eModel) {
+        errMsg = (eModel && eModel.message) || errMsg;
+      }
+    }
+
+    var barisArr = String(hasilTeks || '').replace(/\*\*/g, '').split(/\r?\n/)
+      .map(function(l) { return l.trim(); })
+      .filter(function(l) { return l.indexOf('|') > -1; });
+
+    if (!barisArr.length) throw new Error(errMsg);
+
+    if (!Array.isArray(appState.bankBabMateri)) appState.bankBabMateri = [];
+    // Hapus data lama hanya untuk kelas, semester, dan mapel yang sedang dipilih agar tidak ganda
+    appState.bankBabMateri = appState.bankBabMateri.filter(function(x) {
+      return !(x.kelas === kelas && x.semester === semester && x.mapel === mapel);
+    });
+
+    var ts = Date.now();
+    barisArr.forEach(function(line, idx) {
+      var parts = line.split('|');
+      var babStr = String(parts[0] || '').trim();
+      var matStr = String(parts.slice(1).join('|') || '').trim();
+      if (babStr && matStr) {
+        appState.bankBabMateri.push({
+          id: 'bbm_ai_' + ts + '_' + idx,
+          kelas: kelas,
+          semester: semester,
+          mapel: mapel,
+          bab: babStr,
+          materi: matStr
+        });
+      }
+    });
+
+    if (typeof saveState === 'function') saveState();
+    renderCurrentMenu();
+    showToast('BAB & Materi berhasil disusun otomatis oleh Gemini AI!');
+  } catch (err) {
+    if (st) st.textContent = '❌ ' + (err && err.message ? err.message : err);
+    showToast('Gagal menyusun BAB & Materi: ' + (err && err.message ? err.message : err), true);
   } finally {
     if (btn) btn.disabled = false;
   }
