@@ -3816,31 +3816,56 @@ function viewProsem() {
           <div class="table-wrap">
             <table>
               <tbody>
-                <tr>
-                  <td class="label-col">Kegiatan Pendahuluan<br><span style="font-weight:500;font-size:11.5px;">(Berkesadaran & Menggembirakan)</span></td>
-                  <td>
-                    1. Guru membuka pelajaran dengan salam hangat, menyapa peserta didik, dan mengajak berdoa bersama sesuai keyakinan masing-masing.<br>
-                    2. Guru memeriksa kehadiran dan kesiapan emosional peserta didik melalui teknik pernapasan sadar (<em>mindfulness</em>) singkat dan ice breaking ceria.<br>
-                    3. Guru melakukan apersepsi dengan mengaitkan pengalaman sehari-hari siswa di Pulubala serta menyampaikan tujuan dan manfaat mempelajari <strong>${escapeHtml(currentAtp.lingkupMateri)}</strong>.
-                  </td>
-                </tr>
-                <tr>
-                  <td class="label-col">Kegiatan Inti</td>
-                           <td>
-            ${langkahInti.map((step, i) => {
-              const formatted = escapeHtml(step).replace(/(\([^()]+\))\s*$/, '<strong>$1</strong>');
-              return `${i + 1}. ${formatted}`;
-            }).join('<br>')}
-          </td>
-                </tr>
-                <tr>
-                  <td class="label-col">Kegiatan Penutup<br><span style="font-weight:500;font-size:11.5px;">(Merefleksi & Bermakna)</span></td>
-                  <td>
-                    1. Peserta didik bersama guru menyimpulkan poin-poin penting pembelajaran hari ini.<br>
-                    2. Peserta didik mengisi lembar refleksi diri tentang hal baru yang dipahami, perasaan selama belajar, dan rencana penerapannya di rumah.<br>
-                    3. Guru memberikan umpan balik apresiatif, menyampaikan agenda pertemuan berikutnya, dan menutup pembelajaran dengan doa serta salam.
-                  </td>
-                </tr>
+                          <tr>
+              <td class="label-col">Kegiatan Pendahuluan<br><span style="font-weight:500;font-size:11.5px;">(Berkesadaran &amp; Menggembirakan)</span></td>
+              <td>
+                ${(() => {
+                  const aiObj = appState.geminiRpmFullMap && appState.geminiRpmFullMap[rpmAiKey];
+                  const pendSteps = (aiObj && Array.isArray(aiObj.pendahuluan) && aiObj.pendahuluan.length) ? aiObj.pendahuluan : [
+                    'Guru membuka pelajaran dengan salam hangat, menyapa peserta didik, dan mengajak berdoa bersama sesuai keyakinan masing-masing (Berkesadaran).',
+                    'Guru memeriksa kehadiran, kesiapan belajar, serta mengajak peserta didik membuat kesepakatan kelas hari ini (Berkesadaran).',
+                    'Guru memandu teknik pernapasan sadar (mindfulness) singkat dan ice breaking ceria untuk menumbuhkan semangat belajar (Menggembirakan).',
+                    'Guru melakukan apersepsi dengan mengaitkan pengalaman sehari-hari siswa di lingkungan sekitar terhadap materi ' + (currentAtp.lingkupMateri || '') + ' (Bermakna).',
+                    'Guru menyampaikan tujuan pembelajaran (TP), langkah kegiatan, dan manfaat mempelajarinya dalam kehidupan sehari-hari (Bermakna).'
+                  ];
+                  return pendSteps.map((step, i) => {
+                    const formatted = escapeHtml(step).replace(/(\([^()]+\))(\.?)\s*$/, '<strong>$1</strong>$2');
+                    return `${i + 1}. ${formatted}`;
+                  }).join('<br>');
+                })()}
+              </td>
+            </tr>
+            <tr>
+              <td class="label-col">Kegiatan Inti</td>
+              <td>
+                ${(() => {
+                  const aiObj = appState.geminiRpmFullMap && appState.geminiRpmFullMap[rpmAiKey];
+                  const intiSteps = (aiObj && Array.isArray(aiObj.inti) && aiObj.inti.length) ? aiObj.inti : langkahInti;
+                  return intiSteps.map((step, i) => {
+                    const formatted = escapeHtml(step).replace(/(\([^()]+\))(\.?)\s*$/, '<strong>$1</strong>$2');
+                    return `${i + 1}. ${formatted}`;
+                  }).join('<br>');
+                })()}
+              </td>
+            </tr>
+            <tr>
+              <td class="label-col">Kegiatan Penutup<br><span style="font-weight:500;font-size:11.5px;">(Merefleksi &amp; Bermakna)</span></td>
+              <td>
+                ${(() => {
+                  const aiObj = appState.geminiRpmFullMap && appState.geminiRpmFullMap[rpmAiKey];
+                  const penutupSteps = (aiObj && Array.isArray(aiObj.penutup) && aiObj.penutup.length) ? aiObj.penutup : [
+                    'Peserta didik bersama guru menyimpulkan poin-poin penting pembelajaran tentang ' + (currentAtp.lingkupMateri || '') + ' hari ini (Merefleksikan – Bermakna).',
+                    'Peserta didik mengisi lembar refleksi diri mengenai hal baru yang dipahami, perasaan selama belajar, dan penerapannya di rumah (Merefleksikan – Berkesadaran).',
+                    'Guru memberikan umpan balik apresiatif atas keaktifan dan karya peserta didik selama pembelajaran (Menggembirakan).',
+                    'Guru menyampaikan rencana materi pertemuan berikutnya serta menutup pembelajaran dengan doa dan salam penutup (Berkesadaran).'
+                  ];
+                  return penutupSteps.map((step, i) => {
+                    const formatted = escapeHtml(step).replace(/(\([^()]+\))(\.?)\s*$/, '<strong>$1</strong>$2');
+                    return `${i + 1}. ${formatted}`;
+                  }).join('<br>');
+                })()}
+              </td>
+            </tr>
               </tbody>
             </table>
           </div>
@@ -7797,7 +7822,7 @@ window.susunKegiatanIntiRpmGemini = async function() {
   var btn = document.getElementById('btn-ai-rpm-inti');
   var st = document.getElementById('st-ai-rpm-inti');
   if (btn) btn.disabled = true;
-  if (st) st.textContent = '⏳ Gemini AI menyusun Kegiatan Inti...';
+  if (st) st.textContent = '⏳ Gemini AI menyusun Pendahuluan, Inti & Penutup...';
 
   try {
     var apiKey =
@@ -7819,23 +7844,20 @@ window.susunKegiatanIntiRpmGemini = async function() {
 
     var promptRpm =
       'Anda adalah guru Sekolah Dasar profesional penyusun Rencana Pembelajaran Mendalam (RPM) Kurikulum Merdeka.\n' +
-      'Susunlah TEPAT 12 LANGKAH KEGIATAN INTI PEMBELAJARAN yang operasional, konkret, dan spesifik sesuai materi pelajaran untuk:\n' +
+      'Susunlah langkah kegiatan pembelajaran yang operasional, konkret, dan spesifik sesuai materi untuk:\n' +
       '- Mata Pelajaran: ' + mapel + '\n' +
       '- Kelas / Fase: Kelas ' + kelas + ' (' + fase + '), Semester ' + semester + '\n' +
       '- Lingkup Materi: ' + (currentAtp.lingkupMateri || '') + '\n' +
       '- Tujuan Pembelajaran: ' + (currentAtp.tujuanPembelajaran || '') + '\n' +
       '- Model Praktik Pedagogis: ' + modelPedagogis + '\n\n' +
-      'ATURAN WAJIB FORMAT SETIAP LANGKAH:\n' +
-      '1. Tulis tepat 12 baris langkah kegiatan (1 langkah per baris, diawali angka 1. sampai 12.).\n' +
-      '2. Urutkan alur pembelajaran mendalam mulai dari tahapan Memahami, Mengaplikasikan, hingga Merefleksikan sesuai sintaks ' + modelPedagogis + ' dan materi "' + (currentAtp.lingkupMateri || '') + '".\n' +
-      '3. SETIAP KALIMAT LANGKAH WAJIB DIAKHIRI DENGAN LABEL PRINSIP & PENGALAMAN BELAJAR DI DALAM TANDA KURUNG, contoh persis:\n' +
-      '   - (Memahami – Menggembirakan)\n' +
-      '   - (Memahami – Berkesadaran)\n' +
-      '   - (Bermakna)\n' +
-      '   - (Mengaplikasikan – Kolaboratif)\n' +
-      '   - (Mengaplikasikan)\n' +
-      '   - (Merefleksikan – Berkesadaran)\n' +
-      '4. Jangan sertakan teks pembuka, penutup, judul, atau tanda markdown (** atau ```). Keluarkan hanya 12 baris langkah tersebut.';
+      'KELUARKAN DALAM 3 BAGIAN PERSIS DENGAN HEADER BERIKUT:\n' +
+      '[PENDAHULUAN]\n' +
+      '(Tulis 5 langkah kegiatan pendahuluan bernomor 1. sampai 5., mencakup salam & doa, kesepakatan kelas, ice breaking kontekstual, apersepsi pertanyaan pemantik sesuai materi, dan penyampaian tujuan pembelajaran. SETIAP KALIMAT WAJIB DIAKHIRI LABEL DALAM TANDA KURUNG seperti: (Berkesadaran), (Menggembirakan), (Bermakna).)\n\n' +
+      '[INTI]\n' +
+      '(Tulis 12 langkah kegiatan inti bernomor 1. sampai 12. sesuai alur Memahami, Mengaplikasikan, hingga Merefleksikan dan sintaks ' + modelPedagogis + '. SETIAP KALIMAT WAJIB DIAKHIRI LABEL DALAM TANDA KURUNG seperti: (Memahami – Menggembirakan), (Memahami – Berkesadaran), (Bermakna), (Mengaplikasikan – Kolaboratif), (Mengaplikasikan), (Merefleksikan – Berkesadaran).)\n\n' +
+      '[PENUTUP]\n' +
+      '(Tulis 4 langkah kegiatan penutup bernomor 1. sampai 4., mencakup menyimpulkan materi, refleksi diri siswa, umpan balik apresiatif, dan doa/salam penutup. SETIAP KALIMAT WAJIB DIAKHIRI LABEL DALAM TANDA KURUNG seperti: (Merefleksikan – Bermakna), (Merefleksikan – Berkesadaran), (Menggembirakan), (Berkesadaran).)\n\n' +
+      'ATURAN KETAT: Jangan gunakan tanda markdown ** atau ``` dan jangan menulis teks pembuka/penutup di luar 3 bagian di atas.';
 
     var fastModels = ['gemini-2.5-flash', 'gemini-flash-latest', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'];
     var hasilTeks = '';
@@ -7866,23 +7888,41 @@ window.susunKegiatanIntiRpmGemini = async function() {
       }
     }
 
-    var langkahBaru = String(hasilTeks || '')
-      .split(/\r?\n/)
-      .map(function(line) {
-        return line.replace(/^\s*\d+[\.\)]\s*/, '').replace(/\*\*/g, '').trim();
-      })
-      .filter(function(line) { return line.length > 10; });
+    var teksBersih = String(hasilTeks || '').replace(/\*\*/g, '');
+    function ambilBlok(teks, startTag, endTag) {
+      var idxStart = teks.indexOf(startTag);
+      if (idxStart === -1) return [];
+      var sub = teks.slice(idxStart + startTag.length);
+      if (endTag) {
+        var idxEnd = sub.indexOf(endTag);
+        if (idxEnd !== -1) sub = sub.slice(0, idxEnd);
+      }
+      return sub.split(/\r?\n/)
+        .map(function(line) { return line.replace(/^\s*\d+[\.\)]\s*/, '').trim(); })
+        .filter(function(line) { return line.length > 10 && line.indexOf('[') !== 0; });
+    }
 
-    if (!langkahBaru.length) throw new Error(errMsg);
+    var pendArr = ambilBlok(teksBersih, '[PENDAHULUAN]', '[INTI]');
+    var intiArr = ambilBlok(teksBersih, '[INTI]', '[PENUTUP]');
+    var penutupArr = ambilBlok(teksBersih, '[PENUTUP]', '');
 
+    if (!intiArr.length) throw new Error(errMsg);
+
+    if (!appState.geminiRpmFullMap) appState.geminiRpmFullMap = {};
+    appState.geminiRpmFullMap[rpmAiKey] = {
+      pendahuluan: pendArr,
+      inti: intiArr,
+      penutup: penutupArr
+    };
     if (!appState.geminiRpmIntiMap) appState.geminiRpmIntiMap = {};
-    appState.geminiRpmIntiMap[rpmAiKey] = langkahBaru;
+    appState.geminiRpmIntiMap[rpmAiKey] = intiArr;
+
     if (typeof saveState === 'function') saveState();
     renderCurrentMenu();
-    showToast('Kegiatan Inti RPM berhasil disusun oleh Gemini AI!');
+    showToast('Kegiatan Pendahuluan, Inti & Penutup RPM berhasil disusun oleh Gemini AI!');
   } catch (err) {
     if (st) st.textContent = '❌ ' + (err && err.message ? err.message : err);
-    showToast('Gagal menyusun Kegiatan Inti via Gemini AI: ' + (err && err.message ? err.message : err), true);
+    showToast('Gagal menyusun kegiatan RPM via Gemini AI: ' + (err && err.message ? err.message : err), true);
   } finally {
     if (btn) btn.disabled = false;
   }
