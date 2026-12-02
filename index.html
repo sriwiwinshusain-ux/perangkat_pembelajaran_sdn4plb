@@ -7783,8 +7783,9 @@ window.susunKegiatanIntiRpmGemini = async function() {
   var mapel = c.mapel || '';
   var fase = typeof kelasToFase === 'function' ? kelasToFase(kelas) : 'Fase C';
   var atps = (appState.atpList || []).filter(function(a) { return a.kelas === kelas && a.semester === semester && a.mapel === mapel; });
-  var selectedId = appState.selectedRpmAtpId || (atps[0] ? atps[0].id : '');
-  var currentAtp = atps.find(function(a) { return a.id === selectedId; }) || atps[0] || {
+  var firstAtp = atps.length > 0 ? atps.slice(0, 1).pop() : null;
+  var selectedId = appState.selectedRpmAtpId || (firstAtp ? firstAtp.id : '');
+  var currentAtp = atps.find(function(a) { return a.id === selectedId; }) || firstAtp || {
     id: 'default',
     kodeTp: 'TP.' + kelas + '.' + semester + '.1',
     lingkupMateri: 'Materi Pokok ' + mapel + ' Kelas ' + kelas,
@@ -7811,7 +7812,7 @@ window.susunKegiatanIntiRpmGemini = async function() {
     if (!apiKey) {
       for (var kIdx = 0; kIdx < localStorage.length; kIdx++) {
         var kVal = String(localStorage.getItem(localStorage.key(kIdx) || '') || '').trim();
-        if (/^AIza[0-9A-Za-z\-_]{30,}\$/.test(kVal)) { apiKey = kVal; break; }
+        if (/^AIza[0-9A-Za-z\-_]{30,}/.test(kVal)) { apiKey = kVal; break; }
       }
     }
     if (!apiKey) throw new Error('API Key Gemini belum diisi di Menu 1.');
@@ -7841,7 +7842,8 @@ window.susunKegiatanIntiRpmGemini = async function() {
     var errMsg = 'Server Gemini sedang sibuk.';
     for (var m = 0; m < fastModels.length; m++) {
       try {
-        var ep = 'https://generativelanguage.' + 'googleapis.com' + '/v1beta/models/' + fastModels[m] + ':generateContent?key=' + encodeURIComponent(apiKey);
+        var modelName = fastModels.slice(m, m + 1).pop();
+        var ep = 'https://generativelanguage.' + 'googleapis.com' + '/v1beta/models/' + modelName + ':generateContent?key=' + encodeURIComponent(apiKey);
         var res = await fetch(ep, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -7851,9 +7853,11 @@ window.susunKegiatanIntiRpmGemini = async function() {
           })
         });
         var j = await res.json();
-        if (res.ok && j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts && j.candidates[0].content.parts[0]) {
-          hasilTeks = j.candidates[0].content.parts[0].text || '';
-          if (hasilTeks) break;
+        var cand = (j && Array.isArray(j.candidates) && j.candidates.length > 0) ? j.candidates.slice(0, 1).pop() : null;
+        var part = (cand && cand.content && Array.isArray(cand.content.parts) && cand.content.parts.length > 0) ? cand.content.parts.slice(0, 1).pop() : null;
+        if (res.ok && part && part.text) {
+          hasilTeks = part.text;
+          break;
         } else if (j && j.error && j.error.message) {
           errMsg = j.error.message;
         }
