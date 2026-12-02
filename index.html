@@ -2901,9 +2901,10 @@ CP_STANDAR_DB['PJOK'] = CP_STANDAR_DB['Pendidikan Jasmani, Olahraga, dan Kesehat
                        (String(an.tujuanPembelajaran || '').trim() === String(atpItem.tujuanPembelajaran || '').trim());
               }) || anList[idx];
               if (cocok && cocok.jp) {
-                atpItem.jp = cocok.jp;
-                atpItem.alokasi = cocok.jp;
-                atpItem.alokasiWaktu = cocok.jp;
+              atpItem.jp = cocok.jp;
+atpItem.alokasi = cocok.jp + ' JP';
+atpItem.alokasiWaktu = cocok.jp + ' JP';
+
               }
             });
             if (typeof syncKKTPFromATP === 'function') syncKKTPFromATP(true);
@@ -2941,7 +2942,7 @@ CP_STANDAR_DB['PJOK'] = CP_STANDAR_DB['Pendidikan Jasmani, Olahraga, dan Kesehat
                     <td><strong>${escapeHtml(item.elemen)}</strong></td>
                     <td>${escapeHtml(item.lingkupMateri)}</td>
                     <td><span class="badge badge-green">${escapeHtml(item.kodeTp)}</span></td>
-                    <td>${escapeHtml(item.tujuanPembelajaran)}</td>
+                    <td><strong>${escapeHtml(String(item.alokasiWaktu || (item.jp ? item.jp + ' JP' : '4 JP')).includes('JP') ? String(item.alokasiWaktu || (item.jp + ' JP')) : (String(item.alokasiWaktu) + ' JP'))}</strong></td>
                     <td><strong>${escapeHtml(item.alokasiWaktu)}</strong></td>
                     <td><strong>Teknik:</strong> ${escapeHtml(item.asesmenTeknik)}<br><strong>Instrumen:</strong> ${escapeHtml(item.asesmenInstrumen)}</td>
                     <td>${escapeHtml(item.profilLulusan)}</td>
