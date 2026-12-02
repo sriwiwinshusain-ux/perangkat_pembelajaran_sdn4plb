@@ -3490,41 +3490,76 @@ function viewProsem() {
           ${renderKopSurat(`PROGRAM SEMESTER (PROSEM) - SEMESTER ${semester}`, `Mata Pelajaran: ${mapel} • Kelas ${kelas} • TA ${appState.context.ta} • ${infoEfektif}`)}
 
           <div class="table-wrap">
-            <table>
+                  ${(function() {
+          const namaBulanMap = { januari: 0, februari: 1, maret: 2, april: 3, mei: 4, juni: 5, juli: 6, agustus: 7, september: 8, oktober: 9, november: 10, desember: 11 };
+          const hariNamaMap = { minggu: 0, senin: 1, selasa: 2, rabu: 3, kamis: 4, jumat: 5, sabtu: 6 };
+          const thDefault = parseInt(String((appState.identitas && (appState.identitas.tahunPelajaran || appState.identitas.tahunAjaran)) || '2026').split('/').at(0), 10) || 2026;
+          const hariStr = String(jadwalInfo.hariMengajar || '').toLowerCase();
+          const hariDipilih = Object.keys(hariNamaMap).filter(h => hariStr.includes(h)).map(h => hariNamaMap[h]);
+
+          let thCols = '';
+          for (let d = 1; d <= 31; d++) {
+            thCols += `<th style="width:20px;min-width:20px;padding:3px 1px;text-align:center;font-size:10px;">${d}</th>`;
+          }
+
+          const bodyRows = list.length ? list.map((item, idx) => {
+            const blnStr = String(item.bulan || '').trim();
+            const kataPertama = blnStr.split(/\s+/).at(0).toLowerCase();
+            const mIdx = namaBulanMap.hasOwnProperty(kataPertama) ? namaBulanMap[kataPertama] : (semester === '1' ? 6 : 0);
+            const mTahun = blnStr.match(/\b(20\d{2})\b/);
+            const tahunVal = mTahun ? parseInt(mTahun[1], 10) : (mIdx >= 6 ? thDefault : thDefault + 1);
+            const jmlHariBulan = new Date(tahunVal, mIdx + 1, 0).getDate();
+
+            let tdCols = '';
+            for (let d = 1; d <= 31; d++) {
+              if (d > jmlHariBulan) {
+                tdCols += `<td style="background:#e2e8f0;padding:2px 0;"></td>`;
+                continue;
+              }
+              const dt = new Date(tahunVal, mIdx, d);
+              const dow = dt.getDay();
+              const wkIdx = Math.min(5, Math.ceil(d / 7));
+              const isMingguAktif = !!item['m' + wkIdx];
+              const isHariCocok = dow !== 0 && (hariDipilih.length ? hariDipilih.includes(dow) : (dow !== 6));
+              if (dow === 0) {
+                tdCols += `<td style="background:#fee2e2;padding:2px 0;text-align:center;font-size:9px;color:#b91c1c;" title="Minggu, ${d} ${escapeHtml(blnStr)}"></td>`;
+              } else if (isMingguAktif && isHariCocok) {
+                tdCols += `<td style="background:#bbf7d0;color:#14532d;font-weight:900;padding:2px 0;text-align:center;font-size:10px;" title="Tanggal ${d} ${escapeHtml(blnStr)} (M${wkIdx})">&#10003;</td>`;
+              } else {
+                tdCols += `<td style="padding:2px 0;text-align:center;font-size:9px;"></td>`;
+              }
+            }
+
+            return `
+              <tr>
+                <td style="text-align:center;">${idx + 1}</td>
+                <td><strong>${escapeHtml(item.materiPokok)}</strong></td>
+                <td style="text-align:center;">${item.jp} JP</td>
+                <td>${escapeHtml(item.bulan)}</td>
+                ${tdCols}
+                <td class="no-print">
+                  <button type="button" class="btn btn-yellow btn-sm" onclick="openProsemModal('${item.id}')">Edit</button>
+                  <button type="button" class="btn btn-pink btn-sm" onclick="deleteProsem('${item.id}')">Hapus</button>
+                </td>
+              </tr>`;
+          }).join('') : `<tr><td colspan="36" style="text-align:center;">Belum ada data Program Semester.</td></tr>`;
+
+          return `
+            <table style="font-size:11.5px;">
               <thead>
                 <tr>
-                  <th style="width:40px;">No</th>
-                  <th>Materi Pokok / Lingkup Materi</th>
-                  <th style="width:65px;">JP</th>
-                  <th style="width:150px;">Bulan Pelaksanaan</th>
-                  <th style="width:42px;text-align:center;">M1</th>
-                  <th style="width:42px;text-align:center;">M2</th>
-                  <th style="width:42px;text-align:center;">M3</th>
-                  <th style="width:42px;text-align:center;">M4</th>
-                  <th style="width:42px;text-align:center;">M5</th>
-                  <th class="no-print" style="width:120px;">Aksi</th>
+                  <th rowspan="2" style="width:36px;text-align:center;">No</th>
+                  <th rowspan="2" style="min-width:210px;">Materi Pokok / Lingkup Materi</th>
+                  <th rowspan="2" style="width:52px;text-align:center;">JP</th>
+                  <th rowspan="2" style="width:115px;">Bulan Pelaksanaan</th>
+                  <th colspan="31" style="text-align:center;">Tanggal Pelaksanaan (1 s.d. 31)</th>
+                  <th rowspan="2" class="no-print" style="width:110px;text-align:center;">Aksi</th>
                 </tr>
+                <tr>${thCols}</tr>
               </thead>
-              <tbody>
-                ${list.length ? list.map((item, idx) => `
-                  <tr>
-                    <td>${idx + 1}</td>
-                    <td><strong>${escapeHtml(item.materiPokok)}</strong></td>
-                    <td>${item.jp} JP</td>
-                    <td>${escapeHtml(item.bulan)}</td>
-                    ${['m1','m2','m3','m4','m5'].map(wk => `
-                      <td style="text-align:center;cursor:pointer;background:${item[wk] ? '#dcfce7' : ''};font-weight:900;color:#15803d;" onclick="toggleProsemWeek('${item.id}', '${wk}')">
-                        ${item[wk] ? '✔' : '-'}
-                      </td>
-                    `).join('')}
-                    <td class="no-print">
-                      <button type="button" class="btn btn-yellow btn-sm" onclick="openProsemModal('${item.id}')">Edit</button>
-                      <button type="button" class="btn btn-pink btn-sm" onclick="deleteProsem('${item.id}')">Hapus</button>
-                    </td>
-                  </tr>
-                `).join('') : `<tr><td colspan="10" style="text-align:center;">Belum ada data Program Semester.</td></tr>`}
-              </tbody>
-            </table>
+              <tbody>${bodyRows}</tbody>
+            </table>`;
+        })()}
           </div>
           ${renderTandaTangan()}
         </div>
