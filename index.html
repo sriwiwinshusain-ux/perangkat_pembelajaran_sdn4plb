@@ -8007,22 +8007,20 @@ window.susunBabMateriGemini = async function() {
   if (st) st.textContent = '⏳ Menyusun BAB & Materi...';
 
   try {
-    var apiKey =
-      (typeof getGeminiApiKey === 'function' ? getGeminiApiKey() : '') ||
-      (appState && appState.geminiApiKey) ||
-      (appState && appState.identitas && (appState.identitas.geminiApiKey || appState.identitas.apiKeyGemini)) ||
-      localStorage.getItem('gemini_api_key') ||
-      localStorage.getItem('geminiApiKey') ||
-      localStorage.getItem('sdn4_gemini_key') ||
-      '';
-    apiKey = String(apiKey || '').trim();
+       var apiKey = '';
+    try {
+      var semuaStr = JSON.stringify(appState || {});
+      var mKey = semuaStr.match(/AIza[0-9A-Za-z\-_]{30,}/);
+      if (mKey) apiKey = mKey[0];
+    } catch (eScan) {}
     if (!apiKey) {
       for (var kIdx = 0; kIdx < localStorage.length; kIdx++) {
-        var kVal = String(localStorage.getItem(localStorage.key(kIdx) || '') || '').trim();
-        if (/^AIza[0-9A-Za-z\-_]{30,}/.test(kVal)) { apiKey = kVal; break; }
+        var kVal = String(localStorage.getItem(localStorage.key(kIdx) || '') || '');
+        var mLoc = kVal.match(/AIza[0-9A-Za-z\-_]{30,}/);
+        if (mLoc) { apiKey = mLoc[0]; break; }
       }
     }
-    if (!apiKey) throw new Error('API Key Gemini belum diisi di Menu 1.');
+    if (!apiKey) throw new Error('API Key Gemini belum diisi di Menu 15 / Asesmen.');
 
     var promptBbm =
       'Anda adalah guru Sekolah Dasar Kurikulum Merdeka yang menyusun pemetaan BAB dan Konten/Lingkup Materi.\n' +
