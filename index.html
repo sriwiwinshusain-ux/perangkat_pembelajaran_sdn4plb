@@ -2888,10 +2888,34 @@ CP_STANDAR_DB['PJOK'] = CP_STANDAR_DB['Pendidikan Jasmani, Olahraga, dan Kesehat
       const list = appState.atpList.filter(a => a.kelas === kelas && a.semester === semester && a.mapel === mapel);
       return `
         <div class="card">
-          <div class="card-header no-print">
-            <div class="card-title">Alur Tujuan Pembelajaran (ATP) • Kelas ${kelas} • Semester ${semester}</div>
-            <button type="button" class="btn btn-green" onclick="openATPModal()">+ Tambah Baris ATP</button>
-          </div>
+               <div class="card-header no-print">
+        <div class="card-title">Alur Tujuan Pembelajaran (ATP) • Kelas ${kelas} • Semester ${semester}</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-amber" onclick="(function(){
+            if (typeof window.hitungBagiJpOtomatisAnalisisCP === 'function') window.hitungBagiJpOtomatisAnalisisCP();
+            var anList = (appState.analisisList || []).filter(function(a){ return a.kelas === kelas && String(a.semester || '1') === String(semester) && a.mapel === mapel; });
+            var atpSem = (appState.atpList || []).filter(function(a){ return a.kelas === kelas && String(a.semester || '1') === String(semester) && a.mapel === mapel; });
+            atpSem.forEach(function(atpItem, idx){
+              var cocok = anList.find(function(an){
+                return (an.kodeTp && atpItem.kodeTp && String(an.kodeTp).trim() === String(atpItem.kodeTp).trim()) ||
+                       (String(an.tujuanPembelajaran || '').trim() === String(atpItem.tujuanPembelajaran || '').trim());
+              }) || anList[idx];
+              if (cocok && cocok.jp) {
+                atpItem.jp = cocok.jp;
+                atpItem.alokasi = cocok.jp;
+                atpItem.alokasiWaktu = cocok.jp;
+              }
+            });
+            if (typeof syncKKTPFromATP === 'function') syncKKTPFromATP(true);
+            if (typeof syncProtaFromATP === 'function') syncProtaFromATP(true);
+            if (typeof syncProsemFromATP === 'function') syncProsemFromATP(true);
+            if (typeof saveState === 'function') saveState();
+            renderCurrentMenu();
+            showToast('JP di ATP berhasil disinkronkan dengan Kalender Pendidikan & Jadwal Kelas!');
+          })()">🔄 Sinkron JP Otomatis (Kalender + Jadwal)</button>
+          <button type="button" class="btn btn-green" onclick="openATPModal()">+ Tambah Baris ATP</button>
+        </div>
+      </div>
 
           ${renderKopSurat(`ALUR TUJUAN PEMBELAJARAN (ATP)`, `Mata Pelajaran: ${mapel} • Kelas ${kelas} • Semester ${semester} • TA ${appState.context.ta}`)}
 
