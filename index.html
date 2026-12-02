@@ -6712,12 +6712,12 @@ window.ambilBankSoalUntukUjian = function(mode) {
       var tanyaTeks = '';
       var opsiHtml = '';
 
-         var gambarHtml = '';
-    var hdrStim = subDivs.at(0) ? subDivs.at(0).innerText.trim() : '';
+            var gambarHtml = '';
+    var hdrStim = subDivs[0] ? subDivs[0].innerText.trim() : '';
     var mHdrNo = hdrStim.match(/^(\d+)\.\s*Stimulus/i);
     if (mHdrNo) {
-      var noS = Number(mHdrNo.at(1));
-      var stimDiv = subDivs.at(1);
+      var noS = Number(mHdrNo[1]);
+      var stimDiv = subDivs[1];
       if (stimDiv) {
         var elMedia = stimDiv.querySelector('img, svg');
         if (elMedia) gambarHtml = elMedia.outerHTML;
@@ -6725,8 +6725,8 @@ window.ambilBankSoalUntukUjian = function(mode) {
         cloneStim.querySelectorAll('.no-print, img, svg').forEach(function(el) { el.remove(); });
         bacaanTeks = (cloneStim.innerText || '').trim();
       }
-      tanyaTeks = subDivs.at(2) ? subDivs.at(2).innerText.trim() : '';
-      opsiHtml = subDivs.at(3) ? subDivs.at(3).innerHTML : '';
+      tanyaTeks = subDivs[2] ? subDivs[2].innerText.trim() : '';
+      opsiHtml = subDivs[3] ? subDivs[3].innerHTML : '';
       var soalBersih = tanyaTeks.replace(/^Soal\s*:\s*/i, '').trim();
       var kInfo = kRows.find(function(k) { return Number(k.noSoal) === noS; }) || {};
       var kRaw = String(kInfo.uraianJawaban || '').replace(/<[^>]+>/g, '').trim();
@@ -6758,22 +6758,22 @@ window.ambilBankSoalUntukUjian = function(mode) {
 
     if (subDivs.length >= 2) {
       if (subDivs.length >= 3) {
-        bacaanTeks = subDivs.at(0).innerText.trim();
-        tanyaTeks = subDivs.at(1).innerText.trim();
-        opsiHtml = subDivs.at(2).innerHTML;
+        bacaanTeks = subDivs[0].innerText.trim();
+        tanyaTeks = subDivs[1].innerText.trim();
+        opsiHtml = subDivs[2].innerHTML;
       } else {
-        tanyaTeks = subDivs.at(0).innerText.trim();
-        opsiHtml = subDivs.at(1).innerHTML;
+        tanyaTeks = subDivs[0].innerText.trim();
+        opsiHtml = subDivs[1].innerHTML;
       }
     } else {
-      tanyaTeks = (box.innerText || '').trim().split('\n').at(0) || '';
+      tanyaTeks = (box.innerText || '').trim().split('\n')[0] || '';
       opsiHtml = box.innerHTML;
     }
 
     var mNo = tanyaTeks.match(/^(\d+)\.\s*(.+)/);
     if (!mNo) return;
-    var noS = Number(mNo.at(1));
-    var soalBersih = mNo.at(2).trim();
+    var noS = Number(mNo[1]);
+    var soalBersih = mNo[2].trim();
     var kInfo = kRows.find(function(k) { return Number(k.noSoal) === noS; }) || {};
     var kRaw = String(kInfo.uraianJawaban || '').replace(/<[^>]+>/g, '').trim();
 
