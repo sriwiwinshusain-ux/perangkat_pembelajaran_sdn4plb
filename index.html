@@ -3873,16 +3873,17 @@ function viewProsem() {
               </tbody>
             </table>
           </div>
-
-           <tbody>
-            <tr><td class="label-col">Asesmen Awal (Diagnostik)</td><td>${escapeHtml((appState.geminiRpmFullMap && appState.geminiRpmFullMap[rpmAiKey] && appState.geminiRpmFullMap[rpmAiKey].asesmenAwal) || 'Tanya jawab lisan dan kuis pemantik singkat untuk memetakan kesiapan dan pengetahuan awal peserta didik.')}</td></tr>
-            <tr><td class="label-col">Asesmen Proses (Formatif)</td><td>${escapeHtml((appState.geminiRpmFullMap && appState.geminiRpmFullMap[rpmAiKey] && appState.geminiRpmFullMap[rpmAiKey].asesmenProses) || 'Observasi keaktifan diskusi kelompok, kolaborasi, penalaran kritis, serta penilaian kinerja saat mengerjakan LKPD.')}</td></tr>
-            <tr><td class="label-col">Asesmen Akhir (Sumatif)</td><td>${escapeHtml((appState.geminiRpmFullMap && appState.geminiRpmFullMap[rpmAiKey] && appState.geminiRpmFullMap[rpmAiKey].asesmenAkhir) || 'Tes tertulis pemahaman konsep dan evaluasi produk hasil karya kelompok sesuai KKTP.')}</td></tr>
-          </tbody>
-
+          <div class="doc-section-title">5. ASESMEN PEMBELAJARAN</div>
+          <div class="table-wrap">
+            <table>
+              <tbody>
+                <tr><td class="label-col">Asesmen Awal (Diagnostik)</td><td>${escapeHtml((appState.geminiRpmFullMap && appState.geminiRpmFullMap[rpmAiKey] && appState.geminiRpmFullMap[rpmAiKey].asesmenAwal) || 'Tanya jawab lisan dan kuis pemantik singkat untuk memetakan kesiapan dan pengetahuan awal peserta didik.')}</td></tr>
+                <tr><td class="label-col">Asesmen Proses (Formatif)</td><td>${escapeHtml((appState.geminiRpmFullMap && appState.geminiRpmFullMap[rpmAiKey] && appState.geminiRpmFullMap[rpmAiKey].asesmenProses) || 'Observasi keaktifan diskusi kelompok, kolaborasi, penalaran kritis, serta penilaian kinerja saat mengerjakan LKPD.')}</td></tr>
+                <tr><td class="label-col">Asesmen Akhir (Sumatif)</td><td>${escapeHtml((appState.geminiRpmFullMap && appState.geminiRpmFullMap[rpmAiKey] && appState.geminiRpmFullMap[rpmAiKey].asesmenAkhir) || 'Tes tertulis pemahaman konsep dan evaluasi produk hasil karya kelompok sesuai KKTP.')}</td></tr>
+              </tbody>
             </table>
           </div>
-          ${renderTandaTangan()}
+                    ${renderTandaTangan()}
         </div>
 
         <!-- LAMPIRAN 1: LKPD (HALAMAN TERSENDIRI) -->
