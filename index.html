@@ -2733,19 +2733,20 @@ CP_STANDAR_DB['PJOK'] = CP_STANDAR_DB['Pendidikan Jasmani, Olahraga, dan Kesehat
         <button type="button" class="btn btn-green" onclick="openAnalisisCPModal()">+ Tambah Analisis CP</button>
       </div>
     </div>
-    ${(function() {
+       ${(function() {
+      const kelasAktif = (appState.context && appState.context.kelas) || '1';
       const he = appState.hariEfektif || {};
-      const jInfo = typeof getJadwalKelasData === 'function' ? getJadwalKelasData(kelas, mapel) : { jpPerMinggu: 4 };
+      const jInfo = typeof getJadwalKelasData === 'function' ? getJadwalKelasData(kelasAktif, mapel) : { jpPerMinggu: 4 };
       const jpMgg = jInfo.jpPerMinggu || 4;
       const mgg1 = parseInt(he.mingguEfektifSem1, 10) || 18;
       const mgg2 = parseInt(he.mingguEfektifSem2, 10) || 17;
       const totJp1 = mgg1 * jpMgg;
       const totJp2 = mgg2 * jpMgg;
-        const listMapel = (appState.analisisList || []).filter(a => a.kelas === kelas && a.mapel === mapel);
+      const listMapel = (appState.analisisList || []).filter(a => a.kelas === kelasAktif && a.mapel === mapel);
       const terpakai1 = listMapel.filter(a => String(a.semester || '1') === '1').reduce((s, a) => s + (parseInt(a.jp, 10) || 0), 0);
       const terpakai2 = listMapel.filter(a => String(a.semester) === '2').reduce((s, a) => s + (parseInt(a.jp, 10) || 0), 0);
       return `<div class="no-print" style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:9px 12px;margin-bottom:12px;font-size:12px;color:#14532d;display:flex;gap:16px;flex-wrap:wrap;align-items:center;">
-        <span>📅 <strong>Jadwal Kelas ${kelas}:</strong> ${jpMgg} JP/Minggu</span>
+        <span>📅 <strong>Jadwal Kelas ${kelasAktif}:</strong> ${jpMgg} JP/Minggu</span>
         <span>• <strong>Sem 1:</strong> ${mgg1} Mgg Efektif × ${jpMgg} JP = <strong>${totJp1} JP</strong> (Terbagi: ${terpakai1} JP)</span>
         <span>• <strong>Sem 2:</strong> ${mgg2} Mgg Efektif × ${jpMgg} JP = <strong>${totJp2} JP</strong> (Terbagi: ${terpakai2} JP)</span>
       </div>`;
