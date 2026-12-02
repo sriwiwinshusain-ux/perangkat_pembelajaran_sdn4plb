@@ -2725,11 +2725,31 @@ CP_STANDAR_DB['PJOK'] = CP_STANDAR_DB['Pendidikan Jasmani, Olahraga, dan Kesehat
     .filter(a => kelasToFase(a.kelas) === fase && a.mapel === mapel)
     .sort((a, b) => (String(a.kelas) + '-' + String(a.semester)).localeCompare(String(b.kelas) + '-' + String(b.semester)));
   return `
-    <div class="card">
-      <div class="card-header no-print">
-        <div class="card-title">Analisis Capaian Pembelajaran • ${escapeHtml(fase)} • Semester 1 &amp; 2</div>
+      <div class="card">
+    <div class="card-header no-print">
+      <div class="card-title">Analisis Capaian Pembelajaran • ${escapeHtml(fase)} • Semester 1 &amp; 2</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button type="button" class="btn btn-amber" onclick="window.hitungBagiJpOtomatisAnalisisCP()">🔄 Hitung &amp; Bagi JP Otomatis (Kalender + Jadwal)</button>
         <button type="button" class="btn btn-green" onclick="openAnalisisCPModal()">+ Tambah Analisis CP</button>
       </div>
+    </div>
+    ${(function() {
+      const he = appState.hariEfektif || {};
+      const jInfo = typeof getJadwalKelasData === 'function' ? getJadwalKelasData(kelas, mapel) : { jpPerMinggu: 4 };
+      const jpMgg = jInfo.jpPerMinggu || 4;
+      const mgg1 = parseInt(he.mingguEfektifSem1, 10) || 18;
+      const mgg2 = parseInt(he.mingguEfektifSem2, 10) || 17;
+      const totJp1 = mgg1 * jpMgg;
+      const totJp2 = mgg2 * jpMgg;
+        const listMapel = (appState.analisisList || []).filter(a => a.kelas === kelas && a.mapel === mapel);
+      const terpakai1 = listMapel.filter(a => String(a.semester || '1') === '1').reduce((s, a) => s + (parseInt(a.jp, 10) || 0), 0);
+      const terpakai2 = listMapel.filter(a => String(a.semester) === '2').reduce((s, a) => s + (parseInt(a.jp, 10) || 0), 0);
+      return `<div class="no-print" style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:9px 12px;margin-bottom:12px;font-size:12px;color:#14532d;display:flex;gap:16px;flex-wrap:wrap;align-items:center;">
+        <span>📅 <strong>Jadwal Kelas ${kelas}:</strong> ${jpMgg} JP/Minggu</span>
+        <span>• <strong>Sem 1:</strong> ${mgg1} Mgg Efektif × ${jpMgg} JP = <strong>${totJp1} JP</strong> (Terbagi: ${terpakai1} JP)</span>
+        <span>• <strong>Sem 2:</strong> ${mgg2} Mgg Efektif × ${jpMgg} JP = <strong>${totJp2} JP</strong> (Terbagi: ${terpakai2} JP)</span>
+      </div>`;
+    })()}
 
       ${renderKopSurat(`ANALISIS CAPAIAN PEMBELAJARAN (CP) MENJADI TUJUAN PEMBELAJARAN (TP)`, `Mata Pelajaran: ${mapel} • ${fase} • Semester 1 & 2 • TA ${c.tahunAjaran || ''}`)}
 
@@ -5612,6 +5632,40 @@ function viewProsem() {
   }
 };
 
+window.hitungBagiJpOtomatisAnalisisCP = function() {
+  var c = appState.context;
+  var he = appState.hariEfektif || {};
+  var jInfo = typeof getJadwalKelasData === 'function' ? getJadwalKelasData(c.kelas, c.mapel) : { jpPerMinggu: 4 };
+  var jpMgg = Math.max(1, parseInt(jInfo.jpPerMinggu, 10) || 4);
+
+  ['1', '2'].forEach(function(sem) {
+    var mggEfk = sem === '1' ? (parseInt(he.mingguEfektifSem1, 10) || 18) : (parseInt(he.mingguEfektifSem2, 10) || 17);
+    var totalAnggaranJp = mggEfk * jpMgg;
+    var itemsSem = (appState.analisisList || []).filter(function(a) {
+      return a.kelas === c.kelas && a.mapel === c.mapel && String(a.semester || '1') === sem;
+    });
+    if (!itemsSem.length) return;
+
+    var jumlahSlotPertemuan = Math.max(1, Math.floor(totalAnggaranJp / jpMgg));
+    var dasarPerTp = Math.floor(jumlahSlotPertemuan / itemsSem.length);
+    var sisaSlot = jumlahSlotPertemuan % itemsSem.length;
+    var sisaJpEceran = totalAnggaranJp - (jumlahSlotPertemuan * jpMgg);
+
+    itemsSem.forEach(function(item, idx) {
+      var alokasiSlot = dasarPerTp + (idx < sisaSlot ? 1 : 0);
+      var jpHasil = Math.max(jpMgg, alokasiSlot * jpMgg) + (idx === itemsSem.length - 1 ? sisaJpEceran : 0);
+      item.jp = jpHasil;
+    });
+  });
+
+  if (typeof syncATPFromAnalisisCP === 'function') syncATPFromAnalisisCP(true);
+  if (typeof syncKKTPFromATP === 'function') syncKKTPFromATP(true);
+  if (typeof syncProtaFromATP === 'function') syncProtaFromATP(true);
+  if (typeof syncProsemFromATP === 'function') syncProsemFromATP(true);
+  saveState();
+  renderCurrentMenu();
+  showToast('JP seluruh TP berhasil dihitung otomatis dari Kalender Pendidikan & Jadwal Kelas (' + jpMgg + ' JP/Minggu)!');
+};
 
 window.openAnalisisCPModal = function(id) {
   id = id || null;
