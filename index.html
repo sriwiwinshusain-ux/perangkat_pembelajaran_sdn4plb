@@ -6265,6 +6265,45 @@ window.openATPModal = function(id) {
     '</form>'
   );
 };
+(function() {
+  function cariJpAnalisisUntukAtp(kodeTp, tpText) {
+    var c = appState.context || {};
+    var anCocok = (appState.analisisList || []).find(function(an) {
+      return an.kelas === c.kelas && an.mapel === c.mapel &&
+        ((kodeTp && an.kodeTp && String(an.kodeTp).trim() === String(kodeTp).trim()) ||
+         (tpText && String(an.tujuanPembelajaran || '').trim() === String(tpText).trim()));
+    });
+    if (anCocok && anCocok.jp) return anCocok.jp + ' JP';
+    var jInfo = typeof getJadwalKelasData === 'function' ? getJadwalKelasData(c.kelas, c.mapel) : { jpPerMinggu: 4 };
+    return (jInfo.jpPerMinggu || 4) + ' JP';
+  }
+
+  var origOpenATP = window.openATPModal;
+  if (typeof origOpenATP === 'function') {
+    window.openATPModal = function(id) {
+      origOpenATP.apply(this, arguments);
+      setTimeout(function() {
+        var elKode = document.getElementById('f-atp-kode');
+        var elTp = document.getElementById('f-atp-tp');
+        var elWaktu = document.getElementById('f-atp-waktu');
+        if (elWaktu) {
+          elWaktu.value = cariJpAnalisisUntukAtp(elKode ? elKode.value : '', elTp ? elTp.value : '');
+        }
+      }, 20);
+    };
+  }
+
+  var origPilihKodeTpATP = window.onPilihKodeTpATP;
+  window.onPilihKodeTpATP = function(sel) {
+    if (typeof origPilihKodeTpATP === 'function') origPilihKodeTpATP.apply(this, arguments);
+    var elKode = document.getElementById('f-atp-kode');
+    var elTp = document.getElementById('f-atp-tp');
+    var elWaktu = document.getElementById('f-atp-waktu');
+    if (elWaktu) {
+      elWaktu.value = cariJpAnalisisUntukAtp(elKode ? elKode.value : '', elTp ? elTp.value : '');
+    }
+  };
+})();
 
   window.openProtaModal = function(id) {
     id = id || null; var ex = id ? appState.protaList.find(function(x) { return x.id === id; }) : null, tps = getTps(), p0 = tps.slice(0,1).pop();
