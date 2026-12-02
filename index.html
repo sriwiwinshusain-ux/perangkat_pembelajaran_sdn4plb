@@ -3728,15 +3728,23 @@ function viewProsem() {
         profilLulusan: 'Keimanan & Ketakwaan, Penalaran Kritis, Kolaborasi, Kemandirian'
       };
       const modelPedagogis = appState.selectedRpmModel || 'Problem Based Learning (PBL)';
-      const langkahInti = build12LangkahIntiRPM(currentAtp.lingkupMateri);
+        const rpmAiKey = `${kelas}_${semester}_${mapel}_${currentAtp.id || currentAtp.kodeTp}_${modelPedagogis}`;
+  if (!appState.geminiRpmIntiMap) appState.geminiRpmIntiMap = {};
+  const langkahInti = Array.isArray(appState.geminiRpmIntiMap[rpmAiKey]) && appState.geminiRpmIntiMap[rpmAiKey].length
+    ? appState.geminiRpmIntiMap[rpmAiKey]
+    : build12LangkahIntiRPM(currentAtp.lingkupMateri);
       const guru = getActiveGuru();
 
       return `
         <div class="card">
-          <div class="card-header no-print">
-            <div class="card-title">Rencana Pembelajaran Mendalam (RPM) Otomatis</div>
-            <button type="button" class="btn btn-yellow" onclick="window.print()">Cetak RPM & Lampiran</button>
-          </div>
+                <div class="card-header no-print">
+        <div class="card-title">Rencana Pembelajaran Mendalam (RPM) Otomatis</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <span id="st-ai-rpm-inti" style="font-size:12px;color:#3730a3;font-weight:700;"></span>
+          <button type="button" id="btn-ai-rpm-inti" class="btn" style="background:#4f46e5;color:#fff;font-weight:700;" onclick="window.susunKegiatanIntiRpmGemini()">✨ Susun Kegiatan Inti via Gemini AI</button>
+          <button type="button" class="btn btn-yellow" onclick="window.print()">Cetak RPM & Lampiran</button>
+        </div>
+      </div>
 
           <div class="grid-2 no-print" style="background:#f0fdf4;padding:14px;border-radius:12px;border:1.5px solid #16a34a;margin-bottom:16px;">
             <div class="form-group" style="margin-bottom:0;">
@@ -3818,9 +3826,12 @@ function viewProsem() {
                 </tr>
                 <tr>
                   <td class="label-col">Kegiatan Inti</td>
-                  <td>
-                    ${langkahInti.map((step, i) => `${i + 1}. ${escapeHtml(step)}`).join('<br>')}
-                  </td>
+                           <td>
+            ${langkahInti.map((step, i) => {
+              const formatted = escapeHtml(step).replace(/(\([^()]+\))\s*$/, '<strong>$1</strong>');
+              return `${i + 1}. ${formatted}`;
+            }).join('<br>')}
+          </td>
                 </tr>
                 <tr>
                   <td class="label-col">Kegiatan Penutup<br><span style="font-weight:500;font-size:11.5px;">(Merefleksi & Bermakna)</span></td>
@@ -7765,6 +7776,113 @@ window.viewUjianOnline = function(isSiswaOnly) {
       if (btn) btn.disabled = false;
     }
   };
+window.susunKegiatanIntiRpmGemini = async function() {
+  var c = appState.context || {};
+  var kelas = c.kelas || '1';
+  var semester = c.semester || '1';
+  var mapel = c.mapel || '';
+  var fase = typeof kelasToFase === 'function' ? kelasToFase(kelas) : 'Fase C';
+  var atps = (appState.atpList || []).filter(function(a) { return a.kelas === kelas && a.semester === semester && a.mapel === mapel; });
+  var selectedId = appState.selectedRpmAtpId || (atps[0] ? atps[0].id : '');
+  var currentAtp = atps.find(function(a) { return a.id === selectedId; }) || atps[0] || {
+    id: 'default',
+    kodeTp: 'TP.' + kelas + '.' + semester + '.1',
+    lingkupMateri: 'Materi Pokok ' + mapel + ' Kelas ' + kelas,
+    tujuanPembelajaran: 'Peserta didik mampu memahami dan menerapkan konsep dasar ' + mapel + ' secara mandiri.'
+  };
+  var modelPedagogis = appState.selectedRpmModel || 'Problem Based Learning (PBL)';
+  var rpmAiKey = kelas + '_' + semester + '_' + mapel + '_' + (currentAtp.id || currentAtp.kodeTp) + '_' + modelPedagogis;
+
+  var btn = document.getElementById('btn-ai-rpm-inti');
+  var st = document.getElementById('st-ai-rpm-inti');
+  if (btn) btn.disabled = true;
+  if (st) st.textContent = '⏳ Gemini AI menyusun Kegiatan Inti...';
+
+  try {
+    var apiKey =
+      (typeof getGeminiApiKey === 'function' ? getGeminiApiKey() : '') ||
+      (appState && appState.geminiApiKey) ||
+      (appState && appState.identitas && (appState.identitas.geminiApiKey || appState.identitas.apiKeyGemini)) ||
+      localStorage.getItem('gemini_api_key') ||
+      localStorage.getItem('geminiApiKey') ||
+      localStorage.getItem('sdn4_gemini_key') ||
+      '';
+    apiKey = String(apiKey || '').trim();
+    if (!apiKey) {
+      for (var kIdx = 0; kIdx < localStorage.length; kIdx++) {
+        var kVal = String(localStorage.getItem(localStorage.key(kIdx) || '') || '').trim();
+        if (/^AIza[0-9A-Za-z\-_]{30,}\$/.test(kVal)) { apiKey = kVal; break; }
+      }
+    }
+    if (!apiKey) throw new Error('API Key Gemini belum diisi di Menu 1.');
+
+    var promptRpm =
+      'Anda adalah guru Sekolah Dasar profesional penyusun Rencana Pembelajaran Mendalam (RPM) Kurikulum Merdeka.\n' +
+      'Susunlah TEPAT 12 LANGKAH KEGIATAN INTI PEMBELAJARAN yang operasional, konkret, dan spesifik sesuai materi pelajaran untuk:\n' +
+      '- Mata Pelajaran: ' + mapel + '\n' +
+      '- Kelas / Fase: Kelas ' + kelas + ' (' + fase + '), Semester ' + semester + '\n' +
+      '- Lingkup Materi: ' + (currentAtp.lingkupMateri || '') + '\n' +
+      '- Tujuan Pembelajaran: ' + (currentAtp.tujuanPembelajaran || '') + '\n' +
+      '- Model Praktik Pedagogis: ' + modelPedagogis + '\n\n' +
+      'ATURAN WAJIB FORMAT SETIAP LANGKAH:\n' +
+      '1. Tulis tepat 12 baris langkah kegiatan (1 langkah per baris, diawali angka 1. sampai 12.).\n' +
+      '2. Urutkan alur pembelajaran mendalam mulai dari tahapan Memahami, Mengaplikasikan, hingga Merefleksikan sesuai sintaks ' + modelPedagogis + ' dan materi "' + (currentAtp.lingkupMateri || '') + '".\n' +
+      '3. SETIAP KALIMAT LANGKAH WAJIB DIAKHIRI DENGAN LABEL PRINSIP & PENGALAMAN BELAJAR DI DALAM TANDA KURUNG, contoh persis:\n' +
+      '   - (Memahami – Menggembirakan)\n' +
+      '   - (Memahami – Berkesadaran)\n' +
+      '   - (Bermakna)\n' +
+      '   - (Mengaplikasikan – Kolaboratif)\n' +
+      '   - (Mengaplikasikan)\n' +
+      '   - (Merefleksikan – Berkesadaran)\n' +
+      '4. Jangan sertakan teks pembuka, penutup, judul, atau tanda markdown (** atau ```). Keluarkan hanya 12 baris langkah tersebut.';
+
+    var fastModels = ['gemini-2.5-flash', 'gemini-flash-latest', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'];
+    var hasilTeks = '';
+    var errMsg = 'Server Gemini sedang sibuk.';
+    for (var m = 0; m < fastModels.length; m++) {
+      try {
+        var ep = 'https://generativelanguage.' + 'googleapis.com' + '/v1beta/models/' + fastModels[m] + ':generateContent?key=' + encodeURIComponent(apiKey);
+        var res = await fetch(ep, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: promptRpm }] }],
+            generationConfig: { temperature: 0.7 }
+          })
+        });
+        var j = await res.json();
+        if (res.ok && j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts && j.candidates[0].content.parts[0]) {
+          hasilTeks = j.candidates[0].content.parts[0].text || '';
+          if (hasilTeks) break;
+        } else if (j && j.error && j.error.message) {
+          errMsg = j.error.message;
+        }
+      } catch (eModel) {
+        errMsg = (eModel && eModel.message) || errMsg;
+      }
+    }
+
+    var langkahBaru = String(hasilTeks || '')
+      .split(/\r?\n/)
+      .map(function(line) {
+        return line.replace(/^\s*\d+[\.\)]\s*/, '').replace(/\*\*/g, '').trim();
+      })
+      .filter(function(line) { return line.length > 10; });
+
+    if (!langkahBaru.length) throw new Error(errMsg);
+
+    if (!appState.geminiRpmIntiMap) appState.geminiRpmIntiMap = {};
+    appState.geminiRpmIntiMap[rpmAiKey] = langkahBaru;
+    if (typeof saveState === 'function') saveState();
+    renderCurrentMenu();
+    showToast('Kegiatan Inti RPM berhasil disusun oleh Gemini AI!');
+  } catch (err) {
+    if (st) st.textContent = '❌ ' + (err && err.message ? err.message : err);
+    showToast('Gagal menyusun Kegiatan Inti via Gemini AI: ' + (err && err.message ? err.message : err), true);
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+};
 
     </script>
 
