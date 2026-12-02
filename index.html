@@ -1105,8 +1105,8 @@ CP_STANDAR_DB['PJOK'] = CP_STANDAR_DB['Pendidikan Jasmani, Olahraga, dan Kesehat
       for (let k = 1; k <= 6; k++) {
         const fase = kelasToFase(k);
         MAPEL_LIST.forEach((mapel, mIdx) => {
-          const cps = CP_STANDAR_DB[mapel][fase];
-          cps.forEach((cpObj, idx) => {
+           const cps = (CP_STANDAR_DB[mapel] && Array.isArray(CP_STANDAR_DB[mapel][fase])) ? CP_STANDAR_DB[mapel][fase] : [];
+   cps.forEach((cpObj, idx) => {
             const sem = idx % 2 === 0 ? '1' : '2';
             const kodeTp = `TP.${k}.${sem}.${idx + 1}`;
             const materi = `Bab ${idx + 1}: ${cpObj.elemen} (${mapel} Kelas ${k})`;
