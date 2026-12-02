@@ -3326,7 +3326,21 @@ function viewProta() {
     /* --------------------------------------------------------------------------
        MENU 8: PROGRAM SEMESTER (PROSEM)
        -------------------------------------------------------------------------- */
-  function getJadwalKelasData(kelas, mapel) {
+ function getDefaultJpKurmer(kelas, mapel) {
+  const k = String(kelas || '1').trim();
+  const m = String(mapel || '').toLowerCase();
+  if (m.includes('agama')) return 3;
+  if (m.includes('pancasila') || m.includes('ppkn')) return 4;
+  if (m.includes('indonesia')) return k === '2' ? 7 : 6;
+  if (m.includes('matematika')) return k === '1' ? 4 : 5;
+  if (m.includes('ipas') || m.includes('alam dan sosial')) return 5;
+  if (m.includes('pjok') || m.includes('jasmani') || m.includes('olahraga')) return 3;
+  if (m.includes('seni')) return 3;
+  if (m.includes('inggris') || m.includes('muatan lokal') || m.includes('mulok')) return 2;
+  return 4;
+}
+
+function getJadwalKelasData(kelas, mapel) {
   if (!appState.jadwalKelasMap) appState.jadwalKelasMap = {};
   if (!appState.jadwalKelasMap[kelas]) {
     appState.jadwalKelasMap[kelas] = { imageData: '', fileName: '', mapelJp: {}, mapelHari: {} };
@@ -3334,9 +3348,10 @@ function viewProta() {
   const jk = appState.jadwalKelasMap[kelas];
   if (!jk.mapelJp) jk.mapelJp = {};
   if (!jk.mapelHari) jk.mapelHari = {};
+  const jpTersimpan = parseInt(jk.mapelJp[mapel], 10);
   return {
     raw: jk,
-    jpPerMinggu: parseInt(jk.mapelJp[mapel], 10) || 4,
+    jpPerMinggu: jpTersimpan > 0 ? jpTersimpan : getDefaultJpKurmer(kelas, mapel),
     hariMengajar: jk.mapelHari[mapel] || ''
   };
 }
