@@ -4273,7 +4273,7 @@ window.susunMateriAjarDenganGemini = async function() {
   if (btn) btn.disabled = true;
   if (st) st.textContent = '⏳ Gemini AI sedang menyusun bahan ajar materi sangat lengkap untuk ' + babAktif + '...';
 
-   try {
+    try {
     var apiKey =
       (typeof getGeminiApiKey === 'function' ? getGeminiApiKey() : '') ||
       (appState && appState.geminiApiKey) ||
@@ -4281,11 +4281,17 @@ window.susunMateriAjarDenganGemini = async function() {
       localStorage.getItem('gemini_api_key') ||
       localStorage.getItem('geminiApiKey') ||
       localStorage.getItem('sdn4_gemini_key') ||
+      (typeof GEMINI_API_KEY !== 'undefined' ? GEMINI_API_KEY : '') ||
       '';
     apiKey = String(apiKey || '').trim();
-    if (!apiKey && typeof panggilGeminiAI !== 'function' && typeof callGeminiAPI !== 'function' && typeof callGeminiText !== 'function') {
-      throw new Error('API Key Gemini belum diisi. Silakan isi API Key Gemini di Menu 1 (Data Isian & Identitas).');
+    if (!apiKey) {
+      for (var kIdx = 0; kIdx < localStorage.length; kIdx++) {
+        var kName = localStorage.key(kIdx) || '';
+        var kVal = String(localStorage.getItem(kName) || '').trim();
+        if (/^AIza[0-9A-Za-z\-_]{30,}\$/.test(kVal)) { apiKey = kVal; break; }
+      }
     }
+    if (!apiKey) throw new Error('API Key Gemini belum diisi. Silakan isi API Key Gemini di Menu 1 (Data Isian & Identitas).');
 
     var promptMateri =
       'Anda adalah guru Sekolah Dasar profesional penyusun buku teks Kurikulum Merdeka.\n' +
@@ -4303,26 +4309,34 @@ window.susunMateriAjarDenganGemini = async function() {
       '4. Sertakan penjelasan konsep, latar belakang/makna, langkah-langkah atau ciri-ciri secara rinci, serta contoh-contoh nyata dalam kehidupan sehari-hari siswa pada setiap sub-topik.\n' +
       '5. Keluarkan langsung konten HTML materi tersebut tanpa pembuka/penutup percakapan dan tanpa tanda ```html.';
 
+    var fastModels = ['gemini-2.5-flash', 'gemini-flash-latest', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'];
     var hasilHtml = '';
-    if (typeof callGeminiText === 'function') {
-      hasilHtml = await callGeminiText(promptMateri);
-    } else if (typeof panggilGeminiAI === 'function') {
-      hasilHtml = await panggilGeminiAI(promptMateri);
-    } else if (typeof callGeminiAPI === 'function') {
-      hasilHtml = await callGeminiAPI(promptMateri);
-    } else {
-      var res = await fetch('https://googleapis.com' + encodeURIComponent(apiKey), {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ contents: [{ parts: [{ text: promptMateri }] }] })
-      });
-      var data = await res.json();
-      if (!res.ok) throw new Error((data && data.error && data.error.message) || 'Gagal memanggil Gemini AI');
-      hasilHtml = (data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts && data.candidates[0].content.parts[0] && data.candidates[0].content.parts[0].text) || '';
+    var errMsg = 'Server Gemini sedang sibuk.';
+    for (var m = 0; m < fastModels.length; m++) {
+      try {
+        var ep = 'https://generativelanguage.' + 'googleapis.com' + '/v1beta/models/' + fastModels[m] + ':generateContent?key=' + encodeURIComponent(apiKey);
+        var res = await fetch(ep, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: promptMateri }] }],
+            generationConfig: { temperature: 0.7 }
+          })
+        });
+        var j = await res.json();
+        if (res.ok && j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts && j.candidates[0].content.parts[0]) {
+          hasilHtml = j.candidates[0].content.parts[0].text || '';
+          if (hasilHtml) break;
+        } else if (j && j.error && j.error.message) {
+          errMsg = j.error.message;
+        }
+      } catch (eModel) {
+        errMsg = (eModel && eModel.message) || errMsg;
+      }
     }
 
     hasilHtml = String(hasilHtml || '').replace(/^```html\s*/i, '').replace(/```\s*$/i, '').trim();
-    if (!hasilHtml) throw new Error('Respons materi dari Gemini AI kosong.');
+    if (!hasilHtml) throw new Error(errMsg);
 
     if (!appState.geminiMateriAjarMap) appState.geminiMateriAjarMap = {};
     appState.geminiMateriAjarMap[keyMateri] = hasilHtml;
