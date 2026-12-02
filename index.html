@@ -3305,7 +3305,59 @@ function viewProta() {
     /* --------------------------------------------------------------------------
        MENU 8: PROGRAM SEMESTER (PROSEM)
        -------------------------------------------------------------------------- */
-   function syncProsemFromATP(silent = false) {
+  function getJadwalKelasData(kelas, mapel) {
+  if (!appState.jadwalKelasMap) appState.jadwalKelasMap = {};
+  if (!appState.jadwalKelasMap[kelas]) {
+    appState.jadwalKelasMap[kelas] = { imageData: '', fileName: '', mapelJp: {}, mapelHari: {} };
+  }
+  const jk = appState.jadwalKelasMap[kelas];
+  if (!jk.mapelJp) jk.mapelJp = {};
+  if (!jk.mapelHari) jk.mapelHari = {};
+  return {
+    raw: jk,
+    jpPerMinggu: parseInt(jk.mapelJp[mapel], 10) || 4,
+    hariMengajar: jk.mapelHari[mapel] || ''
+  };
+}
+
+function simpanJadwalKelasProsem() {
+  const { kelas, mapel } = appState.context;
+  const info = getJadwalKelasData(kelas, mapel);
+  const elJp = document.getElementById('inp-jp-minggu-kelas');
+  const elHari = document.getElementById('inp-hari-ajar-kelas');
+  if (elJp) info.raw.mapelJp[mapel] = Math.max(1, parseInt(elJp.value, 10) || 4);
+  if (elHari) info.raw.mapelHari[mapel] = elHari.value.trim();
+  saveState();
+  syncProsemFromATP(false);
+}
+
+function unggahGambarJadwalKelas(inp) {
+  const file = inp && inp.files && inp.files[0];
+  if (!file) return;
+  const { kelas, mapel } = appState.context;
+  const info = getJadwalKelasData(kelas, mapel);
+  const reader = new FileReader();
+  reader.onload = function(ev) {
+    info.raw.imageData = ev.target.result;
+    info.raw.fileName = file.name || 'jadwal.jpg';
+    saveState();
+    renderCurrentMenu();
+    showToast('Gambar Jadwal Pelajaran Kelas ' + kelas + ' berhasil disimpan!');
+  };
+  reader.readAsDataURL(file);
+}
+
+function hapusGambarJadwalKelas() {
+  const { kelas, mapel } = appState.context;
+  const info = getJadwalKelasData(kelas, mapel);
+  info.raw.imageData = '';
+  info.raw.fileName = '';
+  saveState();
+  renderCurrentMenu();
+  showToast('Gambar Jadwal Pelajaran Kelas ' + kelas + ' dihapus.', true);
+}
+
+function syncProsemFromATP(silent = false) {
   const { kelas, semester, mapel } = appState.context;
   const sumberAtp = (appState.atpList || []).filter(a => a.kelas === kelas && a.semester === semester && a.mapel === mapel);
   const sumberCp = (appState.analisisCpList || []).filter(a => a.kelas === kelas && a.semester === semester && a.mapel === mapel);
@@ -3314,17 +3366,41 @@ function viewProta() {
     if (!silent) showToast('Data ATP / Analisis CP kosong pada kelas & semester ini.', true);
     return;
   }
+  const jadwalInfo = getJadwalKelasData(kelas, mapel);
+  const jpPerMinggu = jadwalInfo.jpPerMinggu;
+
+  const he = appState.hariEfektif || {};
+  const rincianSem = Array.isArray(he.rincianBulan)
+    ? he.rincianBulan.filter(b => String(b.sem) === String(semester))
+    : [];
+
+  const slotMingguEfektif = [];
+  if (rincianSem.length) {
+    rincianSem.forEach(b => {
+      const mggEfk = Math.max(0, Math.min(5, parseInt(b.efektifMgg, 10) || 0));
+      for (let m = 1; m <= mggEfk; m++) {
+        slotMingguEfektif.push({ bulan: b.bulan, m: m });
+      }
+    });
+  }
+  if (!slotMingguEfektif.length) {
+    const daftarBulan = semester === '1'
+      ? ['Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember']
+      : ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni'];
+    daftarBulan.forEach(bln => {
+      for (let m = 1; m <= 3; m++) slotMingguEfektif.push({ bulan: bln, m: m });
+    });
+  }
+
   appState.prosemList = (appState.prosemList || []).filter(p => !(p.kelas === kelas && p.semester === semester && p.mapel === mapel));
-  const daftarBulan = semester === '1'
-    ? ['Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember']
-    : ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni'];
-  let ptrBulan = 0;
-  let ptrMinggu = 1;
+  let ptrSlot = 0;
+
   sumber.forEach((a, idx) => {
     const jpVal = parseInt(a.jp, 10) || 4;
-    const jmlMinggu = Math.max(1, Math.min(4, Math.round(jpVal / 2)));
+    const jmlMingguButuh = Math.max(1, Math.ceil(jpVal / jpPerMinggu));
     const babLabel = a.bab ? `${a.bab}: ` : '';
     const isiMateri = a.kontenMateri || a.materi || a.tujuanPembelajaran || '-';
+    const slotAwal = slotMingguEfektif[Math.min(ptrSlot, slotMingguEfektif.length - 1)];
     const row = {
       id: `prosem_${Date.now()}_${idx}`,
       kelas,
@@ -3332,45 +3408,83 @@ function viewProta() {
       mapel,
       materiPokok: `${babLabel}${isiMateri} (${a.kodeTp || 'TP'})`,
       jp: jpVal,
-      bulan: daftarBulan[Math.min(ptrBulan, daftarBulan.length - 1)],
+      bulan: slotAwal ? slotAwal.bulan : (semester === '1' ? 'Juli' : 'Januari'),
       m1: false, m2: false, m3: false, m4: false, m5: false
     };
-    for (let k = 0; k < jmlMinggu; k++) {
-      row['m' + ptrMinggu] = true;
-      ptrMinggu++;
-      if (ptrMinggu > 4) {
-        ptrMinggu = 1;
-        ptrBulan = Math.min(ptrBulan + 1, daftarBulan.length - 1);
+    for (let k = 0; k < jmlMingguButuh; k++) {
+      const sl = slotMingguEfektif[Math.min(ptrSlot, slotMingguEfektif.length - 1)];
+      if (sl) {
+        if (k === 0) row.bulan = sl.bulan;
+        row['m' + sl.m] = true;
       }
+      if (ptrSlot < slotMingguEfektif.length - 1) ptrSlot++;
     }
     appState.prosemList.push(row);
   });
+
   saveState();
   if (!silent) {
     renderCurrentMenu();
-    showToast('Program Semester berhasil disinkronkan dari ATP / Analisis CP!');
+    showToast(`Prosem Kelas ${kelas} disinkronkan (Kalender Pendidikan + Jadwal ${jpPerMinggu} JP/Minggu)!`);
   }
 }
 
 function viewProsem() {
   const { kelas, semester, mapel } = appState.context;
+  const jadwalInfo = getJadwalKelasData(kelas, mapel);
   let list = (appState.prosemList || []).filter(p => p.kelas === kelas && p.semester === semester && p.mapel === mapel);
   if (!list.length) {
     syncProsemFromATP(true);
     list = (appState.prosemList || []).filter(p => p.kelas === kelas && p.semester === semester && p.mapel === mapel);
   }
-  const he = appState.hariEfektif;
+  const he = appState.hariEfektif || {};
   const infoEfektif = semester === '1'
     ? (he.mingguEfektifSem1 > 0 ? `${he.mingguEfektifSem1} Minggu Efektif (${he.hariEfektifSem1} Hari)` : '18 Minggu Efektif')
     : (he.mingguEfektifSem2 > 0 ? `${he.mingguEfektifSem2} Minggu Efektif (${he.hariEfektifSem2} Hari)` : '17 Minggu Efektif');
+
+  const previewJadwalHtml = jadwalInfo.raw.imageData
+    ? `<div style="margin-top:8px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:#fff;padding:8px;border-radius:8px;border:1px solid #cbd5e1;">
+        <img src="${jadwalInfo.raw.imageData}" alt="Jadwal Kelas ${kelas}" style="max-height:110px;border-radius:6px;border:1px solid #94a3b8;cursor:pointer;" onclick="window.open(this.src,'_blank')" title="Klik untuk memperbesar jadwal" />
+        <div style="font-size:12px;color:#334155;">
+          <div><strong>File Jadwal Kelas ${kelas}:</strong> ${escapeHtml(jadwalInfo.raw.fileName || 'jadwal_kelas_' + kelas)}</div>
+          <div style="color:#64748b;margin-top:2px;">Klik gambar untuk membuka ukuran penuh di tab baru.</div>
+          <button type="button" class="btn btn-pink btn-sm" style="margin-top:6px;" onclick="hapusGambarJadwalKelas()">🗑️ Hapus Gambar Jadwal</button>
+        </div>
+      </div>`
+    : `<div style="font-size:11.5px;color:#64748b;margin-top:6px;">Belum ada gambar jadwal diunggah untuk <strong>Kelas ${kelas}</strong>.</div>`;
+
   return `
     <div class="card">
       <div class="card-header no-print">
-        <div class="card-title">Program Semester (Prosem) • Semester ${semester} (${infoEfektif})</div>
+        <div class="card-title">Program Semester (Prosem) • Kelas ${kelas} • Semester ${semester} (${infoEfektif})</div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <button type="button" class="btn btn-amber" onclick="syncProsemFromATP()">🔄 Sinkron Otomatis dari ATP / CP</button>
+          <button type="button" class="btn btn-amber" onclick="syncProsemFromATP()">🔄 Hitung &amp; Sinkron Otomatis</button>
           <button type="button" class="btn btn-green" onclick="openProsemModal()">+ Tambah Baris Prosem</button>
         </div>
+      </div>
+
+      <div class="no-print" style="background:#f0f9ff;border:1.5px solid #bae6fd;border-radius:10px;padding:12px 14px;margin-bottom:14px;">
+        <div style="font-weight:700;font-size:13px;color:#0369a1;margin-bottom:8px;">📅 Pengaturan Jadwal Pelajaran Kelas ${kelas} (Dasar Perhitungan Minggu Prosem)</div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;">
+          <div>
+            <label style="display:block;font-size:11.5px;font-weight:700;color:#1e293b;margin-bottom:3px;">JP per Minggu (${escapeHtml(mapel)})</label>
+            <input type="number" id="inp-jp-minggu-kelas" min="1" max="12" value="${jadwalInfo.jpPerMinggu}" class="form-control" style="width:110px;padding:6px 8px;" />
+          </div>
+          <div>
+            <label style="display:block;font-size:11.5px;font-weight:700;color:#1e293b;margin-bottom:3px;">Hari Mengajar di Kelas ${kelas}</label>
+            <input type="text" id="inp-hari-ajar-kelas" placeholder="Contoh: Senin & Kamis" value="${escapeHtml(jadwalInfo.hariMengajar)}" class="form-control" style="width:190px;padding:6px 8px;" />
+          </div>
+          <div>
+            <button type="button" class="btn btn-green" style="padding:7px 12px;" onclick="simpanJadwalKelasProsem()">💾 Simpan &amp; Hitung Ulang Prosem</button>
+          </div>
+          <div>
+            <label class="btn" style="background:#e0f2fe;color:#0369a1;border:1px solid #7dd3fc;padding:7px 12px;cursor:pointer;margin:0;font-weight:700;">
+              🖼️ ${jadwalInfo.raw.imageData ? 'Ganti Gambar Jadwal Kelas ' + kelas : 'Unggah Gambar Jadwal Kelas ' + kelas}
+              <input type="file" accept="image/*" style="display:none;" onchange="unggahGambarJadwalKelas(this)" />
+            </label>
+          </div>
+        </div>
+        ${previewJadwalHtml}
       </div>
 
           ${renderKopSurat(`PROGRAM SEMESTER (PROSEM) - SEMESTER ${semester}`, `Mata Pelajaran: ${mapel} • Kelas ${kelas} • TA ${appState.context.ta} • ${infoEfektif}`)}
