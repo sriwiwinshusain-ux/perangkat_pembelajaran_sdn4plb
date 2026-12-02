@@ -6831,10 +6831,16 @@ window.generateSoalDenganGemini = async function(mode) {
     'KOMPOSISI TINGKAT KESULITAN (WAJIB SEIMBANG): 25% Mudah (LOTS/C1-C2), 55% Sedang (MOTS/C3), dan 20% Sukar (HOTS/C4-C6). Wajib isi field "level" ("Mudah"|"Sedang"|"Sukar") pada setiap soal.\n' +
     'BAHASA & STIMULUS BERTINGKAT (SESUAIKAN DENGAN JENJANG KELAS ' + kelas + ' SD):\n' +
     '- Gunakan bahasa Indonesia yang lugas, jelas, dan mudah dipahami siswa kelas ' + kelas + ' SD agar siswa tidak kesulitan memahami teks cerita padahal konsep intinya sederhana. Variasikan nama tokoh anak Indonesia secara alami (jangan mengulang nama Budi/Siti terus-menerus).\n' +
-       '- PANJANG STIMULUS WAJIB 2 SAMPAI 4 KALIMAT UTUH pada setiap soal (bukan 1 kalimat pendek saja):\n' +
-    '  * Soal "Mudah": 2-3 kalimat lugas yang memperkenalkan situasi sehari-hari secara jelas dan langsung memuat informasi inti.\n' +
-    '  * Soal "Sedang": 3-4 kalimat cerita pendek sehari-hari yang runtut, jelas, dan fokus pada satu konteks permasalahan.\n' +
-    '  * Soal "Sukar": 3-4 kalimat yang memuat hubungan antar-informasi (misalnya membandingkan dua data pendukung, ada syarat/kondisi tertentu, atau menghubungkan beberapa fakta untuk dianalisis), BUKAN sekadar menambah kalimat hiasan.\n' +
+           '- VARIASI JENIS STIMULUS & KESESUAIAN MATA PELAJARAN (WAJIB DIPATUHI):\n' +
+    '  * JANGAN hanya memakai cerita nama tokoh (seperti "Dito sedang...", "Ayah sedang...") pada semua soal! Selingi secara seimbang antara STIMULUS PENGETAHUAN UMUM / FAKTA INFORMATIF (tanpa nama tokoh) dengan STIMULUS SITUASI NYATA / CERITA PENDEK.\n' +
+    '  * Sesuaikan gaya stimulus dengan karakteristik mata pelajaran "' + mapel + '":\n' +
+    '    - Jika mapel Bahasa Indonesia / Bahasa Daerah / Pendidikan Pancasila: gunakan variasi seimbang (50% kutipan informasi pengetahuan umum/budaya/nilai kebangsaan, 50% kutipan teks narasi/dialog/cerita tokoh).\n' +
+    '    - Jika mapel IPAS / Matematika / PJOK / Seni: utamakan 65% stimulus berupa fakta pengetahuan umum, fenomena alam, data pengamatan, atau informasi ilmiah singkat, dan 35% berupa studi kasus/penerapan nyata.\n' +
+    '- PANJANG STIMULUS WAJIB 2 SAMPAI 4 KALIMAT UTUH pada setiap soal (bukan 1 kalimat pendek saja):\n' +
+    '  * Soal "Mudah": 2-3 kalimat lugas berupa fakta pengetahuan umum atau situasi nyata yang jelas.\n' +
+    '  * Soal "Sedang": 3-4 kalimat informasi pengetahuan umum, fenomena, atau cerita pendek sehari-hari yang runtut dan fokus pada satu konteks.\n' +
+    '  * Soal "Sukar": 3-6 kalimat yang memuat hubungan antar-informasi (membandingkan dua fakta/data pendukung, syarat tambahan, atau alur sebab-akibat bertingkat).\n' +
+
     'ATURAN KETAT TP: HANYA buat soal dari daftar TP terpilih berikut ini, DILARANG KERAS membuat soal di luar TP berikut:\n' + (daftarTpStr || mapel) + '\n' +
     'Materi Pendukung (ambil HANYA bagian yang sesuai TP terpilih di atas):\n' + (typeof materiBuku !== 'undefined' && materiBuku ? String(materiBuku).slice(0, 900) : 'Sesuai TP terpilih di atas.') + '\n' +
     'GAMBAR STIMULUS: Hanya pada soal yang memang memerlukan ilustrasi visual (maksimal 4-6 soal), isi "gambarTag" dengan salah satu kata kunci tepat ini: "apel" | "anyaman" | "simpul" | "bunga" | "diagram" | "pecahan" | "bangun" | "siklus" | "magnet" | "simbol", dan "gambarLabel" (2-4 kata); untuk soal lainnya isi "".\n' +
