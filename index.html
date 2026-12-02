@@ -6247,55 +6247,47 @@ window.openATPModal = function(id) {
       }).join('')
     : '<option value="">(Belum ada TP di Analisis CP pada Fase ini)</option>';
 
-   if (!ex) {
-    var semuaTpFase = (appState.analisisList || []).filter(function(a) {
-      return String(a.kelas) === String(appState.context.kelas) && a.mapel === appState.context.mapel;
-    });
-    var tpSem1 = semuaTpFase.filter(function(a) { return String(a.semester || '1') === '1'; });
-    var tpSem2 = semuaTpFase.filter(function(a) { return String(a.semester) === '2'; });
+     if (!ex) {
+    var semuaTpFase = typeof window.getTpsFase === 'function'
+      ? window.getTpsFase()
+      : (appState.analisisList || []).filter(function(a) { return a.mapel === appState.context.mapel; });
 
-    function buatDaftarCeklisSem(daftar, semLabel, warnaBg, warnaBorder) {
-      if (!daftar.length) {
-        return '<div style="padding:10px;border-radius:8px;background:#f8fafc;border:1px solid #cbd5e1;font-size:12px;color:#64748b;margin-bottom:12px;">Belum ada data TP di Analisis CP untuk ' + semLabel + '.</div>';
-      }
-      var rows = daftar.map(function(item) {
-        var kode = escapeHtml(item.kodeTp || '');
-        var bab = escapeHtml(item.bab || '');
-        var tp = escapeHtml(item.tujuanPembelajaran || '');
-        var jpVal = (item.jp ? item.jp + ' JP' : '4 JP');
-        var sudahAda = (appState.atpList || []).some(function(atp) {
-          return String(atp.kelas) === String(item.kelas) && atp.mapel === item.mapel &&
-            ((kode && String(atp.kodeTp || '').trim() === String(item.kodeTp || '').trim()) ||
-             (String(atp.tujuanPembelajaran || '').trim() === String(item.tujuanPembelajaran || '').trim()));
-        });
-        return '<label style="display:flex;align-items:flex-start;gap:10px;padding:8px 10px;background:#fff;border:1px solid #e2e8f0;border-radius:8px;margin-bottom:6px;cursor:pointer;">' +
-          '<input type="checkbox" class="chk-atp-batch chk-atp-sem-' + (item.semester || '1') + '" value="' + escapeHtml(item.id || '') + '" ' + (sudahAda ? '' : 'checked') + ' style="margin-top:3px;width:16px;height:16px;" />' +
-          '<div style="flex:1;font-size:12.5px;line-height:1.45;">' +
-            '<div><strong style="color:#0f766e;">[' + kode + ']</strong> <span style="font-weight:700;color:#1e293b;">' + bab + '</span> <span style="background:#fef3c7;color:#92400e;padding:1px 6px;border-radius:4px;font-size:11px;font-weight:700;">' + jpVal + '</span>' + (sudahAda ? ' <span style="color:#16a34a;font-size:11px;font-weight:700;">(Sudah ada di ATP)</span>' : '') + '</div>' +
-            '<div style="color:#334155;margin-top:2px;">' + tp + '</div>' +
-          '</div>' +
-        '</label>';
-      }).join('');
+    var daftarRows = semuaTpFase.length
+      ? semuaTpFase.map(function(item) {
+          var kode = escapeHtml(item.kode || item.kodeTp || '');
+          var bab = escapeHtml(item.bab || '');
+          var tp = escapeHtml(item.tp || item.tujuanPembelajaran || '');
+          var jpAngka = item.jp || '';
+          var sudahAda = (appState.atpList || []).some(function(atp) {
+            return String(atp.kelas) === String(appState.context.kelas) &&
+              String(atp.semester) === String(appState.context.semester) &&
+              atp.mapel === appState.context.mapel &&
+              ((kode && String(atp.kodeTp || '').trim() === String(item.kode || item.kodeTp || '').trim()) ||
+               (String(atp.tujuanPembelajaran || '').trim() === String(item.tp || item.tujuanPembelajaran || '').trim()));
+          });
+          return '<label style="display:flex;align-items:flex-start;gap:10px;padding:8px 10px;background:#fff;border:1px solid #cbd5e1;border-radius:8px;margin-bottom:6px;cursor:pointer;">' +
+            '<input type="checkbox" class="chk-atp-batch" data-kode="' + kode + '" data-bab="' + bab + '" data-materi="' + escapeHtml(item.materi || '') + '" data-elemen="' + escapeHtml(item.elemen || '') + '" data-tp="' + tp + '" data-jp="' + escapeHtml(jpAngka) + '" ' + (sudahAda ? '' : 'checked') + ' style="margin-top:3px;width:16px;height:16px;" />' +
+            '<div style="flex:1;font-size:12.5px;line-height:1.45;">' +
+              '<div><strong style="color:#0f766e;">[' + kode + ']</strong> <span style="font-weight:700;color:#1e293b;">' + bab + '</span>' + (jpAngka ? ' <span style="background:#fef3c7;color:#92400e;padding:1px 6px;border-radius:4px;font-size:11px;font-weight:700;">' + jpAngka + ' JP</span>' : '') + (sudahAda ? ' <span style="color:#16a34a;font-size:11px;font-weight:700;">(Sudah ada di ATP ini)</span>' : '') + '</div>' +
+              '<div style="color:#334155;margin-top:2px;">' + tp + '</div>' +
+            '</div>' +
+          '</label>';
+        }).join('')
+      : '<div style="padding:12px;border-radius:8px;background:#f8fafc;border:1px solid #cbd5e1;font-size:12.5px;color:#64748b;">Belum ada data TP di Analisis CP pada Fase ini.</div>';
 
-      var semNum = semLabel.indexOf('2') !== -1 ? '2' : '1';
-      return '<div style="background:' + warnaBg + ';border:1.5px solid ' + warnaBorder + ';border-radius:10px;padding:12px;margin-bottom:14px;">' +
-        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:6px;">' +
-          '<strong style="font-size:13.5px;color:#0f172a;">' + semLabel + ' (' + daftar.length + ' TP)</strong>' +
-          '<div style="display:flex;gap:6px;">' +
-            '<button type="button" class="btn btn-green btn-sm" onclick="document.querySelectorAll(\'.chk-atp-sem-' + semNum + '\').forEach(function(c){c.checked=true;})">☑️ Ceklis Semua</button>' +
-            '<button type="button" class="btn btn-pink btn-sm" onclick="document.querySelectorAll(\'.chk-atp-sem-' + semNum + '\').forEach(function(c){c.checked=false;})">Kosongkan</button>' +
-          '</div>' +
-        '</div>' +
-        '<div style="max-height:210px;overflow-y:auto;padding-right:4px;">' + rows + '</div>' +
-      '</div>';
-    }
-
-    openModal('Tambah ATP (Pilih Ceklis Semester 1 & 2)',
+    openModal('Tambah ATP • Kelas ' + appState.context.kelas + ' Semester ' + appState.context.semester,
       '<form onsubmit="window.simpanBatchAtpCeklis(event)">' +
-        '<div style="font-size:12.5px;color:#475569;margin-bottom:10px;">Centang TP pada <strong>Semester 1</strong> dan/atau <strong>Semester 2</strong> yang ingin dimasukkan ke ATP sekaligus:</div>' +
-        buatDaftarCeklisSem(tpSem1, 'Semester 1', '#f0fdf4', '#16a34a') +
-        buatDaftarCeklisSem(tpSem2, 'Semester 2', '#eff6ff', '#2563eb') +
-        '<button type="submit" class="btn btn-green btn-block" style="font-size:14px;padding:10px;">💾 Simpan Semua TP Terceklis ke ATP</button>' +
+        '<div style="background:#f0fdf4;border:1.5px solid #16a34a;border-radius:10px;padding:12px;margin-bottom:14px;">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:6px;">' +
+            '<strong style="font-size:13.5px;color:#0f172a;">Daftar TP dari Analisis CP (' + semuaTpFase.length + ' TP)</strong>' +
+            '<div style="display:flex;gap:6px;">' +
+              '<button type="button" class="btn btn-green btn-sm" onclick="document.querySelectorAll(\'.chk-atp-batch\').forEach(function(c){c.checked=true;})">☑️ Ceklis Semua</button>' +
+              '<button type="button" class="btn btn-pink btn-sm" onclick="document.querySelectorAll(\'.chk-atp-batch\').forEach(function(c){c.checked=false;})">Kosongkan</button>' +
+            '</div>' +
+          '</div>' +
+          '<div style="max-height:320px;overflow-y:auto;padding-right:4px;">' + daftarRows + '</div>' +
+        '</div>' +
+        '<button type="submit" class="btn btn-green btn-block" style="font-size:14px;padding:10px;">💾 Simpan Semua TP Terceklis ke ATP (Kelas ' + appState.context.kelas + ' Sem ' + appState.context.semester + ')</button>' +
       '</form>'
     );
     return;
@@ -6325,38 +6317,49 @@ window.openATPModal = function(id) {
 window.simpanBatchAtpCeklis = function(e) {
   if (e) e.preventDefault();
   var c = appState.context || {};
+  var kelasAktif = String(c.kelas || '1');
+  var semAktif = String(c.semester || '1');
   var checkedBoxes = Array.prototype.slice.call(document.querySelectorAll('.chk-atp-batch:checked'));
   if (!checkedBoxes.length) {
     showToast('Silakan centang minimal satu TP terlebih dahulu!', true);
     return;
   }
   if (!Array.isArray(appState.atpList)) appState.atpList = [];
-  var jInfo = typeof getJadwalKelasData === 'function' ? getJadwalKelasData(c.kelas, c.mapel) : { jpPerMinggu: 4 };
+  var jInfo = typeof getJadwalKelasData === 'function' ? getJadwalKelasData(kelasAktif, c.mapel) : { jpPerMinggu: 4 };
+  var he = appState.hariEfektif || {};
+  var mggEfektif = semAktif === '2' ? (parseInt(he.mingguEfektifSem2, 10) || 17) : (parseInt(he.mingguEfektifSem1, 10) || 18);
+  var totalJpSem = mggEfektif * (jInfo.jpPerMinggu || 4);
+  var jpBagiRata = Math.max(1, Math.floor(totalJpSem / checkedBoxes.length));
+  var sisaJp = totalJpSem - (jpBagiRata * checkedBoxes.length);
   var jmlTambah = 0;
 
   checkedBoxes.forEach(function(chk, idx) {
-    var anId = chk.value;
-    var an = (appState.analisisList || []).find(function(x) { return String(x.id) === String(anId); });
-    if (!an) return;
-    var jpTeks = (an.jp || jInfo.jpPerMinggu || 4) + ' JP';
+    var kode = chk.getAttribute('data-kode') || '';
+    var bab = chk.getAttribute('data-bab') || '';
+    var materi = chk.getAttribute('data-materi') || '';
+    var elemen = chk.getAttribute('data-elemen') || '';
+    var tp = chk.getAttribute('data-tp') || '';
+    var jpHitung = jpBagiRata + (idx < sisaJp ? 1 : 0);
+    var jpTeks = jpHitung + ' JP';
+
     var existingIdx = appState.atpList.findIndex(function(atp) {
-      return String(atp.kelas) === String(an.kelas) && atp.mapel === an.mapel &&
-        ((an.kodeTp && String(atp.kodeTp || '').trim() === String(an.kodeTp).trim()) ||
-         (String(atp.tujuanPembelajaran || '').trim() === String(an.tujuanPembelajaran || '').trim()));
+      return String(atp.kelas) === kelasAktif && String(atp.semester) === semAktif && atp.mapel === c.mapel &&
+        ((kode && String(atp.kodeTp || '').trim() === String(kode).trim()) ||
+         (tp && String(atp.tujuanPembelajaran || '').trim() === String(tp).trim()));
     });
 
     var itemBaru = {
       id: existingIdx >= 0 ? appState.atpList[existingIdx].id : ('atp_' + Date.now() + '_' + idx),
-            kelas: an.kelas || c.kelas,
-      semester: String(c.semester || an.semester || '1'),
-      mapel: an.mapel || c.mapel,
-      bab: an.bab || '',
-      elemen: an.elemen || '',
-      lingkupMateri: (an.bab && an.materi && an.materi.indexOf(an.bab) === -1) ? (an.bab + ' - ' + an.materi) : (an.materi || an.bab || ''),
-      kodeTp: an.kodeTp || '',
-      tujuanPembelajaran: an.tujuanPembelajaran || '',
+      kelas: kelasAktif,
+      semester: semAktif,
+      mapel: c.mapel,
+      bab: bab,
+      elemen: elemen,
+      lingkupMateri: (bab && materi && materi.indexOf(bab) === -1) ? (bab + ' - ' + materi) : (materi || bab),
+      kodeTp: kode,
+      tujuanPembelajaran: tp,
       alokasiWaktu: jpTeks,
-      jp: an.jp || jInfo.jpPerMinggu || 4,
+      jp: jpHitung,
       asesmenTeknik: existingIdx >= 0 ? (appState.atpList[existingIdx].asesmenTeknik || 'Tes Tertulis & Unjuk Kerja') : 'Tes Tertulis & Unjuk Kerja',
       asesmenInstrumen: existingIdx >= 0 ? (appState.atpList[existingIdx].asesmenInstrumen || 'Lembar Observasi & Soal Evaluasi') : 'Lembar Observasi & Soal Evaluasi',
       dimensiProfil: existingIdx >= 0 ? (appState.atpList[existingIdx].dimensiProfil || 'Bernalar Kritis, Mandiri, Gotong Royong') : 'Bernalar Kritis, Mandiri, Gotong Royong'
@@ -6376,9 +6379,9 @@ window.simpanBatchAtpCeklis = function(e) {
   if (typeof saveState === 'function') saveState();
   if (typeof closeModal === 'function') closeModal();
   renderCurrentMenu();
-  showToast(jmlTambah + ' TP terpilih berhasil disimpan ke ATP Semester 1 & 2!');
-
+  showToast(jmlTambah + ' TP terpilih berhasil disimpan ke ATP Kelas ' + kelasAktif + ' Semester ' + semAktif + ' (Total ' + totalJpSem + ' JP)!');
 };
+
 (function() {
   function cariJpAnalisisUntukAtp(kodeTp, tpText) {
     var c = appState.context || {};
