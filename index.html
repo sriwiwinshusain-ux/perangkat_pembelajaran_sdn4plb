@@ -1081,7 +1081,8 @@ CP_STANDAR_DB['PJOK'] = CP_STANDAR_DB['Pendidikan Jasmani, Olahraga, dan Kesehat
       let cpCounter = 1;
       Object.keys(CP_STANDAR_DB).forEach(mapel => {
         ['Fase A', 'Fase B', 'Fase C'].forEach(fase => {
-          CP_STANDAR_DB[mapel][fase].forEach(item => {
+            if (!CP_STANDAR_DB[mapel] || !Array.isArray(CP_STANDAR_DB[mapel][fase])) return;
+   CP_STANDAR_DB[mapel][fase].forEach(item => {
             cpList.push({
               id: 'cp_' + (cpCounter++),
               fase,
