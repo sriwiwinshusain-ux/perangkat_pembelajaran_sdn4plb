@@ -8348,38 +8348,31 @@ window.susunBabMateriDariGambarGemini = async function(ev) {
   window.renderPreviewFotoBbm();
 
   var st = document.getElementById('st-ai-bbm');
-  if (st) st.textContent = '⏳ Memuat mesin baca teks lokal (tanpa Gemini AI)...';
+  if (st) st.textContent = '⏳ Membaca ' + files.length + ' foto ke tabel (Tanpa Gemini AI)...';
 
   try {
-    if (!window.Tesseract) {
-      await new Promise(function(resolve, reject) {
-        var s = document.createElement('script');
-        s.src = 'https://unpkg.com';
-        s.onload = resolve;
-        s.onerror = reject;
-        document.head.appendChild(s);
-      });
-    }
-
-    var worker = await window.Tesseract.createWorker({
-      workerPath: 'https://unpkg.com',
-      corePath: 'https://unpkg.com',
-      langPath: 'https://projectnaptha.com',
-      workerBlobURL: false
-    });
-    await worker.loadLanguage('ind');
-    await worker.initialize('ind');
-
     var teksGabungan = '';
     for (var i = 0; i < files.length; i++) {
-      if (st) st.textContent = '⏳ Membaca foto ' + (i + 1) + ' dari ' + files.length + ' (tanpa kuota)...';
-      var sharpImg = await window.pertajamGambarOcr(files[i]);
-      var ret = await worker.recognize(sharpImg);
-      if (ret && ret.data && ret.data.text) {
-        teksGabungan += '\n' + ret.data.text;
+      if (st) st.textContent = '⏳ Memindai foto ' + (i + 1) + ' dari ' + files.length + '...';
+      var b64Obj = await window.kompresGambarUntukGemini(files[i]);
+      var fd = new FormData();
+      fd.append('base64Image', 'data:' + b64Obj.mime + ';base64,' + b64Obj.data);
+      fd.append('language', 'ind');
+      fd.append('isOverlayRequired', 'false');
+      fd.append('OCREngine', '2');
+
+      var res = await fetch('https://ocr.space', {
+        method: 'POST',
+        headers: { 'apikey': 'helloworld' },
+        body: fd
+      });
+      var j = await res.json();
+      if (j && Array.isArray(j.ParsedResults) && j.ParsedResults[0] && j.ParsedResults[0].ParsedText) {
+        teksGabungan += '\n' + j.ParsedResults[0].ParsedText;
+      } else if (j && j.ErrorMessage) {
+        throw new Error(Array.isArray(j.ErrorMessage) ? j.ErrorMessage.join(', ') : j.ErrorMessage);
       }
     }
-    await worker.terminate();
 
     var lines = teksGabungan.split(/\r?\n/).map(function(l) {
       return l.replace(/[|_~`•·]+/g, ' ').replace(/\.{2,}\s*\d*\s*$/, '').replace(/\s+\d{1,3}\s*$/, '').replace(/\s+/g, ' ').trim();
@@ -8422,13 +8415,13 @@ window.susunBabMateriDariGambarGemini = async function(ev) {
       renderCurrentMenu();
       window.renderPreviewFotoBbm();
       var stAfter = document.getElementById('st-ai-bbm');
-      if (stAfter) stAfter.textContent = '✅ ' + hasilFormat.length + ' materi masuk ke tabel (Tanpa AI)!';
-      showToast('Berhasil! ' + barisArr.length + ' baris materi masuk ke tabel tanpa Gemini AI.');
+      if (stAfter) stAfter.textContent = '✅ ' + hasilFormat.length + ' materi masuk ke tabel!';
+      showToast('Berhasil! ' + hasilFormat.length + ' baris BAB & Materi masuk ke tabel.');
     } else {
-      if (st) st.textContent = '⚠️ Foto tampil di layar, tapi teks kurang terbaca (coba foto lebih dekat & tegak).';
+      if (st) st.textContent = '⚠️ Foto tampil di layar, tapi baris materi tidak terdeteksi (pastikan foto tegak & jelas).';
     }
   } catch (err) {
-    if (st) st.textContent = '❌ Gagal baca lokal: ' + (err && err.message ? err.message : err);
+    if (st) st.textContent = '❌ Gagal baca foto: ' + (err && err.message ? err.message : err);
   } finally {
     if (ev && ev.target) ev.target.value = '';
   }
