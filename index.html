@@ -6716,12 +6716,65 @@ window.simpanBatchAtpCeklis = function(e) {
       barKecil.style.display = "none";
     }
   });
-  window.tarikDataCloudSekarang = async function() {
-    sessionStorage.removeItem("sudah_reload_cloud");
-    if (!auth.currentUser) {
-      await auth.signInWithPopup(provider);
+   window.tarikDataCloudSekarang = async function(dariTombol) {
+    try {
+      if (dariTombol && !confirm("Tarik seluruh data terbaru dari Cloud Firebase (Menu 1 Data Isian s.d. Menu 18 Ujian Online & Rekap Nilai) ke perangkat ini?")) {
+        return;
+      }
+      sessionStorage.removeItem("sudah_reload_cloud");
+      if (!auth.currentUser) {
+        await auth.signInWithPopup(provider);
+      }
+      if (auth.currentUser) {
+        currentToken = await auth.currentUser.getIdToken(true);
+      }
+      if (teksKecilEl) teksKecilEl.innerText = "⏳ Menarik seluruh data Cloud...";
+      const res = await fetch(dbBaseUrl + "?auth=" + currentToken + "&t=" + Date.now());
+      if (!res.ok) {
+        alert("Gagal mengakses Cloud (Status: " + res.status + "). Pastikan Anda login dengan akun terdaftar.");
+        return;
+      }
+      const cloudData = await res.json();
+      if (!cloudData || typeof cloudData !== "object" || cloudData.error || Object.keys(cloudData).length === 0) {
+        alert("Data di Cloud masih kosong atau belum tersedia.");
+        if (teksKecilEl) teksKecilEl.innerText = "✅ Cloud Aktif";
+        return;
+      }
+
+      let jumlahKunci = 0;
+      let ringkasan = [];
+      for (const key in cloudData) {
+        if (cloudData[key] !== null && cloudData[key] !== undefined) {
+          const nilaiStr = typeof cloudData[key] === "string" ? cloudData[key] : JSON.stringify(cloudData[key]);
+          localStorage.setItem(key, nilaiStr);
+          jumlahKunci++;
+          if (key === "sdn4_pulubala_kurmer_v2026") {
+            try {
+              const stObj = JSON.parse(nilaiStr);
+              ringkasan.push("• Identitas & Guru: " + ((stObj.identitas && stObj.identitas.namaSekolah) || "SDN 4 Pulubala"));
+              ringkasan.push("• Bank CP: " + ((stObj.cpList && stObj.cpList.length) || 0) + " item");
+              ringkasan.push("• Bank BAB & Materi: " + ((stObj.bankBabMateri && stObj.bankBabMateri.length) || 0) + " item");
+              ringkasan.push("• Analisis CP / ATP / Prota / Prosem: " + ((stObj.analisisList && stObj.analisisList.length) || 0) + " TP");
+              ringkasan.push("• RPM & RPK: " + ((stObj.rpmList && stObj.rpmList.length) || 0) + " dokumen");
+              ringkasan.push("• Bank Soal & Asesmen: " + ((stObj.soalList && stObj.soalList.length) || 0) + " soal");
+              ringkasan.push("• Jurnal Harian & Supervisi: " + ((stObj.jurnalList && stObj.jurnalList.length) || 0) + " catatan");
+              ringkasan.push("• Ujian Online & Rekap Nilai: " + ((stObj.ujianOnlineList && stObj.ujianOnlineList.length) || 0) + " paket");
+            } catch (eParse) {}
+          }
+        }
+      }
+
+      lastJsonSent = JSON.stringify(cloudData);
+      cloudSudahTarik = true;
+      if (dariTombol) {
+        alert("✅ BERHASIL MENARIK SELURUH DATA CLOUD (" + jumlahKunci + " paket data):\n\n" + (ringkasan.length ? ringkasan.join("\n") : "Seluruh data Menu 1 s.d. Menu 18 berhasil dipulihkan."));
+        location.reload();
+      } else {
+        await verifikasiDanTarikData();
+      }
+    } catch (err) {
+      alert("Gagal menarik data Cloud: " + (err && err.message ? err.message : err));
     }
-    await verifikasiDanTarikData();
   };
   })();
   window.ambilMateriPdfSesuaiBab = function(kelas, mapel, bab, lingkupMateri) {
