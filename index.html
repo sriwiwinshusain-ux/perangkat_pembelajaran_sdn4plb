@@ -8348,81 +8348,87 @@ window.susunBabMateriDariGambarGemini = async function(ev) {
   window.renderPreviewFotoBbm();
 
   var st = document.getElementById('st-ai-bbm');
-  if (st) st.textContent = '⏳ Membaca ' + files.length + ' foto daftar isi ke tabel...';
+  if (st) st.textContent = '⏳ Memuat mesin baca teks lokal (tanpa Gemini AI)...';
 
   try {
-    var apiKey = window.ambilApiKeyGeminiUniversal();
-    if (!apiKey) throw new Error('Tempel API Key Gemini di kotak sebelah tombol terlebih dahulu.');
+    if (!window.Tesseract) {
+      await new Promise(function(resolve, reject) {
+        var s = document.createElement('script');
+        s.src = 'https://unpkg.com';
+        s.onload = resolve;
+        s.onerror = reject;
+        document.head.appendChild(s);
+      });
+    }
 
-    var parts = [{
-      text: 'Bacalah dengan teliti teks pada foto halaman Daftar Isi buku pelajaran ini untuk Mata Pelajaran "' + mapel + '" Kelas ' + kelas + ' Semester ' + semester + '.\n' +
-            'Ekstrak semua judul BAB dan setiap Topik / Sub-materi di bawahnya secara berurutan (abaikan nomor halaman, kata pengantar, glosarium, atau proyek belajar jika bukan sub-materi).\n' +
-            'WAJIB tulis setiap sub-materi dalam SATU BARIS dengan format persis: BAB X. Judul Bab | Judul Topik / Konten Materi\n' +
-            'Contoh:\n' +
-            'Bab 1. Melihat karena Cahaya, Mendengar karena Bunyi | Cahaya dan Sifatnya\n' +
-            'Bab 1. Melihat karena Cahaya, Mendengar karena Bunyi | Melihat karena Cahaya\n' +
-            'Bab 2. Harmoni dalam Ekosistem | Memakan dan Dimakan\n' +
-            'JANGAN tulis kalimat pembuka, penutup, atau tanda bintang (**).'
-    }];
+    var worker = await window.Tesseract.createWorker({
+      workerPath: 'https://unpkg.com',
+      corePath: 'https://unpkg.com',
+      langPath: 'https://projectnaptha.com',
+      workerBlobURL: false
+    });
+    await worker.loadLanguage('ind');
+    await worker.initialize('ind');
 
+    var teksGabungan = '';
     for (var i = 0; i < files.length; i++) {
-      var b64 = await window.kompresGambarUntukGemini(files[i]);
-      if (b64 && b64.data) parts.push({ inline_data: { mime_type: b64.mime, data: b64.data } });
+      if (st) st.textContent = '⏳ Membaca foto ' + (i + 1) + ' dari ' + files.length + ' (tanpa kuota)...';
+      var sharpImg = await window.pertajamGambarOcr(files[i]);
+      var ret = await worker.recognize(sharpImg);
+      if (ret && ret.data && ret.data.text) {
+        teksGabungan += '\n' + ret.data.text;
+      }
     }
+    await worker.terminate();
 
-    var fastModels = ['gemini-2.5-flash-lite', 'gemini-2.5-flash', 'gemini-flash-latest'];
-    var hasilTeks = '';
-    var errMsg = 'Gagal membaca gambar daftar isi.';
-    for (var m = 0; m < fastModels.length; m++) {
-      try {
-        var modelName = fastModels.slice(m, m + 1).pop();
-        var ep = 'https://generativelanguage.' + 'googleapis.com' + '/v1beta/models/' + modelName + ':generateContent?key=' + encodeURIComponent(apiKey);
-        var res = await fetch(ep, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ contents: [{ parts: parts }], generationConfig: { temperature: 0.2 } })
-        });
-        var j = await res.json();
-        var cand = (j && Array.isArray(j.candidates) && j.candidates.length > 0) ? j.candidates.slice(0, 1).pop() : null;
-        var part = (cand && cand.content && Array.isArray(cand.content.parts) && cand.content.parts.length > 0) ? cand.content.parts.slice(0, 1).pop() : null;
-        if (res.ok && part && part.text) { hasilTeks = part.text; break; }
-        else if (j && j.error && j.error.message) { errMsg = j.error.message; }
-      } catch (eModel) { errMsg = (eModel && eModel.message) || errMsg; }
-    }
+    var lines = teksGabungan.split(/\r?\n/).map(function(l) {
+      return l.replace(/[|_~`•·]+/g, ' ').replace(/\.{2,}\s*\d*\s*$/, '').replace(/\s+\d{1,3}\s*$/, '').replace(/\s+/g, ' ').trim();
+    }).filter(function(l) { return l.length >= 4; });
 
-    var barisArr = String(hasilTeks || '').replace(/\*\*/g, '').split(/\r?\n/)
-      .map(function(l) { return l.trim(); })
-      .filter(function(l) { return l.indexOf('|') > -1; });
-
-    if (!barisArr.length) throw new Error(errMsg);
-
-    if (!Array.isArray(appState.bankBabMateri)) appState.bankBabMateri = [];
-    var ts = Date.now();
-    barisArr.forEach(function(line, idx) {
-      var p = line.split('|');
-      var babStr = String(p[0] || 'BAB 1').trim();
-      var matStr = String(p.slice(1).join('|') || '').trim();
-      if (babStr && matStr) {
-        appState.bankBabMateri.push({
-          id: 'bbm_img_' + ts + '_' + idx,
-          kelas: kelas,
-          semester: semester,
-          mapel: mapel,
-          bab: babStr,
-          materi: matStr
-        });
+    var babAktif = 'BAB 1';
+    var hasilFormat = [];
+    lines.forEach(function(line) {
+      var mBab = line.match(/^(BAB|PELAJARAN|TEMA|UNIT)\s*([0-9IVX]+)[:\.\-\s]*(.*)$/i);
+      if (mBab) {
+        var judulBab = String(mBab[3] || '').trim();
+        babAktif = (mBab[1].toUpperCase() + ' ' + mBab[2].toUpperCase() + (judulBab ? '. ' + judulBab : '')).trim();
+        return;
+      }
+      if (/^(DAFTAR ISI|KATA PENGANTAR|GLOSARIUM|DAFTAR PUSTAKA|PROFIL|PETUNJUK|HALAMAN|PROYEK BELAJAR|UJI PEMAHAMAN|REFLEKSI|PETA KONSEP)/i.test(line)) {
+        return;
+      }
+      var mTopik = line.match(/^(Topik\s*[A-Z0-9]+|Subbab\s*[0-9A-Z]+|[A-Z0-9]{1,3}[\.\)])[:\.\-\s]+(.*)$/i);
+      var materiBersih = mTopik ? String(mTopik[2] || '').trim() : line;
+      if (materiBersih.length >= 4 && /[a-zA-Z]{3,}/.test(materiBersih)) {
+        hasilFormat.push(babAktif + ' | ' + materiBersih);
       }
     });
 
-    if (typeof saveState === 'function') saveState();
-    renderCurrentMenu();
-    window.renderPreviewFotoBbm();
-    var stAfter = document.getElementById('st-ai-bbm');
-    if (stAfter) stAfter.textContent = '✅ ' + barisArr.length + ' materi masuk ke tabel!';
-    showToast('Berhasil! ' + barisArr.length + ' baris BAB & Materi otomatis masuk ke tabel.');
+    if (hasilFormat.length > 0) {
+      if (!Array.isArray(appState.bankBabMateri)) appState.bankBabMateri = [];
+      var ts = Date.now();
+      hasilFormat.forEach(function(itemStr, idx) {
+        var p = itemStr.split('|');
+        appState.bankBabMateri.push({
+          id: 'bbm_ocr_' + ts + '_' + idx,
+          kelas: kelas,
+          semester: semester,
+          mapel: mapel,
+          bab: String(p[0] || 'BAB 1').trim(),
+          materi: String(p[1] || '').trim()
+        });
+      });
+      if (typeof saveState === 'function') saveState();
+      renderCurrentMenu();
+      window.renderPreviewFotoBbm();
+      var stAfter = document.getElementById('st-ai-bbm');
+      if (stAfter) stAfter.textContent = '✅ ' + hasilFormat.length + ' materi masuk ke tabel (Tanpa AI)!';
+      showToast('Berhasil! ' + barisArr.length + ' baris materi masuk ke tabel tanpa Gemini AI.');
+    } else {
+      if (st) st.textContent = '⚠️ Foto tampil di layar, tapi teks kurang terbaca (coba foto lebih dekat & tegak).';
+    }
   } catch (err) {
-    if (st) st.textContent = '❌ ' + (err && err.message ? err.message : err);
-    showToast('Gagal baca foto: ' + (err && err.message ? err.message : err), true);
+    if (st) st.textContent = '❌ Gagal baca lokal: ' + (err && err.message ? err.message : err);
   } finally {
     if (ev && ev.target) ev.target.value = '';
   }
