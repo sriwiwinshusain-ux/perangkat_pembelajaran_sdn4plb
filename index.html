@@ -5438,99 +5438,133 @@ window.susunMateriAjarDenganGemini = async function() {
     });
   }
 
-  // MENU 3B: INPUT 1 BAB -> BANYAK MATERI (NAMA BAB TETAP TERTAHAN SAAT SIMPAN)
-  window.viewBankBabMateri = function() {
-    var c = appState.context, d = getBabBank();
-    var babDefault = babTerakhirDiinput || (d.length ? d.slice(-1).pop().bab : 'BAB 1');
-    var rows = d.length ? d.map(function(it, i) {
-      return '<tr>' +
-        '<td>' + (i + 1) + '</td>' +
-        '<td><span class="badge badge-brown">' + escapeHtml(it.bab) + '</span></td>' +
-        '<td><strong>' + escapeHtml(it.materi || '-') + '</strong></td>' +
-        '<td class="no-print">' +
-          '<button type="button" class="btn btn-yellow btn-sm" onclick="editBbm(\'' + it.id + '\')">Edit</button> ' +
-          '<button type="button" class="btn btn-pink btn-sm" onclick="hapusBbm(\'' + it.id + '\')">Hapus</button>' +
-        '</td>' +
-      '</tr>';
-    }).join('') : '<tr><td colspan="4" style="text-align:center;">Belum ada data BAB & Materi. Ketik BAB satu kali di atas, lalu masukkan materinya satu per satu.</td></tr>';
+ // MENU 3B: INPUT 1 BAB -> BANYAK MATERI + PILIHAN SEMESTER 1 & 2 DI TABEL
+window.viewBankBabMateri = function() {
+  var c = appState.context;
+  var d = (appState.bankBabMateri || []).filter(function(x) {
+    return x.kelas === c.kelas && x.mapel === c.mapel;
+  });
+  var babDefault = babTerakhirDiinput || (d.length ? d.slice(-1).pop().bab : 'BAB 1');
+  var rows = d.length ? d.map(function(it, i) {
+    var semVal = String(it.semester || '1');
+    return '<tr>' +
+      '<td>' + (i + 1) + '</td>' +
+      '<td><span class="badge badge-brown">' + escapeHtml(it.bab) + '</span></td>' +
+      '<td><strong>' + escapeHtml(it.materi || '-') + '</strong></td>' +
+      '<td style="text-align:center;">' +
+        '<select class="form-control" style="padding:4px 8px;font-size:12px;font-weight:700;min-width:115px;" onchange="ubahSemesterBbm(\'' + it.id + '\', this.value)">' +
+          '<option value="1"' + (semVal === '1' ? ' selected' : '') + '>Semester 1</option>' +
+          '<option value="2"' + (semVal === '2' ? ' selected' : '') + '>Semester 2</option>' +
+        '</select>' +
+      '</td>' +
+      '<td class="no-print">' +
+        '<button type="button" class="btn btn-yellow btn-sm" onclick="editBbm(\'' + it.id + '\')">Edit</button> ' +
+        '<button type="button" class="btn btn-pink btn-sm" onclick="hapusBbm(\'' + it.id + '\')">Hapus</button>' +
+      '</td>' +
+    '</tr>';
+  }).join('') : '<tr><td colspan="5" style="text-align:center;">Belum ada data BAB & Materi. Ketik BAB satu kali di atas, lalu masukkan materinya satu per satu.</td></tr>';
 
-    return '<div class="card">' +
-                 '<div class="card-header no-print" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">' +
-      '<div class="card-title">Bank BAB & Materi • Kelas ' + c.kelas + ' (' + kelasToFase(c.kelas) + ') • Semester ' + c.semester + ' • ' + escapeHtml(c.mapel) + '</div>' +
-      '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
-        '<span id="st-ai-bbm" style="font-size:12px;font-weight:700;color:#6d28d9;"></span>' +
-        '<input type="password" id="bbm-api-key" class="form-control" style="width:165px;padding:6px 10px;font-size:12px;" placeholder="API Key AIza... (Opsional)" value="' + escapeHtml((appState && appState.geminiApiKey) || '') + '" onchange="simpanApiKeyBbm(this.value)" />' +
-        '<label class="btn" style="background:#0284c7;color:#fff;font-weight:700;cursor:pointer;margin:0;">📷 Unggah Foto Daftar Isi (Maks. 3 Foto)<input type="file" accept="image/*" multiple style="display:none;" onchange="susunBabMateriDariGambarGemini(event)" /></label>' +
-        '<button type="button" id="btn-ai-bbm" class="btn" style="background:linear-gradient(135deg,#7c3aed,#4f46e5);color:#fff;font-weight:700;" onclick="susunBabMateriGemini()">✨ Susun dari CP (AI)</button>' +
-      '</div>' +
+  return '<div class="card">' +
+    '<div class="card-header no-print">' +
+      '<div class="card-title">Bank BAB & Materi • Kelas ' + c.kelas + ' (' + kelasToFase(c.kelas) + ') • ' + escapeHtml(c.mapel) + '</div>' +
     '</div>' +
-    '<div id="preview-foto-bbm" class="no-print" style="display:none;background:#f8fafc;border:1.5px solid #cbd5e1;border-radius:12px;padding:12px;margin-bottom:14px;"></div>' +
+    '<div class="no-print" style="background:#f0fdf4;border:1.5px solid #16a34a;border-radius:12px;padding:14px;margin-bottom:14px;">' +
+      '<div style="font-size:12px;font-weight:800;color:#14532d;margin-bottom:8px;">TIPS CEPAT: Ketik Nama BAB sekali saja, pilih Semester, lalu ketik Materi 1 → Simpan, Materi 2 → Simpan (Nama BAB otomatis tidak hilang!)</div>' +
+      '<form onsubmit="simpanBbm(event)">' +
+        '<input type="hidden" id="f-bbm-id" />' +
+        '<div style="display:grid;grid-template-columns:1fr 2fr 160px;gap:12px;">' +
+          '<div class="form-group"><label class="form-label">Nama / Nomor BAB (Otomatis Tertahan)</label><input type="text" id="f-bbm-bab" class="form-control" value="' + escapeHtml(babDefault) + '" placeholder="Contoh: BAB 1. Bilangan Cacah" required /></div>' +
+          '<div class="form-group"><label class="form-label">Konten / Lingkup Materi (Ketik &amp; Enter)</label><input type="text" id="f-bbm-materi" class="form-control" placeholder="Ketik materi ke-1, ke-2, dst..." required /></div>' +
+          '<div class="form-group"><label class="form-label">Semester</label><select id="f-bbm-sem" class="form-control"><option value="1">Semester 1</option><option value="2">Semester 2</option></select></div>' +
+        '</div>' +
+        '<button type="submit" id="btn-bbm-sub" class="btn btn-green">+ Simpan Materi ke BAB Ini</button> ' +
+        '<button type="button" id="btn-bbm-btl" class="btn btn-outline hidden" onclick="babTerakhirDiinput=\'\';renderCurrentMenu()">Batal</button>' +
+      '</form>' +
+    '</div>' +
+    renderKopSurat('DAFTAR PEMETAAN BAB & KONTEN MATERI', 'Mata Pelajaran: ' + c.mapel + ' • Kelas ' + c.kelas + ' (' + kelasToFase(c.kelas) + ') • TA ' + (appState.identitas && appState.identitas.tahunAjaran ? appState.identitas.tahunAjaran : '2026/2027')) +
+    '<div class="table-wrap"><table><thead><tr><th style="width:45px;">No</th><th style="width:170px;">BAB</th><th>Konten / Lingkup Materi</th><th style="width:135px;text-align:center;">Semester</th><th class="no-print" style="width:130px;">Aksi</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+    '<div class="no-print" style="margin-top:14px;display:flex;justify-content:flex-end;gap:8px;">' +
+      '<button type="button" class="btn btn-green" style="font-weight:700;padding:10px 18px;" onclick="simpanSemuaBbm()">💾 Simpan Data BAB & Materi</button>' +
+    '</div>' +
+    renderTandaTangan() +
+  '</div>';
+};
 
-      '<div class="no-print" style="background:#f0fdf4;border:1.5px solid #16a34a;border-radius:12px;padding:14px;margin-bottom:16px;">' +
-        '<div style="font-size:12px;font-weight:800;color:#14532d;margin-bottom:8px;">TIPS CEPAT: Ketik Nama BAB sekali saja, lalu ketik Materi 1 &rarr; Simpan, Materi 2 &rarr; Simpan (Nama BAB otomatis tidak hilang!)</div>' +
-        '<form onsubmit="simpanBbm(event)">' +
-          '<input type="hidden" id="f-bbm-id" />' +
-          '<div class="grid-2">' +
-            '<div class="form-group"><label class="form-label">Nama / Nomor BAB (Otomatis Tertahan)</label><input type="text" id="f-bbm-bab" class="form-control" value="' + escapeHtml(babDefault) + '" placeholder="Contoh: BAB 1" required /></div>' +
-            '<div class="form-group"><label class="form-label">Konten / Lingkup Materi (Ketik &amp; Enter)</label><input type="text" id="f-bbm-materi" class="form-control" placeholder="Ketik materi ke-1, ke-2, dst..." required /></div>' +
-          '</div>' +
-          '<button type="submit" id="btn-bbm-sub" class="btn btn-green">+ Simpan Materi ke BAB Ini</button> ' +
-          '<button type="button" id="btn-bbm-btl" class="btn btn-outline hidden" onclick="babTerakhirDiinput=\'\';renderCurrentMenu();">Batal Edit</button>' +
-        '</form>' +
-      '</div>' +
-      renderKopSurat('DAFTAR PEMETAAN BAB & KONTEN MATERI', 'Mata Pelajaran: ' + c.mapel + ' • Kelas ' + c.kelas + ' (' + kelasToFase(c.kelas) + ') • Semester ' + c.semester + ' • TA ' + c.ta) +
-      '<div class="table-wrap"><table><thead><tr><th style="width:45px;">No</th><th style="width:140px;">BAB</th><th>Konten / Lingkup Materi</th><th class="no-print" style="width:125px;">Aksi</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
-      renderTandaTangan() +
-    '</div>';
-  };
+window.simpanBbm = function(e) {
+  e.preventDefault();
+  var c = appState.context, id = document.getElementById('f-bbm-id').value;
+  var babVal = document.getElementById('f-bbm-bab').value.trim();
+  var matVal = document.getElementById('f-bbm-materi').value.trim();
+  var semEl = document.getElementById('f-bbm-sem');
+  var semVal = semEl ? semEl.value : (c.semester || '1');
+  babTerakhirDiinput = babVal;
+  if (!Array.isArray(appState.bankBabMateri)) appState.bankBabMateri = [];
+  var p = { id: id || ('bbm_' + Date.now()), kelas: c.kelas, semester: semVal, mapel: c.mapel, bab: babVal, materi: matVal };
+  if (id) {
+    var idx = appState.bankBabMateri.findIndex(function(x) { return x.id === id; });
+    if (idx > -1) appState.bankBabMateri.splice(idx, 1, p);
+  } else {
+    appState.bankBabMateri.push(p);
+  }
+  saveState();
+  renderCurrentMenu();
+  setTimeout(function() {
+    var inpM = document.getElementById('f-bbm-materi');
+    var inpS = document.getElementById('f-bbm-sem');
+    if (inpS) inpS.value = semVal;
+    if (inpM) inpM.focus();
+  }, 50);
+  showToast('Materi disimpan ke ' + babVal + ' (Semester ' + semVal + ')!');
+};
 
-  window.simpanBbm = function(e) {
-    e.preventDefault();
-    var c = appState.context, id = document.getElementById('f-bbm-id').value;
-    var babVal = document.getElementById('f-bbm-bab').value.trim();
-    var matVal = document.getElementById('f-bbm-materi').value.trim();
-    babTerakhirDiinput = babVal;
-    if (!Array.isArray(appState.bankBabMateri)) appState.bankBabMateri = [];
-    var p = { id: id || ('bbm_' + Date.now()), kelas: c.kelas, semester: c.semester, mapel: c.mapel, bab: babVal, materi: matVal };
-    if (id) {
-      var idx = appState.bankBabMateri.findIndex(function(x) { return x.id === id; });
-      if (idx > -1) appState.bankBabMateri.splice(idx, 1, p);
-    } else {
-      appState.bankBabMateri.push(p);
-    }
+window.ubahSemesterBbm = function(id, semBaru) {
+  if (!Array.isArray(appState.bankBabMateri)) return;
+  var idx = appState.bankBabMateri.findIndex(function(x) { return x.id === id; });
+  if (idx > -1) {
+    appState.bankBabMateri[idx].semester = String(semBaru || '1');
     saveState();
-    renderCurrentMenu();
-    setTimeout(function() { var inpM = document.getElementById('f-bbm-materi'); if (inpM) inpM.focus(); }, 50);
-    showToast('Materi disimpan ke ' + babVal + '! Silakan ketik materi berikutnya.');
-  };
+    showToast('Semester materi diperbarui ke Semester ' + semBaru + '.');
+  }
+};
 
-  window.editBbm = function(id) {
-    var it = getBabBank().find(function(x) { return x.id === id; }); if (!it) return;
-    document.getElementById('f-bbm-id').value = it.id;
-    document.getElementById('f-bbm-bab').value = it.bab;
-    document.getElementById('f-bbm-materi').value = it.materi || '';
-    document.getElementById('btn-bbm-sub').textContent = 'Perbarui BAB & Materi';
-    document.getElementById('btn-bbm-btl').classList.remove('hidden');
-    document.getElementById('f-bbm-materi').focus();
-  };
+window.simpanSemuaBbm = function() {
+  saveState();
+  showToast('Seluruh data BAB & Materi berhasil disimpan!');
+};
 
-  window.hapusBbm = function(id) {
-    appState.bankBabMateri = (appState.bankBabMateri || []).filter(function(x) { return x.id !== id; });
-    saveState(); renderCurrentMenu(); showToast('Dihapus.', true);
-  };
-  var origRender = window.renderCurrentMenu;
-  window.renderCurrentMenu = function() {
-    if (appState.activeMenu === 'bank_bab') {
-      document.getElementById('topbar-title').textContent = '3B. Bank BAB & Materi';
-      document.getElementById('wrap-ctx-fase').classList.add('hidden');
-      document.getElementById('wrap-ctx-kelas').classList.remove('hidden');
-      document.getElementById('wrap-ctx-semester').classList.remove('hidden');
-      document.getElementById('wrap-ctx-mapel').classList.remove('hidden');
-      document.getElementById('main-content').innerHTML = viewBankBabMateri();
-      return;
-    }
-    origRender();
-  };
+window.editBbm = function(id) {
+  var it = (appState.bankBabMateri || []).find(function(x) { return x.id === id; });
+  if (!it) return;
+  document.getElementById('f-bbm-id').value = it.id;
+  document.getElementById('f-bbm-bab').value = it.bab;
+  document.getElementById('f-bbm-materi').value = it.materi || '';
+  var semEl = document.getElementById('f-bbm-sem');
+  if (semEl) semEl.value = String(it.semester || '1');
+  document.getElementById('btn-bbm-sub').textContent = 'Perbarui BAB & Materi';
+  document.getElementById('btn-bbm-btl').classList.remove('hidden');
+  document.getElementById('f-bbm-materi').focus();
+};
+
+window.hapusBbm = function(id) {
+  appState.bankBabMateri = (appState.bankBabMateri || []).filter(function(x) { return x.id !== id; });
+  saveState();
+  renderCurrentMenu();
+  showToast('Dihapus.', true);
+};
+
+var origRender = window.renderCurrentMenu;
+window.renderCurrentMenu = function() {
+  if (appState.activeMenu === 'bank_bab') {
+    document.getElementById('topbar-title').textContent = '3B. Bank BAB & Materi';
+    document.getElementById('wrap-ctx-fase').classList.add('hidden');
+    document.getElementById('wrap-ctx-kelas').classList.remove('hidden');
+    document.getElementById('wrap-ctx-semester').classList.add('hidden');
+    document.getElementById('wrap-ctx-mapel').classList.remove('hidden');
+    document.getElementById('main-content').innerHTML = viewBankBabMateri();
+    return;
+  }
+  origRender();
+};
 
   setInterval(function() {
     var nav = document.getElementById('sidebar-nav');
