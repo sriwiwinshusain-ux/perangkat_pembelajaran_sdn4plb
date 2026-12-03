@@ -6779,7 +6779,7 @@ window.simpanBatchAtpCeklis = function(e) {
       barKecil.style.display = "none";
     }
   });
-   window.tarikDataCloudSekarang = async function(dariTombol) {
+     window.tarikDataCloudSekarang = async function(dariTombol) {
     try {
       if (dariTombol && !confirm("Tarik seluruh data terbaru dari Cloud Firebase (Menu 1 Data Isian s.d. Menu 18 Ujian Online & Rekap Nilai) ke perangkat ini?")) {
         return;
@@ -6794,12 +6794,12 @@ window.simpanBatchAtpCeklis = function(e) {
       if (teksKecilEl) teksKecilEl.innerText = "⏳ Menarik seluruh data Cloud...";
       const res = await fetch(dbBaseUrl + "?auth=" + currentToken + "&t=" + Date.now());
       if (!res.ok) {
-        alert("Gagal mengakses Cloud (Status: " + res.status + "). Pastikan Anda login dengan akun terdaftar.");
+        alert("Gagal mengakses Cloud (Status: " + res.status + "). Email: " + (auth.currentUser ? auth.currentUser.email : "-"));
         return;
       }
       const cloudData = await res.json();
       if (!cloudData || typeof cloudData !== "object" || cloudData.error || Object.keys(cloudData).length === 0) {
-        alert("Data di Cloud masih kosong atau belum tersedia.");
+        alert("Data di Cloud masih kosong.\n\nAkun aktif: " + (auth.currentUser ? auth.currentUser.email : "-") + "\nPastikan di akun yang berisi data sudah menekan tombol hijau 'Kirim ke Cloud' sampai muncul laporan jumlah data.");
         if (teksKecilEl) teksKecilEl.innerText = "✅ Cloud Aktif";
         return;
       }
@@ -6814,13 +6814,12 @@ window.simpanBatchAtpCeklis = function(e) {
           if (key === "sdn4_pulubala_kurmer_v2026") {
             try {
               const stObj = JSON.parse(nilaiStr);
-              ringkasan.push("• Identitas & Guru: " + ((stObj.identitas && stObj.identitas.namaSekolah) || "SDN 4 Pulubala"));
+              ringkasan.push("• Kepala Sekolah: " + ((stObj.identitas && stObj.identitas.kepsekNama) || "-"));
               ringkasan.push("• Bank CP: " + ((stObj.cpList && stObj.cpList.length) || 0) + " item");
               ringkasan.push("• Bank BAB & Materi: " + ((stObj.bankBabMateri && stObj.bankBabMateri.length) || 0) + " item");
               ringkasan.push("• Analisis CP / ATP / Prota / Prosem: " + ((stObj.analisisList && stObj.analisisList.length) || 0) + " TP");
               ringkasan.push("• RPM & RPK: " + ((stObj.rpmList && stObj.rpmList.length) || 0) + " dokumen");
               ringkasan.push("• Bank Soal & Asesmen: " + ((stObj.soalList && stObj.soalList.length) || 0) + " soal");
-              ringkasan.push("• Jurnal Harian & Supervisi: " + ((stObj.jurnalList && stObj.jurnalList.length) || 0) + " catatan");
               ringkasan.push("• Ujian Online & Rekap Nilai: " + ((stObj.ujianOnlineList && stObj.ujianOnlineList.length) || 0) + " paket");
             } catch (eParse) {}
           }
@@ -6839,7 +6838,8 @@ window.simpanBatchAtpCeklis = function(e) {
       alert("Gagal menarik data Cloud: " + (err && err.message ? err.message : err));
     }
   };
-      window.kirimDataCloudManual = async function() {
+
+  window.kirimDataCloudManual = async function() {
     try {
       if (!confirm("Kirim & simpan seluruh data dari perangkat ini (Menu 1 s.d. Menu 18) ke Cloud Firebase sekarang?")) return;
       if (!auth.currentUser) {
@@ -6848,31 +6848,33 @@ window.simpanBatchAtpCeklis = function(e) {
       if (auth.currentUser) {
         currentToken = await auth.currentUser.getIdToken(true);
       }
+      if (typeof saveState === "function") saveState();
       const semuaData = {};
       for (let i = 0; i < localStorage.length; i++) {
         const k = localStorage.key(i);
-        if (k && k.indexOf("firebase:") !== 0) {
+        if (k && k.indexOf("firebase:") !== 0 && k.indexOf("firebase") !== 0) {
           semuaData[k] = localStorage.getItem(k);
         }
       }
-      if (Object.keys(semuaData).length === 0) {
-        alert("Tidak ada data lokal untuk dikirim.");
+      const daftarKunci = Object.keys(semuaData);
+      if (daftarKunci.length === 0) {
+        alert("Tidak ada data lokal di browser ini untuk dikirim.");
         return;
       }
       if (teksKecilEl) teksKecilEl.innerText = "⏳ Mengirim ke Cloud...";
       const res = await fetch(dbBaseUrl + "?auth=" + currentToken, {
-        method: "PATCH",
+        method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(semuaData)
       });
       if (!res.ok) {
-        alert("Gagal mengirim ke Cloud (Status: " + res.status + "). Pastikan email Anda terdaftar di Firebase Rules.");
+        alert("Gagal mengirim ke Cloud (Status: " + res.status + "). Email: " + (auth.currentUser ? auth.currentUser.email : "-"));
         return;
       }
       lastJsonSent = JSON.stringify(semuaData);
       cloudSudahTarik = true;
       if (teksKecilEl) teksKecilEl.innerText = "✅ Cloud Aktif";
-      alert("✅ BERHASIL! Seluruh data dari perangkat ini (Menu 1 s.d. Menu 18) telah tersimpan di Cloud Firebase dan siap ditarik oleh akun guru lainnya.");
+      alert("✅ BERHASIL! (" + daftarKunci.length + " paket data: " + daftarKunci.join(", ") + ")\n\nAkun pengirim: " + (auth.currentUser ? auth.currentUser.email : "-") + "\nSekarang buka akun lain dan klik 'Tarik Data Cloud' atau tunggu 6 detik.");
     } catch (err) {
       alert("Gagal kirim ke Cloud: " + (err && err.message ? err.message : err));
     }
