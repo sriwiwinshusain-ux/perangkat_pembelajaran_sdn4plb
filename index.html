@@ -5455,12 +5455,12 @@ window.susunMateriAjarDenganGemini = async function() {
     }).join('') : '<tr><td colspan="4" style="text-align:center;">Belum ada data BAB & Materi. Ketik BAB satu kali di atas, lalu masukkan materinya satu per satu.</td></tr>';
 
     return '<div class="card">' +
-             '<div class="card-header no-print" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">' +
+                 '<div class="card-header no-print" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">' +
       '<div class="card-title">Bank BAB & Materi • Kelas ' + c.kelas + ' (' + kelasToFase(c.kelas) + ') • Semester ' + c.semester + ' • ' + escapeHtml(c.mapel) + '</div>' +
       '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
         '<span id="st-ai-bbm" style="font-size:12px;font-weight:700;color:#6d28d9;"></span>' +
-        '<input type="password" id="bbm-api-key" class="form-control" style="width:170px;padding:6px 10px;font-size:12px;" placeholder="API Key AIza... (Opsional)" value="' + escapeHtml((appState && appState.geminiApiKey) || '') + '" onchange="simpanApiKeyBbm(this.value)" />' +
-        '<label class="btn" style="background:#0284c7;color:#fff;font-weight:700;cursor:pointer;margin:0;">📷 Unggah Foto Daftar Isi (Tanpa Kuota)<input type="file" accept="image/*" multiple style="display:none;" onchange="susunBabMateriDariGambarGemini(event)" /></label>' +
+        '<input type="password" id="bbm-api-key" class="form-control" style="width:165px;padding:6px 10px;font-size:12px;" placeholder="API Key AIza... (Opsional)" value="' + escapeHtml((appState && appState.geminiApiKey) || '') + '" onchange="simpanApiKeyBbm(this.value)" />' +
+        '<label class="btn" style="background:#0284c7;color:#fff;font-weight:700;cursor:pointer;margin:0;">📷 Unggah Foto Daftar Isi (Maks. 3 Foto)<input type="file" accept="image/*" multiple style="display:none;" onchange="susunBabMateriDariGambarGemini(event)" /></label>' +
         '<button type="button" id="btn-ai-bbm" class="btn" style="background:linear-gradient(135deg,#7c3aed,#4f46e5);color:#fff;font-weight:700;" onclick="susunBabMateriGemini()">✨ Susun dari CP (AI)</button>' +
       '</div>' +
     '</div>' +
@@ -8264,38 +8264,92 @@ window.kompresGambarUntukGemini = function(file) {
   });
 };
 
+window._bbmFotoUrls = window._bbmFotoUrls || [];
+
+window.renderPreviewFotoBbm = function() {
+  var list = window._bbmFotoUrls || [];
+  var boxes = [document.getElementById('preview-foto-bbm')];
+  boxes.forEach(function(box) {
+    if (!box) return;
+    if (!list.length) { box.style.display = 'none'; return; }
+    box.style.display = 'block';
+    var html =
+      '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">' +
+        '<strong style="font-size:13px;color:#0f172a;">🖼️ Pratinjau Foto Daftar Isi (' + list.length + ' / 3 Foto) — Klik foto untuk memperbesar</strong>' +
+        '<div style="display:flex;gap:6px;">' +
+          (list.length < 3 ? '<label class="btn btn-sm" style="background:#0284c7;color:#fff;cursor:pointer;margin:0;">+ Tambah Foto (' + (3 - list.length) + ' sisa)<input type="file" accept="image/*" multiple style="display:none;" onchange="susunBabMateriDariGambarGemini(event)" /></label>' : '') +
+          '<button type="button" class="btn btn-pink btn-sm" onclick="window._bbmFotoUrls=[];document.getElementById(\'preview-foto-bbm\').style.display=\'none\'">Hapus Semua Foto</button>' +
+        '</div>' +
+      '</div>' +
+      '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;">';
+    list.forEach(function(item, idx) {
+      html +=
+        '<div style="background:#fff;border:1px solid #cbd5e1;border-radius:8px;padding:6px;text-align:center;">' +
+          '<div style="font-size:11px;font-weight:700;color:#475569;margin-bottom:4px;">Foto ' + (idx + 1) + '</div>' +
+          '<img src="' + item.url + '" onclick="window.open(\'' + item.url + '\',\'_blank\')" title="Klik untuk memperbesar" style="max-height:260px;max-width:100%;border-radius:6px;cursor:zoom-in;" />' +
+        '</div>';
+    });
+    html += '</div>';
+    box.innerHTML = html;
+  });
+};
+
+window.pertajamGambarOcr = function(file) {
+  return new Promise(function(resolve) {
+    var reader = new FileReader();
+    reader.onload = function(e) {
+      var img = new Image();
+      img.onload = function() {
+        var scale = img.width < 1200 ? 2 : 1.3;
+        var w = Math.min(2400, Math.round((img.width || 800) * scale));
+        var h = Math.min(3200, Math.round((img.height || 800) * scale));
+        var canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        var ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+        try {
+          var imgData = ctx.getImageData(0, 0, w, h);
+          var d = imgData.data;
+          for (var i = 0; i < d.length; i += 4) {
+            var gray = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+            var adj = gray < 155 ? Math.max(0, gray * 0.75) : Math.min(255, gray * 1.15);
+            d[i] = d[i + 1] = d[i + 2] = adj;
+          }
+          ctx.putImageData(imgData, 0, 0);
+        } catch (errC) {}
+        resolve(canvas.toDataURL('image/png'));
+      };
+      img.onerror = function() { resolve(file); };
+      img.src = e.target.result;
+    };
+    reader.onerror = function() { resolve(file); };
+    reader.readAsDataURL(file);
+  });
+};
+
 window.susunBabMateriDariGambarGemini = async function(ev) {
-  var files = ev && ev.target && ev.target.files ? Array.from(ev.target.files) : [];
-  if (!files.length) return;
+  var rawFiles = ev && ev.target && ev.target.files ? Array.from(ev.target.files) : [];
+  if (!rawFiles.length) return;
   var c = appState.context || {};
   var kelas = c.kelas || '1';
   var semester = c.semester || '1';
   var mapel = c.mapel || '';
 
-  var st = document.getElementById('st-ai-bbm');
-  var boxPreview = document.getElementById('preview-foto-bbm');
-
-  if (boxPreview) {
-    boxPreview.style.display = 'block';
-    boxPreview.innerHTML =
-      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">' +
-        '<strong style="font-size:13px;color:#0f172a;">🖼️ Pratinjau Foto Daftar Isi (' + files.length + ' Foto) — Klik foto untuk memperbesar</strong>' +
-        '<button type="button" class="btn btn-pink btn-sm" onclick="document.getElementById(\'preview-foto-bbm\').style.display=\'none\'">Tutup Foto</button>' +
-      '</div>' +
-      '<div id="grid-foto-bbm" style="display:flex;gap:10px;flex-wrap:wrap;"></div>';
-    var grid = document.getElementById('grid-foto-bbm');
-    files.forEach(function(f) {
-      var url = URL.createObjectURL(f);
-      var imgEl = document.createElement('img');
-      imgEl.src = url;
-      imgEl.title = 'Klik untuk memperbesar di tab baru';
-      imgEl.style.cssText = 'max-height:240px;border-radius:8px;border:1px solid #94a3b8;cursor:zoom-in;background:#fff;';
-      imgEl.onclick = function() { window.open(url, '_blank'); };
-      if (grid) grid.appendChild(imgEl);
-    });
+  var sisaSlot = Math.max(0, 3 - (window._bbmFotoUrls ? window._bbmFotoUrls.length : 0));
+  if (sisaSlot === 0) {
+    window._bbmFotoUrls = [];
+    sisaSlot = 3;
   }
+  var files = rawFiles.slice(0, sisaSlot);
+  files.forEach(function(f) {
+    window._bbmFotoUrls.push({ url: URL.createObjectURL(f), name: f.name });
+  });
+  window.renderPreviewFotoBbm();
 
-  if (st) st.textContent = '⏳ Membaca teks foto secara lokal (tanpa kuota)...';
+  var st = document.getElementById('st-ai-bbm');
+  if (st) st.textContent = '⏳ Membaca teks dari ' + files.length + ' foto ke tabel...';
+
   try {
     if (!window.Tesseract) {
       await new Promise(function(resolve, reject) {
@@ -8309,15 +8363,16 @@ window.susunBabMateriDariGambarGemini = async function(ev) {
 
     var teksGabungan = '';
     for (var i = 0; i < files.length; i++) {
-      if (st) st.textContent = '⏳ Membaca foto ' + (i + 1) + ' dari ' + files.length + '...';
-      var resOcr = await window.Tesseract.recognize(files[i], 'ind+eng');
+      if (st) st.textContent = '⏳ Memindai foto ' + (i + 1) + ' dari ' + files.length + '...';
+      var sharpImg = await window.pertajamGambarOcr(files[i]);
+      var resOcr = await window.Tesseract.recognize(sharpImg, 'ind+eng');
       if (resOcr && resOcr.data && resOcr.data.text) {
         teksGabungan += '\n' + resOcr.data.text;
       }
     }
 
     var lines = teksGabungan.split(/\r?\n/).map(function(l) {
-      return l.replace(/[|_~`]+/g, ' ').replace(/\s+\d+\s*$/, '').replace(/\s+/g, ' ').trim();
+      return l.replace(/[|_~`•·]+/g, ' ').replace(/\.{2,}\s*\d*\s*$/, '').replace(/\s+\d{1,3}\s*$/, '').replace(/\s+/g, ' ').trim();
     }).filter(function(l) { return l.length >= 4; });
 
     var babAktif = 'BAB 1';
@@ -8327,11 +8382,15 @@ window.susunBabMateriDariGambarGemini = async function(ev) {
       if (mBab) {
         var judulBab = String(mBab[3] || '').trim();
         babAktif = (mBab[1].toUpperCase() + ' ' + mBab[2].toUpperCase() + (judulBab ? '. ' + judulBab : '')).trim();
-      } else if (!/^(DAFTAR ISI|KATA PENGANTAR|GLOSARIUM|DAFTAR PUSTAKA|PROFIL|PETUNJUK|HALAMAN)/i.test(line)) {
-        var bersih = line.replace(/^[A-Z0-9]{1,3}[\.\)]\s+/, '').trim();
-        if (bersih.length >= 4) {
-          hasilFormat.push(babAktif + ' | ' + bersih);
-        }
+        return;
+      }
+      if (/^(DAFTAR ISI|KATA PENGANTAR|GLOSARIUM|DAFTAR PUSTAKA|PROFIL|PETUNJUK|HALAMAN|PROYEK BELAJAR|UJI PEMAHAMAN|REFLEKSI|PETA KONSEP)/i.test(line)) {
+        return;
+      }
+      var mTopik = line.match(/^(Topik\s*[A-Z0-9]+|Subbab\s*[0-9A-Z]+|[A-Z0-9]{1,3}[\.\)])[:\.\-\s]+(.*)$/i);
+      var materiBersih = mTopik ? String(mTopik[2] || '').trim() : line;
+      if (materiBersih.length >= 4 && /[a-zA-Z]{3,}/.test(materiBersih)) {
+        hasilFormat.push(babAktif + ' | ' + materiBersih);
       }
     });
 
@@ -8351,31 +8410,16 @@ window.susunBabMateriDariGambarGemini = async function(ev) {
       });
       if (typeof saveState === 'function') saveState();
       renderCurrentMenu();
-      var boxAfter = document.getElementById('preview-foto-bbm');
-      if (boxAfter) {
-        boxAfter.style.display = 'block';
-        boxAfter.innerHTML =
-          '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">' +
-            '<strong style="font-size:13px;color:#0f172a;">🖼️ Pratinjau Foto Daftar Isi (' + files.length + ' Foto) — Klik foto untuk memperbesar</strong>' +
-            '<button type="button" class="btn btn-pink btn-sm" onclick="document.getElementById(\'preview-foto-bbm\').style.display=\'none\'">Tutup Foto</button>' +
-          '</div>' +
-          '<div id="grid-foto-bbm-after" style="display:flex;gap:10px;flex-wrap:wrap;"></div>';
-        var gridAfter = document.getElementById('grid-foto-bbm-after');
-        files.forEach(function(f) {
-          var url = URL.createObjectURL(f);
-          var imgEl = document.createElement('img');
-          imgEl.src = url;
-          imgEl.style.cssText = 'max-height:240px;border-radius:8px;border:1px solid #94a3b8;cursor:zoom-in;background:#fff;';
-          imgEl.onclick = function() { window.open(url, '_blank'); };
-          if (gridAfter) gridAfter.appendChild(imgEl);
-        });
-      }
-      showToast('Foto tampil di layar & ' + hasilFormat.length + ' baris materi masuk ke tabel!');
+      window.renderPreviewFotoBbm();
+      var stAfter = document.getElementById('st-ai-bbm');
+      if (stAfter) stAfter.textContent = '✅ ' + hasilFormat.length + ' materi masuk ke tabel!';
+      showToast('Berhasil! ' + hasilFormat.length + ' baris materi otomatis masuk ke tabel.');
     } else {
-      if (st) st.textContent = '✅ Foto ditampilkan di layar (silakan ketik/sesuaikan materi di bawah).';
+      if (st) st.textContent = '⚠️ Foto tampil di layar (teks terlalu miring/kecil, silakan ketik/edit di bawah).';
+      showToast('Foto ditampilkan di layar. Silakan pastikan foto tegak & jelas jika ingin terbaca otomatis.', true);
     }
   } catch (err) {
-    if (st) st.textContent = '✅ Foto ditampilkan di layar.';
+    if (st) st.textContent = '✅ Foto tampil di layar.';
   } finally {
     if (ev && ev.target) ev.target.value = '';
   }
