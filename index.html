@@ -8231,6 +8231,38 @@ window.susunBabMateriGemini = async function() {
   }
 };
 
+window.kompresGambarUntukGemini = function(file) {
+  return new Promise(function(resolve, reject) {
+    var reader = new FileReader();
+    reader.onload = function(e) {
+      var img = new Image();
+      img.onload = function() {
+        var maxDim = 1280;
+        var w = img.width || 800;
+        var h = img.height || 800;
+        if (w > maxDim || h > maxDim) {
+          if (w > h) { h = Math.round(h * maxDim / w); w = maxDim; }
+          else { w = Math.round(w * maxDim / h); h = maxDim; }
+        }
+        var canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        var ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+        var dataUrl = canvas.toDataURL('image/jpeg', 0.78);
+        resolve({ mime: 'image/jpeg', data: dataUrl.split(',')[1] || '' });
+      };
+      img.onerror = function() {
+        var raw = String(e.target.result || '');
+        resolve({ mime: file.type || 'image/jpeg', data: raw.split(',')[1] || '' });
+      };
+      img.src = e.target.result;
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+};
+
 window.susunBabMateriDariGambarGemini = async function(ev) {
   var files = ev && ev.target && ev.target.files ? Array.from(ev.target.files) : [];
   if (!files.length) return;
@@ -8240,33 +8272,26 @@ window.susunBabMateriDariGambarGemini = async function(ev) {
   var mapel = c.mapel || '';
 
   var st = document.getElementById('st-ai-bbm');
-  if (st) st.textContent = '⏳ Membaca ' + files.length + ' foto daftar isi...';
+  if (st) st.textContent = '⏳ Mengompres & membaca ' + files.length + ' foto...';
 
   try {
     var apiKey = window.ambilApiKeyGeminiUniversal();
     if (!apiKey) throw new Error('Tempel API Key Gemini di kotak sebelah tombol terlebih dahulu.');
 
     var parts = [{
-      text: 'Bacalah seluruh foto halaman Daftar Isi / Pemetaan Materi buku pelajaran ini untuk Mata Pelajaran "' + mapel + '" Kelas ' + kelas + ' Semester ' + semester + '.\n' +
-            'Ekstrak semua judul BAB dan sub-materi / konten materinya secara berurutan.\n' +
+      text: 'Bacalah teks pada foto halaman Daftar Isi / Pemetaan Materi buku pelajaran ini untuk Mata Pelajaran "' + mapel + '" Kelas ' + kelas + ' Semester ' + semester + '.\n' +
+            'Ekstrak semua judul BAB dan sub-materi / topik pembelajarannya secara berurutan.\n' +
             'WAJIB keluarkan setiap sub-materi dalam SATU BARIS dengan format persis: BAB X | Konten / Lingkup Materi\n' +
             'Contoh:\nBAB 1 | Mengenal Simbol Pancasila\nBAB 1 | Menerapkan Nilai Pancasila di Rumah\n' +
-            'JANGAN tulis pembuka, penutup, atau tanda bintang (**).'
+            'Jika di gambar tidak tertulis nomor BAB, kelompokkan sebagai BAB 1, BAB 2, dst. JANGAN tulis pembuka, penutup, atau tanda bintang (**).'
     }];
 
     for (var i = 0; i < files.length; i++) {
-      var b64 = await new Promise(function(resolve, reject) {
-        var r = new FileReader();
-        r.onload = function() {
-          var resStr = String(r.result || '');
-          resolve({ mime: files[i].type || 'image/jpeg', data: resStr.split(',')[1] || '' });
-        };
-        r.onerror = reject;
-        r.readAsDataURL(files[i]);
-      });
-      if (b64.data) parts.push({ inline_data: { mime_type: b64.mime, data: b64.data } });
+      var b64 = await window.kompresGambarUntukGemini(files[i]);
+      if (b64 && b64.data) parts.push({ inline_data: { mime_type: b64.mime, data: b64.data } });
     }
 
+    if (st) st.textContent = '⏳ Gemini AI mengekstrak materi...';
     var fastModels = ['gemini-2.5-flash', 'gemini-flash-latest'];
     var hasilTeks = '';
     var errMsg = 'Gagal membaca gambar daftar isi.';
@@ -8277,7 +8302,7 @@ window.susunBabMateriDariGambarGemini = async function(ev) {
         var res = await fetch(ep, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ contents: [{ parts: parts }], generationConfig: { temperature: 0.3 } })
+          body: JSON.stringify({ contents: [{ parts: parts }], generationConfig: { temperature: 0.2 } })
         });
         var j = await res.json();
         var cand = (j && Array.isArray(j.candidates) && j.candidates.length > 0) ? j.candidates.slice(0, 1).pop() : null;
