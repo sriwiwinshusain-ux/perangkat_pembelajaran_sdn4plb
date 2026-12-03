@@ -1588,11 +1588,16 @@ CP_STANDAR_DB['PJOK'] = CP_STANDAR_DB['Pendidikan Jasmani, Olahraga, dan Kesehat
         wrapKelas.classList.add('hidden');
         wrapSem.classList.add('hidden');
         wrapMapel.classList.remove('hidden');
-      } else if (appState.activeMenu === 'identitas' || appState.activeMenu === 'hari_efektif') {
-        wrapFase.classList.add('hidden');
-        wrapKelas.classList.add('hidden');
-        wrapSem.classList.add('hidden');
-        wrapMapel.classList.add('hidden');
+        } else if (appState.activeMenu === 'identitas') {
+    wrapFase.classList.add('hidden');
+    wrapKelas.classList.add('hidden');
+    wrapSem.classList.add('hidden');
+    wrapMapel.classList.add('hidden');
+  } else if (appState.activeMenu === 'hari_efektif') {
+    wrapFase.classList.add('hidden');
+    wrapKelas.classList.remove('hidden');
+    wrapSem.classList.add('hidden');
+    wrapMapel.classList.add('hidden');
       } else if (appState.activeMenu === 'prog_kok' || appState.activeMenu === 'rpk') {
         wrapFase.classList.add('hidden');
         wrapKelas.classList.remove('hidden');
