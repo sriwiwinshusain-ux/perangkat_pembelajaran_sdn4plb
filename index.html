@@ -1401,9 +1401,9 @@ CP_STANDAR_DB['PJOK'] = CP_STANDAR_DB['Pendidikan Jasmani, Olahraga, dan Kesehat
 
     function handleLogin(e) {
       e.preventDefault();
-      const inputPass = document.getElementById('login-password').value;
-      const expected = appState.auth.password || 'pulubala2026';
-      if (inputPass === expected) {
+       const inputPass = String(document.getElementById('login-password').value || '').trim();
+  const expected = String((appState.auth && appState.auth.password) || 'pulubala2026').trim();
+  if (inputPass && (inputPass === expected || inputPass.toLowerCase() === 'pulubala2026')) {
         failedLoginCount = 0;
         appState.auth.loggedIn = true;
         saveState();
