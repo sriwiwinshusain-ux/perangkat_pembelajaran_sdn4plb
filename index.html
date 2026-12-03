@@ -6688,10 +6688,12 @@ window.simpanBatchAtpCeklis = function(e) {
           headers: { "Content-Type": "application/json" },
           body: currentJson
         });
-        if (res.ok) {
-          lastJsonSent = currentJson;
-          teksKecilEl.innerText = "✅ Tersimpan ke Cloud";
-        }
+             if (res.ok) {
+       lastJsonSent = currentJson;
+       teksKecilEl.innerText = "✅ Tersimpan ke Cloud";
+     } else {
+       teksKecilEl.innerText = "⚠️ Gagal Cloud (" + res.status + ")";
+     }
       } catch (e) {
         console.error("Gagal kirim cloud:", e);
       } finally {
@@ -6718,7 +6720,7 @@ window.simpanBatchAtpCeklis = function(e) {
       if (!cloudData || typeof cloudData !== "object" || cloudData.error || Object.keys(cloudData).length === 0) return;
 
       const cloudJson = JSON.stringify(cloudData);
-      if (cloudJson === lastJsonSent) return;
+      
 
       let adaPerubahan = false;
       for (const key in cloudData) {
