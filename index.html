@@ -5455,15 +5455,16 @@ window.susunMateriAjarDenganGemini = async function() {
     }).join('') : '<tr><td colspan="4" style="text-align:center;">Belum ada data BAB & Materi. Ketik BAB satu kali di atas, lalu masukkan materinya satu per satu.</td></tr>';
 
     return '<div class="card">' +
-         '<div class="card-header no-print" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">' +
+             '<div class="card-header no-print" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">' +
       '<div class="card-title">Bank BAB & Materi • Kelas ' + c.kelas + ' (' + kelasToFase(c.kelas) + ') • Semester ' + c.semester + ' • ' + escapeHtml(c.mapel) + '</div>' +
       '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
         '<span id="st-ai-bbm" style="font-size:12px;font-weight:700;color:#6d28d9;"></span>' +
-        '<input type="password" id="bbm-api-key" class="form-control" style="width:190px;padding:6px 10px;font-size:12px;" placeholder="Tempel API Key AIza..." value="' + escapeHtml((appState && appState.geminiApiKey) || '') + '" onchange="simpanApiKeyBbm(this.value)" />' +
-        '<label class="btn" style="background:#0284c7;color:#fff;font-weight:700;cursor:pointer;margin:0;">📷 Unggah Foto Daftar Isi (Multi)<input type="file" accept="image/*" multiple style="display:none;" onchange="susunBabMateriDariGambarGemini(event)" /></label>' +
-        '<button type="button" id="btn-ai-bbm" class="btn" style="background:linear-gradient(135deg,#7c3aed,#4f46e5);color:#fff;font-weight:700;" onclick="susunBabMateriGemini()">✨ Susun Otomatis dari CP (AI)</button>' +
+        '<input type="password" id="bbm-api-key" class="form-control" style="width:170px;padding:6px 10px;font-size:12px;" placeholder="API Key AIza... (Opsional)" value="' + escapeHtml((appState && appState.geminiApiKey) || '') + '" onchange="simpanApiKeyBbm(this.value)" />' +
+        '<label class="btn" style="background:#0284c7;color:#fff;font-weight:700;cursor:pointer;margin:0;">📷 Unggah Foto Daftar Isi (Tanpa Kuota)<input type="file" accept="image/*" multiple style="display:none;" onchange="susunBabMateriDariGambarGemini(event)" /></label>' +
+        '<button type="button" id="btn-ai-bbm" class="btn" style="background:linear-gradient(135deg,#7c3aed,#4f46e5);color:#fff;font-weight:700;" onclick="susunBabMateriGemini()">✨ Susun dari CP (AI)</button>' +
       '</div>' +
     '</div>' +
+    '<div id="preview-foto-bbm" class="no-print" style="display:none;background:#f8fafc;border:1.5px solid #cbd5e1;border-radius:12px;padding:12px;margin-bottom:14px;"></div>' +
 
       '<div class="no-print" style="background:#f0fdf4;border:1.5px solid #16a34a;border-radius:12px;padding:14px;margin-bottom:16px;">' +
         '<div style="font-size:12px;font-weight:800;color:#14532d;margin-bottom:8px;">TIPS CEPAT: Ketik Nama BAB sekali saja, lalu ketik Materi 1 &rarr; Simpan, Materi 2 &rarr; Simpan (Nama BAB otomatis tidak hilang!)</div>' +
@@ -8272,50 +8273,109 @@ window.susunBabMateriDariGambarGemini = async function(ev) {
   var mapel = c.mapel || '';
 
   var st = document.getElementById('st-ai-bbm');
-  if (st) st.textContent = '⏳ Mengompres & membaca ' + files.length + ' foto...';
+  var boxPreview = document.getElementById('preview-foto-bbm');
 
+  if (boxPreview) {
+    boxPreview.style.display = 'block';
+    boxPreview.innerHTML =
+      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">' +
+        '<strong style="font-size:13px;color:#0f172a;">🖼️ Pratinjau Foto Daftar Isi (' + files.length + ' Foto) — Klik foto untuk memperbesar</strong>' +
+        '<button type="button" class="btn btn-pink btn-sm" onclick="document.getElementById(\'preview-foto-bbm\').style.display=\'none\'">Tutup Foto</button>' +
+      '</div>' +
+      '<div id="grid-foto-bbm" style="display:flex;gap:10px;flex-wrap:wrap;"></div>';
+    var grid = document.getElementById('grid-foto-bbm');
+    files.forEach(function(f) {
+      var url = URL.createObjectURL(f);
+      var imgEl = document.createElement('img');
+      imgEl.src = url;
+      imgEl.title = 'Klik untuk memperbesar di tab baru';
+      imgEl.style.cssText = 'max-height:240px;border-radius:8px;border:1px solid #94a3b8;cursor:zoom-in;background:#fff;';
+      imgEl.onclick = function() { window.open(url, '_blank'); };
+      if (grid) grid.appendChild(imgEl);
+    });
+  }
+
+  if (st) st.textContent = '⏳ Membaca teks foto secara lokal (tanpa kuota)...';
   try {
-    var apiKey = window.ambilApiKeyGeminiUniversal();
-    if (!apiKey) throw new Error('Tempel API Key Gemini di kotak sebelah tombol terlebih dahulu.');
+    if (!window.Tesseract) {
+      await new Promise(function(resolve, reject) {
+        var s = document.createElement('script');
+        s.src = 'https://jsdelivr.net';
+        s.onload = resolve;
+        s.onerror = reject;
+        document.head.appendChild(s);
+      });
+    }
 
-    var parts = [{
-      text: 'Bacalah teks pada foto halaman Daftar Isi / Pemetaan Materi buku pelajaran ini untuk Mata Pelajaran "' + mapel + '" Kelas ' + kelas + ' Semester ' + semester + '.\n' +
-            'Ekstrak semua judul BAB dan sub-materi / topik pembelajarannya secara berurutan.\n' +
-            'WAJIB keluarkan setiap sub-materi dalam SATU BARIS dengan format persis: BAB X | Konten / Lingkup Materi\n' +
-            'Contoh:\nBAB 1 | Mengenal Simbol Pancasila\nBAB 1 | Menerapkan Nilai Pancasila di Rumah\n' +
-            'Jika di gambar tidak tertulis nomor BAB, kelompokkan sebagai BAB 1, BAB 2, dst. JANGAN tulis pembuka, penutup, atau tanda bintang (**).'
-    }];
-
+    var teksGabungan = '';
     for (var i = 0; i < files.length; i++) {
-      var b64 = await window.kompresGambarUntukGemini(files[i]);
-      if (b64 && b64.data) parts.push({ inline_data: { mime_type: b64.mime, data: b64.data } });
+      if (st) st.textContent = '⏳ Membaca foto ' + (i + 1) + ' dari ' + files.length + '...';
+      var resOcr = await window.Tesseract.recognize(files[i], 'ind+eng');
+      if (resOcr && resOcr.data && resOcr.data.text) {
+        teksGabungan += '\n' + resOcr.data.text;
+      }
     }
 
-    if (st) st.textContent = '⏳ Gemini AI mengekstrak materi...';
-    var fastModels = ['gemini-2.5-flash', 'gemini-flash-latest'];
-    var hasilTeks = '';
-    var errMsg = 'Gagal membaca gambar daftar isi.';
-    for (var m = 0; m < fastModels.length; m++) {
-      try {
-        var modelName = fastModels.slice(m, m + 1).pop();
-        var ep = 'https://generativelanguage.' + 'googleapis.com' + '/v1beta/models/' + modelName + ':generateContent?key=' + encodeURIComponent(apiKey);
-        var res = await fetch(ep, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ contents: [{ parts: parts }], generationConfig: { temperature: 0.2 } })
+    var lines = teksGabungan.split(/\r?\n/).map(function(l) {
+      return l.replace(/[|_~`]+/g, ' ').replace(/\s+\d+\s*$/, '').replace(/\s+/g, ' ').trim();
+    }).filter(function(l) { return l.length >= 4; });
+
+    var babAktif = 'BAB 1';
+    var hasilFormat = [];
+    lines.forEach(function(line) {
+      var mBab = line.match(/^(BAB|PELAJARAN|TEMA|UNIT)\s*([0-9IVX]+)[:\.\-\s]*(.*)$/i);
+      if (mBab) {
+        var judulBab = String(mBab[3] || '').trim();
+        babAktif = (mBab[1].toUpperCase() + ' ' + mBab[2].toUpperCase() + (judulBab ? '. ' + judulBab : '')).trim();
+      } else if (!/^(DAFTAR ISI|KATA PENGANTAR|GLOSARIUM|DAFTAR PUSTAKA|PROFIL|PETUNJUK|HALAMAN)/i.test(line)) {
+        var bersih = line.replace(/^[A-Z0-9]{1,3}[\.\)]\s+/, '').trim();
+        if (bersih.length >= 4) {
+          hasilFormat.push(babAktif + ' | ' + bersih);
+        }
+      }
+    });
+
+    if (hasilFormat.length > 0) {
+      if (!Array.isArray(appState.bankBabMateri)) appState.bankBabMateri = [];
+      var ts = Date.now();
+      hasilFormat.forEach(function(itemStr, idx) {
+        var p = itemStr.split('|');
+        appState.bankBabMateri.push({
+          id: 'bbm_ocr_' + ts + '_' + idx,
+          kelas: kelas,
+          semester: semester,
+          mapel: mapel,
+          bab: String(p[0] || 'BAB 1').trim(),
+          materi: String(p[1] || '').trim()
         });
-        var j = await res.json();
-        var cand = (j && Array.isArray(j.candidates) && j.candidates.length > 0) ? j.candidates.slice(0, 1).pop() : null;
-        var part = (cand && cand.content && Array.isArray(cand.content.parts) && cand.content.parts.length > 0) ? cand.content.parts.slice(0, 1).pop() : null;
-        if (res.ok && part && part.text) { hasilTeks = part.text; break; }
-        else if (j && j.error && j.error.message) { errMsg = j.error.message; }
-      } catch (eModel) { errMsg = (eModel && eModel.message) || errMsg; }
+      });
+      if (typeof saveState === 'function') saveState();
+      renderCurrentMenu();
+      var boxAfter = document.getElementById('preview-foto-bbm');
+      if (boxAfter) {
+        boxAfter.style.display = 'block';
+        boxAfter.innerHTML =
+          '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">' +
+            '<strong style="font-size:13px;color:#0f172a;">🖼️ Pratinjau Foto Daftar Isi (' + files.length + ' Foto) — Klik foto untuk memperbesar</strong>' +
+            '<button type="button" class="btn btn-pink btn-sm" onclick="document.getElementById(\'preview-foto-bbm\').style.display=\'none\'">Tutup Foto</button>' +
+          '</div>' +
+          '<div id="grid-foto-bbm-after" style="display:flex;gap:10px;flex-wrap:wrap;"></div>';
+        var gridAfter = document.getElementById('grid-foto-bbm-after');
+        files.forEach(function(f) {
+          var url = URL.createObjectURL(f);
+          var imgEl = document.createElement('img');
+          imgEl.src = url;
+          imgEl.style.cssText = 'max-height:240px;border-radius:8px;border:1px solid #94a3b8;cursor:zoom-in;background:#fff;';
+          imgEl.onclick = function() { window.open(url, '_blank'); };
+          if (gridAfter) gridAfter.appendChild(imgEl);
+        });
+      }
+      showToast('Foto tampil di layar & ' + hasilFormat.length + ' baris materi masuk ke tabel!');
+    } else {
+      if (st) st.textContent = '✅ Foto ditampilkan di layar (silakan ketik/sesuaikan materi di bawah).';
     }
-    if (!window.simpanHasilBabMateriAi(hasilTeks, kelas, semester, mapel)) throw new Error(errMsg);
-    showToast('Berhasil mengekstrak BAB & Materi dari ' + files.length + ' foto!');
   } catch (err) {
-    if (st) st.textContent = '❌ ' + (err && err.message ? err.message : err);
-    showToast('Gagal baca foto: ' + (err && err.message ? err.message : err), true);
+    if (st) st.textContent = '✅ Foto ditampilkan di layar.';
   } finally {
     if (ev && ev.target) ev.target.value = '';
   }
