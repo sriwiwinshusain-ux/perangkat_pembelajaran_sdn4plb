@@ -6699,19 +6699,79 @@ window.simpanBatchAtpCeklis = function(e) {
       }
     }
 
-    auth.onAuthStateChanged(async function(user) {
-      if (user) {
-        currentToken = await user.getIdToken();
-        statusEl.innerHTML = "⏳ Memeriksa izin akun <b>" + user.email + "</b>...";
-        await verifikasiDanTarikData();
-        if (syncInterval) clearInterval(syncInterval);
-        syncInterval = setInterval(async function() {
-          if (auth.currentUser) currentToken = await auth.currentUser.getIdToken();
-          kirimKeCloud();
-        }, 4000);
-        } else {
+     let pullInterval = null;
+
+  async function sinkronOtomatisDariCloud() {
+    if (isSyncing || !cloudSudahTarik || (!auth.currentUser && !currentToken)) return;
+    // Jangan ganggu jika guru sedang mengetik di dalam kotak input/textarea/select
+    const elAktif = document.activeElement;
+    if (elAktif && (elAktif.tagName === "INPUT" || elAktif.tagName === "TEXTAREA" || elAktif.tagName === "SELECT")) {
+      return;
+    }
+    try {
+      if (auth.currentUser) {
+        currentToken = await auth.currentUser.getIdToken();
+      }
+      const res = await fetch(dbBaseUrl + "?auth=" + currentToken + "&t=" + Date.now());
+      if (!res.ok) return;
+      const cloudData = await res.json();
+      if (!cloudData || typeof cloudData !== "object" || cloudData.error || Object.keys(cloudData).length === 0) return;
+
+      const cloudJson = JSON.stringify(cloudData);
+      if (cloudJson === lastJsonSent) return;
+
+      let adaPerubahan = false;
+      for (const key in cloudData) {
+        if (cloudData[key] !== null && cloudData[key] !== undefined) {
+          const nilaiStr = typeof cloudData[key] === "string" ? cloudData[key] : JSON.stringify(cloudData[key]);
+          if (localStorage.getItem(key) !== nilaiStr) {
+            localStorage.setItem(key, nilaiStr);
+            adaPerubahan = true;
+          }
+        }
+      }
+      lastJsonSent = cloudJson;
+
+      if (adaPerubahan) {
+        try {
+          const rawState = localStorage.getItem("sdn4_pulubala_kurmer_v2026");
+          if (rawState && typeof appState === "object") {
+            const parsed = JSON.parse(rawState);
+            const menuSekarang = appState.activeMenu;
+            const konteksSekarang = appState.context;
+            Object.assign(appState, parsed);
+            // Pertahankan menu & kelas yang sedang dibuka oleh guru di laptop masing-masing
+            if (menuSekarang) appState.activeMenu = menuSekarang;
+            if (konteksSekarang) appState.context = konteksSekarang;
+          }
+        } catch (eMerge) {}
+        if (typeof renderCurrentMenu === "function") renderCurrentMenu();
+        if (teksKecilEl) teksKecilEl.innerText = "🔄 Sinkron Real-Time";
+        setTimeout(function() {
+          if (teksKecilEl) teksKecilEl.innerText = "✅ Cloud Aktif";
+        }, 2000);
+      }
+    } catch (ePull) {}
+  }
+
+  auth.onAuthStateChanged(async function(user) {
+    if (user) {
+      currentToken = await user.getIdToken();
+      statusEl.innerHTML = "⏳ Memeriksa izin akun <b>" + user.email + "</b>...";
+      await verifikasiDanTarikData();
+      if (syncInterval) clearInterval(syncInterval);
+      if (pullInterval) clearInterval(pullInterval);
+      syncInterval = setInterval(async function() {
+        if (auth.currentUser) currentToken = await auth.currentUser.getIdToken();
+        await kirimKeCloud();
+      }, 4000);
+      pullInterval = setInterval(function() {
+        sinkronOtomatisDariCloud();
+      }, 6000);
+    } else {
       currentToken = null;
       if (syncInterval) clearInterval(syncInterval);
+      if (pullInterval) clearInterval(pullInterval);
       layarKunci.style.zIndex = "999999";
       layarKunci.style.display = "flex";
       barKecil.style.display = "none";
