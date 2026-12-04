@@ -2754,7 +2754,11 @@ CP_STANDAR_DB['PJOK'] = CP_STANDAR_DB['Pendidikan Jasmani, Olahraga, dan Kesehat
               <th class="no-print" style="width:125px;">Aksi</th>
             </tr>
           </thead>
-               
+                      <tbody>
+            ${list.length ? list.map((item, i) => `
+              <tr>
+                <td>${i + 1}</td>
+   
                 <td><strong>${escapeHtml(item.elemen)}</strong></td>
                 <td>${escapeHtml(item.cpElemen)}</td>
                 <td>${escapeHtml(item.kompetensi)}</td>
@@ -5830,32 +5834,7 @@ window.hitungBagiJpOtomatisATP = function() {
 };
 window.hitungBagiJpOtomatisAnalisisCP = window.hitungBagiJpOtomatisATP;
 
-
-    if (Array.isArray(appState.atpList)) {
-    appState.atpList.forEach(function(atpItem) {
-      if (atpItem.kelas === c.kelas && atpItem.mapel === c.mapel) {
-        var cocok = (appState.analisisList || []).find(function(an) {
-          return an.kelas === c.kelas && an.mapel === c.mapel &&
-            ((an.kodeTp && atpItem.kodeTp && String(an.kodeTp).trim() === String(atpItem.kodeTp).trim()) ||
-             (String(an.tujuanPembelajaran || '').trim() === String(atpItem.tujuanPembelajaran || '').trim()));
-        });
-        if (cocok && cocok.jp) {
-          atpItem.jp = cocok.jp;
-        }
-      }
-    });
-  }
-  if (typeof syncATPFromAnalisisCP === 'function') syncATPFromAnalisisCP(true);
-  if (typeof syncKKTPFromATP === 'function') syncKKTPFromATP(true);
-  if (typeof syncProtaFromATP === 'function') syncProtaFromATP(true);
-  if (typeof syncProsemFromATP === 'function') syncProsemFromATP(true);
-
-  saveState();
-  renderCurrentMenu();
-  showToast('JP seluruh TP berhasil dihitung otomatis dari Kalender Pendidikan & Jadwal Kelas (' + jpMgg + ' JP/Minggu)!');
-};
-
-window.openAnalisisCPModal = function(id) {
+  window.openAnalisisCPModal = function(id) {
   id = id || null;
   var c = appState.context, fase = kelasToFase(c.kelas);
   var cps = appState.cpList.filter(function(x) { return x.fase === fase && x.mapel === c.mapel; });
