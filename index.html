@@ -2743,34 +2743,37 @@ CP_STANDAR_DB['PJOK'] = CP_STANDAR_DB['Pendidikan Jasmani, Olahraga, dan Kesehat
 
       <div class="table-wrap">
         <table>
-          <thead>
+                 <thead>
+          <tr>
+            <th style="width:45px;">No</th>
+            <th style="width:140px;">Elemen</th>
+            <th>CP Elemen</th>
+            <th style="width:160px;">Kompetensi</th>
+            <th style="width:160px;">Konten Materi</th>
+            <th>Tujuan Pembelajaran (TP)</th>
+            <th class="no-print" style="width:75px;">Kelas</th>
+            <th class="no-print" style="width:85px;">Semester</th>
+            <th class="no-print" style="width:125px;">Aksi</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${list.length ? list.map((item, i) => `
             <tr>
-              <th style="width:45px;">No</th>
-              <th style="width:140px;">Elemen</th>
-              <th>CP Elemen</th>
-              <th style="width:160px;">Kompetensi</th>
-              <th style="width:160px;">Konten Materi</th>
-              <th>Tujuan Pembelajaran (TP)</th>
-              <th class="no-print" style="width:125px;">Aksi</th>
+              <td>${i + 1}</td>
+              <td><strong>${escapeHtml(item.elemen)}</strong></td>
+              <td>${escapeHtml(item.cpElemen)}</td>
+              <td>${escapeHtml(item.kompetensi)}</td>
+              <td>${escapeHtml(item.kontenMateri)}</td>
+              <td><strong>${escapeHtml(item.tujuanPembelajaran)}</strong></td>
+              <td class="no-print" style="text-align:center;">Kelas ${escapeHtml(String(item.kelas || kelas))}</td>
+              <td class="no-print" style="text-align:center;">Sem ${escapeHtml(String(item.semester || semester))}</td>
+              <td class="no-print">
+                <button type="button" class="btn btn-yellow btn-sm" onclick="openAnalisisCPModal('${item.id}')">Edit</button>
+                <button type="button" class="btn btn-pink btn-sm" onclick="deleteAnalisisCP('${item.id}')">Hapus</button>
+              </td>
             </tr>
-          </thead>
-                      <tbody>
-            ${list.length ? list.map((item, i) => `
-              <tr>
-                <td>${i + 1}</td>
-   
-                <td><strong>${escapeHtml(item.elemen)}</strong></td>
-                <td>${escapeHtml(item.cpElemen)}</td>
-                <td>${escapeHtml(item.kompetensi)}</td>
-                <td>${escapeHtml(item.kontenMateri)}</td>
-                <td><strong>${escapeHtml(item.tujuanPembelajaran)}</strong></td>
-                <td class="no-print">
-                  <button type="button" class="btn btn-yellow btn-sm" onclick="openAnalisisCPModal('${item.id}')">Edit</button>
-                  <button type="button" class="btn btn-pink btn-sm" onclick="deleteAnalisisCP('${item.id}')">Hapus</button>
-                </td>
-              </tr>
-            `).join('') : `<tr><td colspan="7" style="text-align:center;">Belum ada analisis CP pada ${escapeHtml(fase)} (Semester 1 &amp; 2). Klik "+ Tambah Analisis CP".</td></tr>`}
-          </tbody>
+          `).join('') : `<tr><td colspan="9" style="text-align:center;">Belum ada analisis CP pada ${escapeHtml(fase)} (Semester 1 &amp; 2). Klik "+ Tambah Analisis CP".</td></tr>`}
+        </tbody>
         </table>
       </div>
       ${renderTandaTangan()}
@@ -2869,40 +2872,36 @@ CP_STANDAR_DB['PJOK'] = CP_STANDAR_DB['Pendidikan Jasmani, Olahraga, dan Kesehat
     /* --------------------------------------------------------------------------
        MENU 5: ALUR TUJUAN PEMBELAJARAN (ATP)
        -------------------------------------------------------------------------- */
-    function viewATP() {
-      const { kelas, semester, mapel } = appState.context;
-      const list = appState.atpList.filter(a => a.kelas === kelas && a.semester === semester && a.mapel === mapel);
-      return `
-        <div class="card">
-               <div class="card-header no-print">
+  function viewATP() {
+  const { kelas, semester, mapel } = appState.context;
+  const list = (appState.atpList || []).filter(a => String(a.kelas) === String(kelas) && String(a.semester || '1') === String(semester) && a.mapel === mapel);
+  return `
+    <div class="card">
+      <div class="card-header no-print">
         <div class="card-title">Alur Tujuan Pembelajaran (ATP) • Kelas ${kelas} • Semester ${semester}</div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <button type="button" class="btn btn-amber" onclick="(function(){
-            if (typeof window.hitungBagiJpOtomatisAnalisisCP === 'function') window.hitungBagiJpOtomatisAnalisisCP();
-            var anList = (appState.analisisList || []).filter(function(a){ return a.kelas === kelas && String(a.semester || '1') === String(semester) && a.mapel === mapel; });
-            var atpSem = (appState.atpList || []).filter(function(a){ return a.kelas === kelas && String(a.semester || '1') === String(semester) && a.mapel === mapel; });
-            atpSem.forEach(function(atpItem, idx){
-              var cocok = anList.find(function(an){
-                return (an.kodeTp && atpItem.kodeTp && String(an.kodeTp).trim() === String(atpItem.kodeTp).trim()) ||
-                       (String(an.tujuanPembelajaran || '').trim() === String(atpItem.tujuanPembelajaran || '').trim());
-              }) || anList[idx];
-              if (cocok && cocok.jp) {
-              atpItem.jp = cocok.jp;
-atpItem.alokasi = cocok.jp + ' JP';
-atpItem.alokasiWaktu = cocok.jp + ' JP';
-
-              }
-            });
-            if (typeof syncKKTPFromATP === 'function') syncKKTPFromATP(true);
-            if (typeof syncProtaFromATP === 'function') syncProtaFromATP(true);
-            if (typeof syncProsemFromATP === 'function') syncProsemFromATP(true);
-            if (typeof saveState === 'function') saveState();
-            renderCurrentMenu();
-            showToast('JP di ATP berhasil disinkronkan dengan Kalender Pendidikan & Jadwal Kelas!');
-          })()">🔄 Sinkron JP Otomatis (Kalender + Jadwal)</button>
+          <button type="button" class="btn btn-amber" onclick="window.hitungBagiJpOtomatisATP()">🔄 Hitung &amp; Bagi JP Otomatis (Kalender + Jadwal)</button>
           <button type="button" class="btn btn-green" onclick="openATPModal()">+ Tambah Baris ATP</button>
         </div>
       </div>
+      ${(function() {
+        const kelasAktif = String(kelas || '1');
+        const he = appState.hariEfektif || {};
+        const jInfo = typeof getJadwalKelasData === 'function' ? getJadwalKelasData(kelasAktif, mapel) : { jpPerMinggu: 4 };
+        const jpMgg = jInfo.jpPerMinggu || 4;
+        const mgg1 = parseInt(he.mingguEfektifSem1, 10) || 18;
+        const mgg2 = parseInt(he.mingguEfektifSem2, 10) || 17;
+        const totJp1 = mgg1 * jpMgg;
+        const totJp2 = mgg2 * jpMgg;
+        const listMapel = (appState.atpList || []).filter(a => String(a.kelas) === kelasAktif && a.mapel === mapel);
+        const terpakai1 = listMapel.filter(a => String(a.semester || '1') === '1').reduce((s, a) => s + (parseInt(a.jp, 10) || 0), 0);
+        const terpakai2 = listMapel.filter(a => String(a.semester || '1') === '2').reduce((s, a) => s + (parseInt(a.jp, 10) || 0), 0);
+        return `<div class="no-print" style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:9px 12px;margin:0 16px 12px 16px;font-size:12.5px;display:flex;gap:14px;flex-wrap:wrap;align-items:center;color:#14532d;">
+          <span>📅 <strong>Jadwal Kelas ${kelasAktif}:</strong> ${jpMgg} JP/Minggu</span>
+          <span>• <strong>Sem 1:</strong> ${mgg1} Mgg Efektif × ${jpMgg} JP = <strong>${totJp1} JP</strong> (Terbagi di ATP: ${terpakai1} JP)</span>
+          <span>• <strong>Sem 2:</strong> ${mgg2} Mgg Efektif × ${jpMgg} JP = <strong>${totJp2} JP</strong> (Terbagi di ATP: ${terpakai2} JP)</span>
+        </div>`;
+      })()}
 
           ${renderKopSurat(`ALUR TUJUAN PEMBELAJARAN (ATP)`, `Mata Pelajaran: ${mapel} • Kelas ${kelas} • Semester ${semester} • TA ${appState.context.ta}`)}
 
@@ -5862,13 +5861,29 @@ window.hitungBagiJpOtomatisAnalisisCP = window.hitungBagiJpOtomatisATP;
     return '<option value="' + escapeHtml(b) + '"' + selBab + '>' + escapeHtml(b) + '</option>';
   }).join('');
 
+    var kelasFaseList = fase === 'Fase A' ? ['1', '2'] : (fase === 'Fase B' ? ['3', '4'] : ['5', '6']);
+  var kelasAwal = (ex && ex.kelas) ? String(ex.kelas) : String(c.kelas);
+  var semAwal = (ex && ex.semester) ? String(ex.semester) : String(c.semester || '1');
+  var opsiKelasFase = kelasFaseList.map(function(k) {
+    return '<option value="' + k + '"' + (k === kelasAwal ? ' selected' : '') + '>Kelas ' + k + '</option>';
+  }).join('');
+
   var htmlFormAn =
     '<form onsubmit="saveAnalisisCP(event,\'' + (id || '') + '\')">' +
       '<div class="grid-2">' +
+        '<div class="form-group"><label class="form-label">Target Kelas (' + escapeHtml(fase) + ')</label>' +
+          '<select id="f-an-kelas" class="form-control">' + opsiKelasFase + '</select></div>' +
+        '<div class="form-group"><label class="form-label">Semester</label>' +
+          '<select id="f-an-semester" class="form-control">' +
+            '<option value="1"' + (semAwal === '1' ? ' selected' : '') + '>Semester 1</option>' +
+            '<option value="2"' + (semAwal === '2' ? ' selected' : '') + '>Semester 2</option>' +
+          '</select></div>' +
+      '</div>' +
+      '<div class="grid-2">' +
         '<div class="form-group"><label class="form-label">Pilih BAB</label>' +
-          '<select id="f-an-bab" class="form-control" onchange="renderCheckboxMateriAnalisis(this.value);isiOtomatisCpDariBabMateri();updateGabunganMateriAnalisis(true);">' +
+          '<select id="f-an-bab" class="form-control" onchange="renderCheckboxMateriAnalisis(this.value);isiOtomatisCpDariBabMateri();">' +
           opsiBabUnik + '</select></div>' +
-        '<div class="form-group"><label class="form-label">Kode TP & Alokasi JP</label>' +
+        '<div class="form-group"><label class="form-label">Kode TP &amp; Alokasi JP</label>' +
           '<div style="display:flex;gap:6px;">' +
             '<input type="text" id="f-an-kodetp" class="form-control" value="' + escapeHtml(ex ? (ex.kodeTp || '') : '') + '">' +
             '<input type="number" id="f-an-jp" class="form-control" style="width:76px;" value="' + (ex ? (ex.jp || 4) : 4) + '">' +
@@ -5932,19 +5947,21 @@ window.hitungBagiJpOtomatisAnalisisCP = window.hitungBagiJpOtomatisATP;
   }, 20);
 };
 
-  window.saveAnalisisCP = function(e, id) {
-    e.preventDefault();
-    var c = appState.context;
-    var bab = document.getElementById('f-an-bab').value.trim();
-    var matGabung = document.getElementById('f-an-materi-gabung').value.trim();
-    var p = {
-      id: id || ('an_' + Date.now()), kelas: c.kelas, semester: c.semester, mapel: c.mapel,
-     bab: bab, kodeTp: ((document.getElementById('f-an-kodetp') || document.querySelector('#modal-body input[type="text"]') || {value:''}).value || '').trim(),
-jp: parseInt(((document.getElementById('f-an-jp') || document.querySelector('#modal-body input[type="number"]') || {value:4}).value), 10) || 4,
-      elemen: document.getElementById('f-an-elemen').value.trim(),
-      cpElemen: document.getElementById('f-an-cp').value.trim(),
-      kompetensi: document.getElementById('f-an-komp').value.trim(),
-      kontenMateri: matGabung,
+ window.saveAnalisisCP = function(e, id) {
+  e.preventDefault();
+  var c = appState.context;
+  var bab = document.getElementById('f-an-bab').value.trim();
+  var matGabung = document.getElementById('f-an-materi-gabung').value.trim();
+  var kelasDipilih = document.getElementById('f-an-kelas') ? document.getElementById('f-an-kelas').value : c.kelas;
+  var semDipilih = document.getElementById('f-an-semester') ? document.getElementById('f-an-semester').value : c.semester;
+  var p = {
+    id: id || ('an_' + Date.now()), kelas: String(kelasDipilih), semester: String(semDipilih), mapel: c.mapel,
+    bab: bab, kodeTp: ((document.getElementById('f-an-kodetp') || document.querySelector('#modal-body input[type="text"]')) || {value:''}).value.trim(),
+    jp: parseInt(((document.getElementById('f-an-jp') || document.querySelector('#modal-body input[type="number"]')) || {value:4}).value, 10) || 4,
+    elemen: document.getElementById('f-an-elemen').value.trim(),
+    cpElemen: document.getElementById('f-an-cp').value.trim(),
+    kompetensi: document.getElementById('f-an-komp').value.trim(),
+    kontenMateri: matGabung,
       tujuanPembelajaran: document.getElementById('f-an-tp').value.trim()
     };  if (!Array.isArray(appState.analisisList)) appState.analisisList = [];
 
