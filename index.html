@@ -1344,16 +1344,21 @@ CP_STANDAR_DB['PJOK'] = CP_STANDAR_DB['Pendidikan Jasmani, Olahraga, dan Kesehat
       return memoryFallback || buildInitialState();
     }
 
-   function saveState() {
+  function saveState() {
   if (window.isKelasTerkunci && window.isKelasTerkunci()) {
     return;
   }
+  window.lastLocalEditTime = Date.now();
   memoryFallback = appState;
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
   } catch (e) {
     console.warn('Gagal menyimpan ke localStorage:', e);
   }
+  clearTimeout(window._debouncePushCloud);
+  window._debouncePushCloud = setTimeout(function() {
+    if (typeof kirimKeCloud === 'function') kirimKeCloud();
+  }, 800);
 }
 
     let appState = loadState();
@@ -6867,6 +6872,7 @@ window.simpanBatchAtpCeklis = function(e) {
 
   async function sinkronOtomatisDariCloud() {
     if (isSyncing || !cloudSudahTarik || (!auth.currentUser && !currentToken)) return;
+      if (window.lastLocalEditTime && (Date.now() - window.lastLocalEditTime < 12000)) return;
     // Jangan ganggu jika guru sedang mengetik di dalam kotak input/textarea/select
     const elAktif = document.activeElement;
     if (elAktif && (elAktif.tagName === "INPUT" || elAktif.tagName === "TEXTAREA" || elAktif.tagName === "SELECT")) {
