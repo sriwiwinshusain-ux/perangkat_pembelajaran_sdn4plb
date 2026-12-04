@@ -6333,6 +6333,22 @@ window.openATPModal = function(id) {
     var semuaTpFase = typeof window.getTpsFase === 'function'
       ? window.getTpsFase()
       : (appState.analisisList || []).filter(function(a) { return a.mapel === appState.context.mapel; });
+    semuaTpFase = semuaTpFase.filter(function(item) {
+      var kItem = String(item.kelas || appState.context.kelas);
+      var sItem = String(item.semester || appState.context.semester);
+      if (kItem !== String(appState.context.kelas) || sItem !== String(appState.context.semester)) return false;
+
+      var kodeRaw = String(item.kode || item.kodeTp || '').trim();
+      var tpRaw = String(item.tp || item.tujuanPembelajaran || '').trim();
+      var sudahDiSemesterLain = (appState.atpList || []).some(function(atp) {
+        return String(atp.kelas) === String(appState.context.kelas) &&
+               String(atp.semester || '1') !== String(appState.context.semester) &&
+               atp.mapel === appState.context.mapel &&
+               ((kodeRaw && String(atp.kodeTp || '').trim() === kodeRaw) ||
+                (tpRaw && String(atp.tujuanPembelajaran || '').trim() === tpRaw));
+      });
+      return !sudahDiSemesterLain;
+    });
 
     var daftarRows = semuaTpFase.length
       ? semuaTpFase.map(function(item) {
