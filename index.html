@@ -1455,16 +1455,91 @@ CP_STANDAR_DB['PJOK'] = CP_STANDAR_DB['Pendidikan Jasmani, Olahraga, dan Kesehat
       renderCurrentMenu();
     }
 
-    function renderSidebar() {
-      const nav = document.getElementById('sidebar-nav');
-      if (!nav) return;
-      nav.innerHTML = MENU_ITEMS.map(item => `
-        <button type="button" class="nav-item ${appState.activeMenu === item.id ? 'active' : ''}" onclick="switchMenu('${item.id}')">
-          <span class="nav-num">${item.num}</span>
-          <span>${escapeHtml(item.label)}</span>
-        </button>
-      `).join('');
+   window.exportBackupJSON = function() {
+  try {
+    var tgl = new Date().toISOString().slice(0, 10);
+    var namaFile = 'Backup_Perangkat_SDN4Pulubala_' + tgl + '.json';
+    var dataStr = JSON.stringify(appState, null, 2);
+    var blob = new Blob([dataStr], { type: 'application/json;charset=utf-8' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = namaFile;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    if (typeof showToast === 'function') showToast('Cadangan data berhasil diunduh: ' + namaFile);
+  } catch (err) {
+    alert('Gagal mengekspor cadangan JSON: ' + err.message);
+  }
+};
+
+window.importBackupJSON = function(inputEl) {
+  var file = inputEl && inputEl.files && inputEl.files[0];
+  if (!file) return;
+  if (window.isKelasTerkunci && window.isKelasTerkunci()) {
+    alert('Import diblokir karena Mode Baca-Saja aktif. Silakan klaim akses Guru Kelas terlebih dahulu sebelum memulihkan data.');
+    inputEl.value = '';
+    return;
+  }
+  var reader = new FileReader();
+  reader.onload = function(ev) {
+    try {
+      var parsed = JSON.parse(ev.target.result);
+      if (!parsed || typeof parsed !== 'object' || !parsed.context) {
+        throw new Error('Format file JSON tidak dikenali sebagai cadangan Perangkat SDN 4 Pulubala.');
+      }
+      var yakin = window.confirm(
+        'PULIHKAN CADANGAN DATA (.JSON)?\n\n' +
+        'File: ' + file.name + '\n\n' +
+        'Seluruh data saat ini akan diganti dengan isi file cadangan tersebut dan disinkronkan ke Cloud. Lanjutkan?'
+      );
+      if (!yakin) {
+        inputEl.value = '';
+        return;
+      }
+      appState = Object.assign(buildInitialState(), parsed);
+      memoryFallback = appState;
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      if (typeof pushStateToFirebase === 'function') pushStateToFirebase(true);
+      else if (typeof syncToCloud === 'function') syncToCloud(true);
+      renderSidebar();
+      renderCurrentMenu();
+      if (typeof showToast === 'function') showToast('Data berhasil dipulihkan dari ' + file.name + '!');
+    } catch (err) {
+      alert('Gagal memulihkan file JSON: ' + err.message);
+    } finally {
+      inputEl.value = '';
     }
+  };
+  reader.readAsText(file);
+};
+
+function renderSidebar() {
+  const nav = document.getElementById('sidebar-nav');
+  if (!nav) return;
+  nav.innerHTML = MENU_ITEMS.map(item => `
+    <button type="button" class="nav-item ${appState.activeMenu === item.id ? 'active' : ''}" onclick="switchMenu('${item.id}')">
+      <span class="nav-num">${item.num}</span>
+      <span>${escapeHtml(item.label)}</span>
+    </button>
+  `).join('') + `
+    <div style="margin-top:14px;padding:10px 8px 6px 8px;border-top:1px solid rgba(255,255,255,0.15);">
+      <div style="font-size:11px;font-weight:700;opacity:0.85;margin-bottom:6px;padding-left:4px;letter-spacing:0.3px;">CADANGAN DATA SEKOLAH</div>
+      <button type="button" class="nav-item" style="background:rgba(16,185,129,0.22);border:1px solid rgba(16,185,129,0.45);margin-bottom:6px;" onclick="window.exportBackupJSON()">
+        <span class="nav-num">💾</span>
+        <span>Export Backup (.json)</span>
+      </button>
+      <button type="button" class="nav-item" style="background:rgba(245,158,11,0.22);border:1px solid rgba(245,158,11,0.45);" onclick="document.getElementById('inp-import-json').click()">
+        <span class="nav-num">📂</span>
+        <span>Import Restore (.json)</span>
+      </button>
+      <input type="file" id="inp-import-json" accept=".json,application/json" style="display:none;" onchange="window.importBackupJSON(this)">
+    </div>
+  `;
+}
+
 
     function toggleSidebar() {
       document.getElementById('sidebar')?.classList.toggle('open');
