@@ -1344,14 +1344,17 @@ CP_STANDAR_DB['PJOK'] = CP_STANDAR_DB['Pendidikan Jasmani, Olahraga, dan Kesehat
       return memoryFallback || buildInitialState();
     }
 
-    function saveState() {
-      memoryFallback = appState;
-      try {
-        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
-      } catch (e) {
-        console.warn('Gagal menyimpan ke localStorage:', e);
-      }
-    }
+   function saveState() {
+  if (window.isKelasTerkunci && window.isKelasTerkunci()) {
+    return;
+  }
+  memoryFallback = appState;
+  try {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+  } catch (e) {
+    console.warn('Gagal menyimpan ke localStorage:', e);
+  }
+}
 
     let appState = loadState();
     let failedLoginCount = 0;
@@ -1475,28 +1478,101 @@ CP_STANDAR_DB['PJOK'] = CP_STANDAR_DB['Pendidikan Jasmani, Olahraga, dan Kesehat
       renderCurrentMenu();
     }
 
-    function updateContext(key, val) {
-      appState.context[key] = val;
-      if (key === 'kelas') {
-        appState.context.fase = kelasToFase(val);
-        const faseEl = document.getElementById('ctx-fase');
-        if (faseEl) faseEl.value = appState.context.fase;
-      }
-      if (key === 'fase') {
-        const currentFase = kelasToFase(appState.context.kelas);
-        if (currentFase !== val) {
-          const defaultK = val === 'Fase A' ? '1' : val === 'Fase B' ? '3' : '5';
-          appState.context.kelas = defaultK;
-          const kelasEl = document.getElementById('ctx-kelas');
-          if (kelasEl) kelasEl.value = defaultK;
-        }
-      }
-      if (appState.asesmenConfig) {
-        appState.asesmenConfig.generatedOutput = null;
-      }
-      saveState();
-      renderCurrentMenu();
+   window.getKelasDiizinkan = function() {
+  try { return sessionStorage.getItem('sdn4_guru_kelas_izin') || ''; } catch (e) { return ''; }
+};
+window.setKelasDiizinkan = function(k) {
+  try { sessionStorage.setItem('sdn4_guru_kelas_izin', String(k || '')); } catch (e) {}
+};
+window.isKelasTerkunci = function() {
+  var kAktif = String((appState.context && appState.context.kelas) || '1');
+  var izin = window.getKelasDiizinkan();
+  return !izin || izin !== kAktif;
+};
+window.konfirmasiAksesKelas = function(targetKelas, paksaTanya) {
+  var k = String(targetKelas || (appState.context && appState.context.kelas) || '1');
+  if (!paksaTanya && window.getKelasDiizinkan() === k) {
+    window.terapkanProteksiKelasUI();
+    return true;
+  }
+  var yaGuruKelas = window.confirm(
+    'KONFIRMASI IDENTITAS GURU KELAS\n\n' +
+    'Apakah Anda Guru Kelas ' + k + '?\n\n' +
+    '• Klik [OK] jika Anda Guru Kelas ' + k + ' (Akses Penuh: Edit & Simpan).\n' +
+    '• Klik [Batal] jika Anda hanya ingin melihat/mencetak (Mode Baca-Saja / Data Kelas ' + k + ' Terkunci agar aman).'
+  );
+  if (yaGuruKelas) {
+    window.setKelasDiizinkan(k);
+    if (typeof showToast === 'function') showToast('Akses Penuh aktif untuk Guru Kelas ' + k + '.');
+  } else {
+    if (window.getKelasDiizinkan() === k) window.setKelasDiizinkan('');
+    if (typeof showToast === 'function') showToast('Mode Baca-Saja aktif: Data Kelas ' + k + ' dilindungi (Terkunci).');
+  }
+  window.terapkanProteksiKelasUI();
+  return yaGuruKelas;
+};
+window.terapkanProteksiKelasUI = function() {
+  var terkunci = window.isKelasTerkunci();
+  var kAktif = String((appState.context && appState.context.kelas) || '1');
+  var bannerId = 'banner-proteksi-kelas';
+  var banner = document.getElementById(bannerId);
+  if (terkunci) {
+    if (!banner) {
+      banner = document.createElement('div');
+      banner.id = bannerId;
+      banner.className = 'no-print';
+      banner.style.cssText = 'position:fixed;bottom:56px;left:16px;z-index:9998;background:#fef2f2;border:1.5px solid #ef4444;color:#991b1b;padding:8px 12px;border-radius:10px;font-size:12px;box-shadow:0 4px 12px rgba(0,0,0,0.12);display:flex;align-items:center;gap:10px;';
+      document.body.appendChild(banner);
     }
+    banner.innerHTML = '<span>🔒 <strong>Mode Baca-Saja:</strong> Data Kelas ' + kAktif + ' dilindungi.</span>' +
+      '<button type="button" class="btn btn-amber btn-sm" onclick="window.konfirmasiAksesKelas(\'' + kAktif + '\', true);renderCurrentMenu();">🔑 Saya Guru Kelas ' + kAktif + '</button>';
+  } else if (banner) {
+    banner.remove();
+  }
+  var mainArea = document.getElementById('main-content') || document.querySelector('.main-content') || document.body;
+  if (mainArea) {
+    mainArea.querySelectorAll('button').forEach(function(btn) {
+      if (btn.closest('#banner-proteksi-kelas') || btn.closest('.sidebar') || btn.closest('.topbar')) return;
+      var txt = (btn.textContent || '').toLowerCase();
+      var oncl = (btn.getAttribute('onclick') || '').toLowerCase();
+      var isAksiUbah = /tambah|edit|hapus|simpan|hitung|sinkron|generate|ai|unggah|upload|kirim ke cloud|tarik data|reset/.test(txt) ||
+                       /open.*modal|delete|save|hitung|sync|upload|push/.test(oncl);
+      if (isAksiUbah) {
+        btn.disabled = terkunci;
+        btn.style.opacity = terkunci ? '0.45' : '';
+        btn.style.cursor = terkunci ? 'not-allowed' : '';
+        btn.title = terkunci ? ('Terkunci: Anda bukan Guru Kelas ' + kAktif) : '';
+      }
+    });
+  }
+};
+
+function updateContext(key, val) {
+  appState.context[key] = val;
+  if (key === 'kelas') {
+    appState.context.fase = kelasToFase(val);
+    const faseEl = document.getElementById('ctx-fase');
+    if (faseEl) faseEl.value = appState.context.fase;
+    window.konfirmasiAksesKelas(val, false);
+  }
+  if (key === 'fase') {
+    const currentFase = kelasToFase(appState.context.kelas);
+    if (currentFase !== val) {
+      const defaultK = val === 'Fase A' ? '1' : val === 'Fase B' ? '3' : '5';
+      appState.context.kelas = defaultK;
+      const kelasEl = document.getElementById('ctx-kelas');
+      if (kelasEl) kelasEl.value = defaultK;
+      window.konfirmasiAksesKelas(defaultK, false);
+    }
+  }
+  if (appState.asesmenConfig) {
+    appState.asesmenConfig.generatedOutput = null;
+  }
+  memoryFallback = appState;
+  try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(appState)); } catch (e) {}
+  renderCurrentMenu();
+  setTimeout(window.terapkanProteksiKelasUI, 60);
+}
 
     function openModal(title, htmlContent) {
       document.getElementById('modal-title').textContent = title;
