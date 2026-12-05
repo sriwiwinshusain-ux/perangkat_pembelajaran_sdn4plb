@@ -1971,7 +1971,7 @@ function viewDaftarNilaiBuiltIn() {
       }).join('') : ['<','tr><','td colspan="12" style="text-align:center;padding:18px;">Belum ada data siswa.<','/td><','/tr>'].join('')) +
       ['<','/tbody><','/table><','/div>'].join('');
   } else if (jenisNilai === 'formatif') {
-    const kolomNomor =;
+        const kolomNomor = Array(1, 2, 3, 4, 5, 6);
     const judulKonteks = menuUtama === 'asesmen_tp' ? 'Asesmen TP' : (menuUtama === 'asesmen_bab' ? 'Asesmen BAB' : 'SAS');
     kontenTabel =
       ['<','div style="margin-bottom:8px;font-size:12.5px;color:#4b5563;"><','b>Daftar Nilai Formatif ('].join('') + judulKonteks + [')<','/b> — Cakupan dicentang: <','b>'].join('') + escapeHtml(labelCakupan || 'Semua BAB & TP') + ['<','/b><','/div>'].join('') +
@@ -2006,7 +2006,7 @@ function viewDaftarNilaiBuiltIn() {
       ['<','/tbody><','/table><','/div>'].join('');
   } else {
     const judulKonteks = menuUtama === 'asesmen_tp' ? 'Asesmen TP' : (menuUtama === 'asesmen_bab' ? 'Asesmen BAB' : 'SAS');
-    const kolomNomor =;
+        const kolomNomor = Array(1, 2, 3, 4, 5, 6);
     kontenTabel =
       ['<','div style="margin-bottom:8px;font-size:12.5px;color:#4b5563;"><','b>Daftar Nilai Sumatif ('].join('') + judulKonteks + [')<','/b> — Cakupan dicentang: <','b>'].join('') + escapeHtml(labelCakupan || 'Semua BAB & TP') + ['<','/b><','/div>'].join('') +
       ['<','div class="table-wrap"><','table><','thead>'].join('') +
