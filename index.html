@@ -2156,16 +2156,58 @@ function dnEditSiswa(idx) {
 }
 
 function dnImportMassalSiswa() {
-  const teks = prompt('Salin (Copy) kolom daftar nama siswa dari Excel lalu tempel (Paste) di bawah ini (satu nama per baris):');
-  if (!teks || !teks.trim()) return;
+  const lama = document.getElementById('modal-paste-siswa-dn');
+  if (lama) lama.remove();
+  const overlay = document.createElement('div');
+  overlay.id = 'modal-paste-siswa-dn';
+  overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.55);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px;';
+  overlay.innerHTML =
+    ['<','div style="background:#fff;border-radius:12px;max-width:560px;width:100%;padding:18px 20px;box-shadow:0 10px 30px rgba(0,0,0,0.25);">'].join('') +
+      ['<','h3 style="margin:0 0 6px;font-size:16px;color:#1e293b;">📋 Tempel Data Siswa dari Excel<','/h3>'].join('') +
+      ['<','p style="margin:0 0 10px;font-size:12.5px;color:#475569;">Blok kolom <','b>Nama Siswa &amp; NISN<','/b> (atau 3 kolom: <','b>Nama, L/P, NISN<','/b>) di Excel, tekan <','b>Ctrl+C<','/b>, lalu tempel (<','b>Ctrl+V<','/b>) di bawah ini:<','/p>'].join('') +
+      ['<','textarea id="ta-paste-siswa-dn" rows="9" placeholder="Contoh (2 kolom dari Excel):\nAbdullah Tamui\t0148291021\nAlvian Sama\t0148291022" style="width:100%;padding:10px;border:1.5px solid #cbd5e1;border-radius:8px;font-size:13px;font-family:inherit;box-sizing:border-box;"><','/textarea>'].join('') +
+      ['<','div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px;">'].join('') +
+        ['<','button type="button" class="btn btn-red btn-sm" onclick="document.getElementById(\'modal-paste-siswa-dn\').remove()">Batal<','/button>'].join('') +
+        ['<','button type="button" class="btn btn-green btn-sm" onclick="dnProsesPasteSiswa()">✅ Masukkan ke Tabel<','/button>'].join('') +
+      ['<','/div>'].join('') +
+    ['<','/div>'].join('');
+  document.body.appendChild(overlay);
+  const ta = document.getElementById('ta-paste-siswa-dn');
+  if (ta) ta.focus();
+}
+
+function dnProsesPasteSiswa() {
+  const ta = document.getElementById('ta-paste-siswa-dn');
+  const teks = ta ? ta.value : '';
+  if (!teks || !teks.trim()) return alert('Silakan tempel daftar siswa terlebih dahulu.');
   const db = ensureDNStore();
   const baris = teks.split(/\r?\n/).map(function(b) { return b.trim(); }).filter(Boolean);
-  baris.forEach(function(nm, i) {
-    db.siswa.push({ id: 'sw_' + Date.now() + '_' + i, nis: '', nama: nm, jk: 'L' });
+  let masuk = 0;
+  baris.forEach(function(line, i) {
+    const kolom = line.split(/\t/).map(function(c) { return c.trim(); });
+    const nama = kolom[0] || '';
+    let jk = 'L';
+    let nis = '';
+    if (kolom.length >= 2) {
+      const k2 = kolom[1].toUpperCase();
+      if (k2 === 'L' || k2 === 'P' || k2.indexOf('PEREMPUAN') !== -1 || k2.indexOf('LAKI') !== -1) {
+        jk = (k2 === 'P' || k2.indexOf('PEREMPUAN') !== -1) ? 'P' : 'L';
+        nis = kolom[2] || '';
+      } else {
+        nis = kolom[1] || '';
+        if (kolom[2]) jk = (kolom[2].toUpperCase().indexOf('P') === 0) ? 'P' : 'L';
+      }
+    }
+    if (nama && nama.toLowerCase() !== 'nama' && nama.toLowerCase() !== 'nama siswa') {
+      db.siswa.push({ id: 'sw_' + Date.now() + '_' + i, nis: nis, nama: nama, jk: jk });
+      masuk++;
+    }
   });
+  const modal = document.getElementById('modal-paste-siswa-dn');
+  if (modal) modal.remove();
   saveState();
   renderCurrentMenu();
-  if (typeof showToast === 'function') showToast(baris.length + ' siswa berhasil ditambahkan!');
+  if (typeof showToast === 'function') showToast(masuk + ' siswa berhasil ditambahkan!');
 }
 
 function dnUpdateSiswa(idx, field, val) {
