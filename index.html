@@ -803,7 +803,7 @@
         <div class="context-field" id="wrap-ctx-semester" style="max-width:160px;">
           <label class="form-label">Semester</label>
           <select id="ctx-semester" class="form-control" onchange="updateContext('semester', this.value)">
-            <option value="1">Semester 1 (Ganjil)</option>
+            <option value="1">function renderCurrentMenu()</option>
             <option value="2">Semester 2 (Genap)</option>
           </select>
         </div>
@@ -1750,6 +1750,12 @@ function updateContext(key, val) {
     wrapKelas.classList.add('hidden');
     wrapSem.classList.add('hidden');
     wrapMapel.classList.add('hidden');
+          } else if (appState.activeMenu === 'prota') {
+    wrapFase.classList.add('hidden');
+    wrapKelas.classList.remove('hidden');
+    wrapSem.classList.add('hidden');
+    wrapMapel.classList.remove('hidden');
+
   } else if (appState.activeMenu === 'hari_efektif') {
     wrapFase.classList.add('hidden');
     wrapKelas.classList.remove('hidden');
@@ -4113,6 +4119,7 @@ function dnExportCSV() {
 
 function viewProta() {
   const { kelas, mapel } = appState.context;
+  
   let list = (appState.protaList || []).filter(p => p.kelas === kelas && p.mapel === mapel);
   if (!list.length) {
     syncProtaFromATP(true);
@@ -4132,35 +4139,43 @@ function viewProta() {
 
           <div class="table-wrap">
             <table>
-              <thead>
-                <tr>
-                  <th style="width:45px;">No</th>
-                  <th style="width:110px;">Semester</th>
-                  <th style="width:105px;">Kode TP</th>
-                  <th>Lingkup Materi / Pokok Bahasan</th>
-                  <th style="width:120px;">Alokasi Waktu</th>
-                  <th class="no-print" style="width:125px;">Aksi</th>
-                </tr>
-              </thead>
-              <tbody>
-                ${list.length ? list.map((item, idx) => `
-                  <tr>
-                    <td>${idx + 1}</td>
-                    <td><span class="badge ${item.semester === '1' ? 'badge-green' : 'badge-yellow'}">Semester ${item.semester}</span></td>
-                    <td><strong>${escapeHtml(item.kodeTp)}</strong></td>
-                    <td>${escapeHtml(item.materiPokok)}</td>
-                    <td><strong>${escapeHtml(item.jp)} JP</strong></td>
-                    <td class="no-print">
-                      <button type="button" class="btn btn-yellow btn-sm" onclick="openProtaModal('${item.id}')">Edit</button>
-                      <button type="button" class="btn btn-pink btn-sm" onclick="deleteProta('${item.id}')">Hapus</button>
-                    </td>
-                  </tr>
-                `).join('') : `<tr><td colspan="6" style="text-align:center;">Belum ada data Program Tahunan.</td></tr>`}
-                <tr style="background:#fef9c3;font-weight:900;">
-                  <td colspan="4" style="text-align:right;">JUMLAH TOTAL ALOKASI WAKTU DALAM 1 TAHUN AJARAN</td>
-                  <td colspan="2">${totalJp} JP</td>
-                </tr>
-              </tbody>
+                     <thead>
+          <tr>
+            <th style="width:45px;">No</th>
+            <th style="width:110px;">Semester</th>
+            <th style="width:105px;">Kode TP</th>
+            <th style="width:240px;">Lingkup Materi / Pokok Bahasan</th>
+            <th>Tujuan Pembelajaran (TP)</th>
+            <th style="width:110px;">Alokasi Waktu</th>
+            <th class="no-print" style="width:125px;">Aksi</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${list.length ? list.map((item, idx) => {
+            const rawTeks = String(item.materiPokok || '');
+            const idxTitikDua = rawTeks.indexOf(':');
+            const lingkupMateri = idxTitikDua !== -1 ? rawTeks.slice(0, idxTitikDua).trim() : rawTeks;
+            const tujuanPembelajaran = idxTitikDua !== -1 ? rawTeks.slice(idxTitikDua + 1).trim() : (item.tp || '-');
+            return `
+            <tr>
+              <td>${idx + 1}</td>
+              <td><span class="badge ${item.semester === '1' ? 'badge-green' : 'badge-yellow'}">Semester ${item.semester}</span></td>
+              <td><strong>${escapeHtml(item.kodeTp)}</strong></td>
+              <td><strong>${escapeHtml(lingkupMateri)}</strong></td>
+              <td>${escapeHtml(tujuanPembelajaran)}</td>
+              <td><strong>${escapeHtml(item.jp)} JP</strong></td>
+              <td class="no-print">
+                <button type="button" class="btn btn-yellow btn-sm" onclick="openProtaModal('${item.id}')">Edit</button>
+                <button type="button" class="btn btn-pink btn-sm" onclick="deleteProta('${item.id}')">Hapus</button>
+              </td>
+            </tr>
+          `;
+          }).join('') : `<tr><td colspan="7" style="text-align:center;">Belum ada data Program Tahunan.</td></tr>`}
+          <tr style="background:#fef9c3;font-weight:900;">
+            <td colspan="5" style="text-align:right;">JUMLAH TOTAL ALOKASI WAKTU DALAM 1 TAHUN AJARAN</td>
+            <td colspan="2">${totalJp} JP</td>
+          </tr>
+        </tbody>
             </table>
           </div>
           ${renderTandaTangan()}
