@@ -2019,7 +2019,7 @@ function viewDaftarNilaiBuiltIn() {
         ['<','th style="width:45px;background:#1e3a8a;color:#fff;">No<','/th>'].join('') +
         ['<','th style="width:110px;background:#1e3a8a;color:#fff;">NIS/NISN<','/th>'].join('') +
         ['<','th style="min-width:190px;text-align:left;background:#1e3a8a;color:#fff;">Nama Peserta Didik<','/th>'].join('') +
-        ['<','th style="width:90px;background:#0f4c81;color:#fff;">Rata Formatif<','/th>'].join('') +
+       
         ['<','th style="width:80px;background:#0f4c81;color:#fff;">SAS<','/th>'].join('') +
         ['<','th style="width:90px;background:#0f4c81;color:#fff;">Rata Sumatif<','/th>'].join('') +
         ['<','th style="width:95px;background:#166534;color:#fff;">Nilai Rapor<','/th>'].join('') +
@@ -2031,13 +2031,13 @@ function viewDaftarNilaiBuiltIn() {
             ['<','td style="text-align:center;">'].join('') + (idx + 1) + ['<','/td>'].join('') +
             ['<','td style="text-align:center;">'].join('') + escapeHtml(s.nis || '-') + ['<','/td>'].join('') +
             ['<','td>','<','strong>'].join('') + escapeHtml(s.nama) + ['<','/strong>','<','/td>'].join('') +
-            ['<','td style="text-align:center;">'].join('') + r.rataFormatif + ['<','/td>'].join('') +
+        
             ['<','td style="text-align:center;">'].join('') + r.nilaiSas + ['<','/td>'].join('') +
             ['<','td style="text-align:center;">'].join('') + r.rataSumatif + ['<','/td>'].join('') +
             ['<','td style="text-align:center;font-weight:700;background:#f0fdf4;color:#166534;font-size:14px;">'].join('') + r.nilaiAkhir + ['<','/td>'].join('') +
             ['<','td style="font-size:12px;">'].join('') + escapeHtml(r.deskripsi) + ['<','/td>'].join('') +
             ['<','/tr>'].join('');
-        }).join('') : ['<','tr>','<','td colspan="8" style="text-align:center;padding:18px;">Silakan isi data siswa terlebih dahulu.<','/td>','<','/tr>'].join('')) +
+        }).join('') : ['<','tr>','<','td colspan="7" style="text-align:center;padding:18px;">Silakan isi data siswa terlebih dahulu.<','/td>','<','/tr>'].join('')) +
         ['<','/tbody>','<','/table>','<','/div>'].join('');
     } else {
       kontenTabel =
@@ -2300,31 +2300,35 @@ function hitungRekapMapelDN(db, mapelNama, siswaId) {
   const sumber = getSumberTPDanBabDN(appState.context.kelas, appState.context.semester, mapelNama);
   const listTP = sumber.listTP || [];
 
-  let fSum = 0, fCnt = 0;
-  Object.keys(ns).forEach(function(k) {
-    if (k.indexOf('_f_') !== -1) {
-      const v = parseFloat(ns[k]);
-      if (!isNaN(v)) { fSum += v; fCnt++; }
-    }
+  const mapLabelTP = {};
+  listTP.forEach(function(tp) {
+    if (tp.kode) mapLabelTP[tp.kode] = (tp.label || tp.kode).toLowerCase();
   });
-  const rFormatif = fCnt ? (fSum / fCnt) : null;
 
+  // Hitung murni dari seluruh nilai Sumatif (TP, BAB, dan SAS)
   const daftarSum = [];
   let tpTertinggi = null, tpTerendah = null;
 
-  listTP.forEach(function(tp) {
-    const vTp = parseFloat(ns['asesmen_tp_' + tp.kode + '_sam']);
-    const vBab = tp.bab ? parseFloat(ns['asesmen_bab_' + tp.bab + '_s_' + tp.kode]) : NaN;
-    const val = !isNaN(vTp) ? vTp : (!isNaN(vBab) ? vBab : NaN);
+  Object.keys(ns).forEach(function(k) {
+    const isSumatif = !/(_f_|_f\d+|formatif)/i.test(k) && (k.endsWith('_sam') || k.indexOf('_s_') !== -1 || /sumatif/i.test(k));
+    if (isSumatif) {
+      const val = parseFloat(ns[k]);
+      if (!isNaN(val)) {
+        daftarSum.push(val);
 
-    if (!isNaN(val)) {
-      daftarSum.push(val);
-      const labelTp = (tp.label || tp.kode || '').toLowerCase();
-      if (!tpTertinggi || val > tpTertinggi.nilai) tpTertinggi = { nilai: val, label: labelTp };
-      if (!tpTerendah || val < tpTerendah.nilai) tpTerendah = { nilai: val, label: labelTp };
+        let kodeCocok = '';
+        Object.keys(mapLabelTP).forEach(function(kd) {
+          if (k.indexOf(kd) !== -1) kodeCocok = kd;
+        });
+        const labelTp = kodeCocok ? mapLabelTP[kodeCocok] : (listTP[0] ? (listTP[0].label || listTP[0].kode).toLowerCase() : 'materi pembelajaran');
+
+        if (!tpTertinggi || val > tpTertinggi.nilai) tpTertinggi = { nilai: val, label: labelTp };
+        if (!tpTerendah || val < tpTerendah.nilai) tpTerendah = { nilai: val, label: labelTp };
+      }
     }
   });
 
+  // Tambahkan nilai SAS jika diisi
   const vSas = parseFloat(ns['sas_utama']);
   if (!isNaN(vSas)) daftarSum.push(vSas);
 
@@ -2332,11 +2336,10 @@ function hitungRekapMapelDN(db, mapelNama, siswaId) {
     ? (daftarSum.reduce(function(a, b) { return a + b; }, 0) / daftarSum.length)
     : null;
 
-  const kompRapor = [rFormatif, rataSumatifNum].filter(function(x) { return x !== null; });
-  const nilaiAkhir = kompRapor.length
-    ? Math.round(kompRapor.reduce(function(a, b) { return a + b; }, 0) / kompRapor.length)
-    : null;
+  // Nilai Akhir Rapor murni dari Rata-rata Sumatif
+  const nilaiAkhir = rataSumatifNum !== null ? Math.round(rataSumatifNum) : null;
 
+  // Susun Deskripsi Otomatis Kurikulum Merdeka
   let deskripsi = '-';
   if (nilaiAkhir !== null) {
     const target = tpTertinggi ? tpTertinggi.label : (listTP[0] ? (listTP[0].label || listTP[0].kode).toLowerCase() : 'materi pembelajaran');
@@ -2350,14 +2353,12 @@ function hitungRekapMapelDN(db, mapelNama, siswaId) {
   }
 
   return {
-    rataFormatif: rFormatif !== null ? rFormatif.toFixed(1) : '-',
     rataSumatif: rataSumatifNum !== null ? rataSumatifNum.toFixed(1) : '-',
     nilaiSas: !isNaN(vSas) ? vSas : '-',
     nilaiAkhir: nilaiAkhir !== null ? nilaiAkhir : '-',
     deskripsi: deskripsi
   };
 }
-
 
 function dnTambahSiswa() {
   const nama = prompt('Masukkan Nama Lengkap Siswa:');
