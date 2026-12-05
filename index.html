@@ -2265,7 +2265,7 @@ function viewDaftarNilaiBuiltIn() {
     ['<','/div>'].join('')
   ) : '';
 
-  const panelPilihanAsesmen = (menuUtama !== 'siswa') ? (
+    const panelPilihanAsesmen = (menuUtama !== 'siswa' && menuUtama !== 'rekapan') ? (
     ['<','div class="no-print" style="background:#fffbeb;border:1.5px solid #f59e0b;border-radius:10px;padding:12px 14px;margin-bottom:14px;display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;align-items:start;">'].join('') +
       ['<','div>'].join('') +
         ['<','label style="display:block;font-size:12px;font-weight:700;color:#92400e;margin-bottom:4px;">📂 Pilih Asesmen:<','/label>'].join('') +
@@ -2274,7 +2274,7 @@ function viewDaftarNilaiBuiltIn() {
           ['<','option value="asesmen_bab"'].join('') + (menuUtama === 'asesmen_bab' ? ' selected' : '') + ['>Asesmen BAB<','/option>'].join('') +
           ['<','option value="sas"'].join('') + (menuUtama === 'sas' ? ' selected' : '') + ['>SAS<','/option>'].join('') +
           ['<','option value="kokurikuler"'].join('') + (menuUtama === 'kokurikuler' ? ' selected' : '') + ['>Kokurikuler<','/option>'].join('') +
-             ['<','option value="rekapan"'].join('') + (menuUtama === 'rekapan' ? ' selected' : '') + ['>📊 Rekapan Nilai (Leger)<','/option>'].join('') +
+            
         ['<','/select>'].join('') +
         kotakFormatifSumatif +
       ['<','/div>'].join('') +
@@ -2284,11 +2284,13 @@ function viewDaftarNilaiBuiltIn() {
 
   return (
     ['<','div class="card"><','div class="card-header" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;"><','div><','div class="card-title">📊 Daftar Nilai &amp; Kokurikuler — Kelas '].join('') + escapeHtml(kelas) + ' • Semester ' + escapeHtml(sem) + ['<','/div><','div style="font-size:12.5px;color:#6b7280;margin-top:2px;">Mata Pelajaran Aktif: <','b>'].join('') + escapeHtml(mapel) + ['<','/b><','/div><','/div><','div class="no-print" style="display:flex;gap:8px;flex-wrap:wrap;">'].join('') +
-      ['<','button type="button" class="btn btn-sm '].join('') + (menuUtama !== 'siswa' ? 'btn-red' : '') + ['" onclick="window._dnMenuUtama=\'asesmen_tp\';renderCurrentMenu();">📊 Input Nilai &amp; Asesmen<','/button>'].join('') +
-      ['<','button type="button" class="btn btn-sm '].join('') + (menuUtama === 'siswa' ? 'btn-red' : '') + ['" onclick="window._dnMenuUtama=\'siswa\';renderCurrentMenu();">👥 Data Master Siswa ('].join('') + db.siswa.length + [')<','/button>'].join('') +
+          ['<','button type="button" class="btn btn-sm '].join('') + (menuUtama !== 'siswa' && menuUtama !== 'rekapan' ? 'btn-red' : '') + ['" onclick="window._dnMenuUtama=\'asesmen_tp\';renderCurrentMenu();">📊 Input Nilai & Asesmen<','/button>'].join('') +
+      ['<','button type="button" class="btn btn-sm '].join('') + (menuUtama === 'siswa' ? 'btn-red' : '') + ['" onclick="window._dnMenuUtama=\'siswa\';renderCurrentMenu();">👥 Data Master Siswa (' + db.siswa.length + ')<','/button>'].join('') +
       ['<','button type="button" class="btn btn-amber btn-sm" onclick="dnExportCSV()">📥 Unduh Excel (CSV)<','/button>'].join('') +
       ['<','button type="button" class="btn btn-green btn-sm" onclick="window.print()">🖨️ Cetak / Simpan PDF<','/button>'].join('') +
+      ['<','button type="button" class="btn btn-sm '].join('') + (menuUtama === 'rekapan' ? 'btn-red' : '') + ['" onclick="window._dnMenuUtama=\'rekapan\';renderCurrentMenu();">📋 Rekapan Nilai (Leger)<','/button>'].join('') +
     ['<','/div><','/div>'].join('') +
+    kotakModeRekap +
     panelPilihanAsesmen +
     kontenTabel +
     ['<','/div>'].join('')
