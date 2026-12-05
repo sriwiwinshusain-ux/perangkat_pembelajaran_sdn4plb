@@ -2005,21 +2005,43 @@ function viewDaftarNilaiBuiltIn() {
           }).join('') + ['<','/tr>'].join('');
       }).join('') : ['<','tr><','td colspan="12" style="text-align:center;padding:18px;">Belum ada data siswa.<','/td><','/tr>'].join('')) +
       ['<','/tbody><','/table><','/div>'].join('');
+  } else if (menuUtama === 'sas') {
+    kontenTabel =
+      ['<','div style="margin-bottom:8px;font-size:12.5px;color:#4b5563;"><','b>Daftar Nilai Sumatif Akhir Semester (SAS)<','/b> — Cakupan dicentang: <','b>'].join('') + escapeHtml(labelCakupan) + ['<','/b><','/div>'].join('') +
+      ['<','div class="table-wrap"><','table><','thead><','tr>'].join('') +
+      ['<','th style="width:45px;background:#7f1d1d;color:#fff;">No<','/th>'].join('') +
+      ['<','th style="min-width:210px;text-align:left;background:#7f1d1d;color:#fff;">Nama Peserta Didik<','/th>'].join('') +
+      ['<','th style="min-width:220px;text-align:center;background:#0f4c81;color:#fff;">Sumatif Akhir Semester (SAS)<','/th>'].join('') +
+      ['<','th style="width:120px;text-align:center;background:#166534;color:#fff;">Rata Sumatif<','/th>'].join('') +
+      ['<','th class="no-print" style="width:75px;text-align:center;background:#7f1d1d;color:#fff;">Aksi<','/th>'].join('') +
+      ['<','/tr><','/thead><','tbody>'].join('') +
+      (db.siswa.length ? db.siswa.map(function(s, idx) {
+        const ns = nilaiMapel[s.id] || {};
+        const vSas = parseFloat(ns['sas_utama']);
+        const rataSas = !isNaN(vSas) ? vSas.toFixed(1) : '-';
+        return ['<','tr>'].join('') +
+          ['<','td style="text-align:center;">'].join('') + (idx + 1) + ['<','/td>'].join('') +
+          ['<','td><','strong>'].join('') + escapeHtml(s.nama) + ['<','/strong><','/td>'].join('') +
+          ['<','td style="text-align:center;padding:5px;"><','input type="number" min="0" max="100" value="'].join('') + (ns['sas_utama'] ?? '') + '" style="width:78px;text-align:center;padding:5px;border:1.5px solid #cbd5e1;border-radius:6px;font-weight:700;" onchange="dnSetNilai(\'' + escapeHtml(mapel) + '\',\'' + escapeHtml(s.id) + '\',\'sas_utama\',this.value)">' + ['<','/td>'].join('') +
+          ['<','td style="text-align:center;font-weight:700;color:#166534;">'].join('') + rataSas + ['<','/td>'].join('') +
+          ['<','td class="no-print" style="text-align:center;"><','button type="button" class="btn btn-red btn-sm" title="Kosongkan nilai SAS siswa ini" onclick="dnSetNilai(\''].join('') + escapeHtml(mapel) + '\',\'' + escapeHtml(s.id) + ['\',\'sas_utama\',\'\');renderCurrentMenu();">🗑️<','/button><','/td>'].join('') +
+        ['<','/tr>'].join('');
+      }).join('') : ['<','tr><','td colspan="5" style="text-align:center;padding:18px;">Silakan isi nama siswa terlebih dahulu pada tombol <','b>👥 Data Master Siswa<','/b> di atas.<','/td><','/tr>'].join('')) +
+      ['<','/tbody><','/table><','/div>'].join('');
   } else if (jenisNilai === 'formatif') {
-    const judulKonteks = menuUtama === 'asesmen_tp' ? 'Asesmen TP' : (menuUtama === 'asesmen_bab' ? 'Asesmen BAB' : 'SAS');
+    const judulKonteks = menuUtama === 'asesmen_tp' ? 'Asesmen TP' : 'Asesmen BAB';
     const kolomFormatif = (menuUtama === 'asesmen_bab')
       ? tpDalamBabAktif.map(function(tp) { return { id: tp.kode, header: tp.kode, title: tp.label }; })
-      : (menuUtama === 'sas')
-      ? tpSasAktif.map(function(tp) { return { id: tp.kode, header: tp.kode, title: tp.label }; })
       : Array(1, 2, 3, 4, 5, 6).map(function(n) { return { id: String(n), header: String(n), title: 'Penilaian ke-' + n }; });
 
     kontenTabel =
       ['<','div style="margin-bottom:8px;font-size:12.5px;color:#4b5563;"><','b>Daftar Nilai Formatif ('].join('') + judulKonteks + [')<','/b> — Aktif: <','b>'].join('') + escapeHtml(labelCakupan) + ['<','/b><','/div>'].join('') +
       ['<','div class="table-wrap"><','table><','thead><','tr>'].join('') +
-           ['<','th style="min-width:190px;text-align:left;">Nama Siswa<','/th>'].join('') +
-      ['<','th style="width:95px;">Jenis Kelamin<','/th>'].join('') +
-      ['<','th style="width:115px;">NISN<','/th>'].join('') +
-      kolomFormatif.map(function(k) { return ['<','th style="min-width:68px;" title="'].join('') + escapeHtml(k.title) + '">' + escapeHtml(k.header) + ['<','/th>'].join(''); }).join('') +
+      ['<','th style="width:45px;">No<','/th>'].join('') +
+      ['<','th style="min-width:190px;text-align:left;">Nama Siswa<','/th>'].join('') +
+      ['<','th style="width:105px;">Jenis Kelamin<','/th>'].join('') +
+      ['<','th style="width:120px;">NISN<','/th>'].join('') +
+      kolomFormatif.map(function(k) { return ['<','th style="min-width:72px;" title="'].join('') + escapeHtml(k.title) + '">' + escapeHtml(k.header) + ['<','/th>'].join(''); }).join('') +
       ['<','th style="width:85px;background:#fef3c7;color:#1e293b;">Nilai<','/th>'].join('') +
       ['<','/tr><','/thead><','tbody>'].join('') +
       (db.siswa.length ? db.siswa.map(function(s, idx) {
@@ -2038,19 +2060,17 @@ function viewDaftarNilaiBuiltIn() {
           ['<','td style="text-align:center;">'].join('') + escapeHtml(s.nis || '-') + ['<','/td>'].join('') +
           kolomFormatif.map(function(k) {
             const keyCol = scopePrefix + 'f_' + k.id;
-            return ['<','td style="text-align:center;padding:3px;"><','input type="number" min="0" max="100" value="'].join('') + (ns[keyCol] ?? '') + '" style="width:60px;text-align:center;padding:4px;border:1px solid #d1d5db;border-radius:4px;" onchange="dnSetNilai(\'' + escapeHtml(mapel) + '\',\'' + escapeHtml(s.id) + '\',\'' + escapeHtml(keyCol) + '\',this.value)">' + ['<','/td>'].join('');
+            return ['<','td style="text-align:center;padding:3px;"><','input type="number" min="0" max="100" value="'].join('') + (ns[keyCol] ?? '') + '" style="width:62px;text-align:center;padding:4px;border:1px solid #d1d5db;border-radius:4px;" onchange="dnSetNilai(\'' + escapeHtml(mapel) + '\',\'' + escapeHtml(s.id) + '\',\'' + escapeHtml(keyCol) + '\',this.value)">' + ['<','/td>'].join('');
           }).join('') +
           ['<','td style="text-align:center;font-weight:700;background:#fffbeb;">'].join('') + nilaiFormatif + ['<','/td>'].join('') +
         ['<','/tr>'].join('');
       }).join('') : ['<','tr><','td colspan="'].join('') + (kolomFormatif.length + 5) + ['" style="text-align:center;padding:18px;">Silakan isi nama siswa terlebih dahulu pada tombol <','b>👥 Data Master Siswa<','/b> di atas.<','/td><','/tr>'].join('')) +
       ['<','/tbody><','/table><','/div>'].join('');
   } else {
-    const judulKonteks = menuUtama === 'asesmen_tp' ? 'Asesmen TP' : (menuUtama === 'asesmen_bab' ? 'Asesmen BAB' : 'SAS');
+    const judulKonteks = menuUtama === 'asesmen_tp' ? 'Asesmen TP' : 'Asesmen BAB';
     const kolomMateriSum = (menuUtama === 'asesmen_bab')
       ? tpDalamBabAktif.map(function(tp) { return { id: scopePrefix + 's_' + tp.kode, header: tp.kode, title: tp.label }; })
-      : (menuUtama === 'asesmen_tp')
-      ? [{ id: scopePrefix + 'sam', header: (activeSingleItem ? activeSingleItem.kode : 'Sumatif TP'), title: (activeSingleItem ? activeSingleItem.label : 'Sumatif Akhir TP') }]
-      : tpSasAktif.map(function(tp) { return { id: 'sas_s_' + tp.kode, header: tp.kode, title: tp.label }; });
+      : Array({ id: scopePrefix + 'sam', header: (activeSingleItem ? activeSingleItem.kode : 'Sumatif TP'), title: (activeSingleItem ? activeSingleItem.label : 'Sumatif Akhir TP') });
     const tampilKolomSAS = (menuUtama !== 'asesmen_bab');
     const totalSubKolom = kolomMateriSum.length + (tampilKolomSAS ? 1 : 0) + 1;
     const judulGrupNilai = (menuUtama === 'asesmen_bab') ? 'Asesmen Akhir BAB' : 'Nilai';
@@ -2059,10 +2079,10 @@ function viewDaftarNilaiBuiltIn() {
       ['<','div style="margin-bottom:8px;font-size:12.5px;color:#4b5563;"><','b>Daftar Nilai Sumatif ('].join('') + judulKonteks + [')<','/b> — Aktif: <','b>'].join('') + escapeHtml(labelCakupan) + ['<','/b><','/div>'].join('') +
       ['<','div class="table-wrap"><','table><','thead>'].join('') +
       ['<','tr>'].join('') +
-      ['<','th rowspan="2" style="width:40px;">No.<','/th>'].join('') +
+      ['<','th rowspan="2" style="width:45px;">No.<','/th>'].join('') +
       ['<','th rowspan="2" style="min-width:185px;text-align:left;">Nama Siswa<','/th>'].join('') +
-      ['<','th rowspan="2" style="width:95px;">Jenis Kelamin<','/th>'].join('') +
-      ['<','th rowspan="2" style="width:110px;">NISN<','/th>'].join('') +
+      ['<','th rowspan="2" style="width:105px;">Jenis Kelamin<','/th>'].join('') +
+      ['<','th rowspan="2" style="width:115px;">NISN<','/th>'].join('') +
       ['<','th colspan="'].join('') + totalSubKolom + ['" style="text-align:center;background:#1e3a8a;color:#fff;">'].join('') + judulGrupNilai + ['<','/th>'].join('') +
       ['<','th rowspan="2" style="width:95px;background:#dcfce7;color:#1e293b;">Nilai Akhir Rapor<','/th>'].join('') +
       ['<','th rowspan="2" style="min-width:230px;text-align:left;">Deskripsi<','/th>'].join('') +
@@ -2079,8 +2099,6 @@ function viewDaftarNilaiBuiltIn() {
         const ns = nilaiMapel[s.id] || {};
         const kunciFmt = (menuUtama === 'asesmen_bab')
           ? tpDalamBabAktif.map(function(tp) { return scopePrefix + 'f_' + tp.kode; })
-          : (menuUtama === 'sas')
-          ? tpSasAktif.map(function(tp) { return scopePrefix + 'f_' + tp.kode; })
           : Array(1, 2, 3, 4, 5, 6).map(function(n) { return scopePrefix + 'f_' + n; });
         let fSum = 0, fCnt = 0;
         kunciFmt.forEach(function(kf) {
@@ -2106,8 +2124,6 @@ function viewDaftarNilaiBuiltIn() {
 
         const targetDeskripsi = (menuUtama === 'asesmen_bab' && tpDalamBabAktif.length)
           ? tpDalamBabAktif[0].label
-          : (menuUtama === 'sas' && tpSasAktif.length)
-          ? tpSasAktif[0].label
           : (activeSingleItem ? activeSingleItem.label : (listTP.length ? listTP[0].label : ''));
         let deskripsi = '-';
         if (nilaiRapor !== '-' && targetDeskripsi) {
