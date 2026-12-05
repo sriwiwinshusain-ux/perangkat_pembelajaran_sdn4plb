@@ -6833,14 +6833,27 @@ window.simpanBatchAtpCeklis = function(e) {
       barKecil.style.display = "flex";
       teksKecilEl.innerText = "✅ Cloud Aktif";
 
-      if (cloudData && typeof cloudData === "object" && !cloudData.error) {
-        let berubah = false;
-        for (const key in cloudData) {
-          if (cloudData[key] !== null && localStorage.getItem(key) !== cloudData[key]) {
-            localStorage.setItem(key, cloudData[key]);
-            berubah = true;
+         if (cloudData && typeof cloudData === "object" && !cloudData.error) {
+      let berubah = false;
+      for (const key in cloudData) {
+        if (cloudData[key] !== null && localStorage.getItem(key) !== cloudData[key]) {
+          // Pelindung: Jangan timpa data lokal yang sudah kaya dengan data template awal dari Cloud
+          if (key === STORAGE_KEY) {
+            try {
+              const lokalObj = JSON.parse(localStorage.getItem(key) || 'null');
+              const cloudObj = JSON.parse(cloudData[key] || 'null');
+              const jmlLokal = lokalObj ? ((lokalObj.analisisList || []).length + (lokalObj.atpList || []).length) : 0;
+              const jmlCloud = cloudObj ? ((cloudObj.analisisList || []).length + (cloudObj.atpList || []).length) : 0;
+              if (jmlLokal > 3 && jmlCloud <= 2) {
+                console.warn('Penimpaan dibatalkan: Data lokal lebih lengkap daripada Cloud.');
+                continue;
+              }
+            } catch (errCek) {}
           }
+          localStorage.setItem(key, cloudData[key]);
+          berubah = true;
         }
+      }
         lastJsonSent = JSON.stringify(cloudData);
         cloudSudahTarik = true;
         if (berubah && !sessionStorage.getItem("sudah_reload_cloud")) {
@@ -6858,8 +6871,9 @@ window.simpanBatchAtpCeklis = function(e) {
     }
   }
 
-  async function kirimKeCloud() {
+   async function kirimKeCloud() {
     if (isSyncing || !cloudSudahTarik || (!auth.currentUser && !currentToken)) return;
+    if (window.isKelasTerkunci && window.isKelasTerkunci()) return;
     const semuaData = {};
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i);
@@ -6867,6 +6881,21 @@ window.simpanBatchAtpCeklis = function(e) {
         semuaData[k] = localStorage.getItem(k);
       }
     }
+    // Pelindung Keras: Cegah pengiriman jika data masih berupa template awal (belum ada inputan nyata)
+    try {
+      const utamaRaw = semuaData[STORAGE_KEY];
+      if (utamaRaw) {
+        const utamaObj = JSON.parse(utamaRaw);
+        const totalIsi = (utamaObj.analisisList || []).length + (utamaObj.atpList || []).length;
+        const isMasihTemplate = (utamaObj.atpList || []).length <= 2 &&
+                                (utamaObj.atpList || []).every(a => String(a.id || '').indexOf('atp_') === 0 && String(a.tujuanPembelajaran || '').indexOf('di lingkungan SDN 4 Pulubala') !== -1);
+        if (totalIsi === 0 || isMasihTemplate) {
+          console.warn('Kirim ke Cloud dibatalkan otomatis: Data masih template awal.');
+          return;
+        }
+      }
+    } catch (eCekKirim) {}
+
     const currentJson = JSON.stringify(semuaData);
     if (currentJson === "{}" || currentJson === lastJsonSent) return;
 
