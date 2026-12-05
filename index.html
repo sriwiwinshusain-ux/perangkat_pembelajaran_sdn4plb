@@ -1970,8 +1970,7 @@ function viewDaftarNilaiBuiltIn() {
       selectedKeys = autoKeys;
       chkState.selected = autoKeys;
       if (typeof saveAppState === 'function') saveAppState();
-      window._dnManualSync[syncFlagKey] = true;
-    }
+         }
   }
 
   const allKeysEncoded = encodeURIComponent(JSON.stringify(daftarChecklist.map(function(d) { return d.key; })));
@@ -2281,7 +2280,8 @@ function viewDaftarNilaiBuiltIn() {
 
         ['<','div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:6px;flex-wrap:wrap;">'].join('') +
         ['<','span style="font-size:12px;font-weight:700;color:#92400e;">'].join('') + judulChecklist + ['<','/span>'].join('') +
-        tombolBulkChecklist +
+               ['<','span style="font-size:11px;font-weight:700;color:#166534;background:#dcfce7;padding:2px 8px;border-radius:999px;border:1px solid #86efac;">🔒 Otomatis dari Menu Soal<','/span>'].join('') +
+
       ['<','/div>'].join('') +
       ['<','div style="max-height:145px;overflow-y:auto;display:flex;flex-direction:column;gap:4px;">'].join('') +
         daftarChecklist.map(function(item) {
@@ -2289,8 +2289,8 @@ function viewDaftarNilaiBuiltIn() {
           const handler = isSingleSelect
             ? 'dnSelectSingle(\'' + chkState.ctxKey + '\',\'' + escapeHtml(item.key) + '\')'
             : 'dnToggleCheck(\'' + chkState.ctxKey + '\',\'' + escapeHtml(item.key) + '\',this.checked)';
-          return ['<','label style="display:flex;align-items:flex-start;gap:7px;font-size:12.5px;cursor:pointer;padding:4px 6px;border-radius:5px;border:1px solid '].join('') + (checked ? '#f59e0b' : 'transparent') + ';background:' + (checked ? '#fef3c7' : '#f8fafc') + ['">'].join('') +
-            ['<','input type="checkbox" '].join('') + (checked ? 'checked ' : '') + 'style="margin-top:2px;accent-color:#b45309;" onchange="' + handler + '">' +
+                   return ['<','label style="display:flex;align-items:flex-start;gap:7px;font-size:12.5px;cursor:not-allowed;opacity:0.9;padding:4px 6px;border-radius:5px;border:1px solid '].join('') + (checked ? '#f59e0b;background:#fef3c7;' : '#e5e7eb;background:#f9fafb;') + ['">'].join('') +
+            ['<','input type="checkbox" disabled '].join('') + (checked ? 'checked ' : '') + ['style="margin-top:2px;accent-color:#b45309;cursor:not-allowed;">'].join('') +
             ['<','span style="font-weight:'].join('') + (checked ? '600' : '400') + ';">' + escapeHtml(item.teks) + ['<','/span><','/label>'].join('');
         }).join('') +
       ['<','/div>'].join('') +
