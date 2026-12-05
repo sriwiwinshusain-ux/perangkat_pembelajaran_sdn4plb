@@ -6854,16 +6854,22 @@ window.simpanBatchAtpCeklis = function(e) {
           berubah = true;
         }
       }
-        lastJsonSent = JSON.stringify(cloudData);
-        cloudSudahTarik = true;
-        if (berubah && !sessionStorage.getItem("sudah_reload_cloud")) {
-          sessionStorage.setItem("sudah_reload_cloud", "1");
-          location.reload();
-          return;
-        } else {
-          sessionStorage.removeItem("sudah_reload_cloud");
-        }
-      } else {
+             lastJsonSent = JSON.stringify(cloudData);
+      cloudSudahTarik = true;
+      if (berubah) {
+        try {
+          const rawState = localStorage.getItem(STORAGE_KEY);
+          if (rawState && typeof appState === 'object') {
+            const parsed = JSON.parse(rawState);
+            const menuSekarang = appState.activeMenu;
+            const konteksSekarang = appState.context;
+            Object.assign(appState, parsed);
+            if (menuSekarang) appState.activeMenu = menuSekarang;
+            if (konteksSekarang) appState.context = konteksSekarang;
+            if (typeof renderCurrentMenu === 'function') renderCurrentMenu();
+          }
+        } catch (eSyncAwal) {}
+      }
         cloudSudahTarik = true;
       }
     } catch (e) {
@@ -6881,16 +6887,14 @@ window.simpanBatchAtpCeklis = function(e) {
         semuaData[k] = localStorage.getItem(k);
       }
     }
-    // Pelindung Keras: Cegah pengiriman jika data masih berupa template awal (belum ada inputan nyata)
+       // Pelindung: Cegah pengiriman hanya jika data benar-benar kosong melompong
     try {
       const utamaRaw = semuaData[STORAGE_KEY];
       if (utamaRaw) {
         const utamaObj = JSON.parse(utamaRaw);
         const totalIsi = (utamaObj.analisisList || []).length + (utamaObj.atpList || []).length;
-        const isMasihTemplate = (utamaObj.atpList || []).length <= 2 &&
-                                (utamaObj.atpList || []).every(a => String(a.id || '').indexOf('atp_') === 0 && String(a.tujuanPembelajaran || '').indexOf('di lingkungan SDN 4 Pulubala') !== -1);
-        if (totalIsi === 0 || isMasihTemplate) {
-          console.warn('Kirim ke Cloud dibatalkan otomatis: Data masih template awal.');
+        if (totalIsi === 0) {
+          console.warn('Kirim ke Cloud dibatalkan otomatis: Data kosong.');
           return;
         }
       }
@@ -6944,10 +6948,30 @@ window.simpanBatchAtpCeklis = function(e) {
       const cloudJson = JSON.stringify(cloudData);
       
 
-      let adaPerubahan = false;
+           let adaPerubahan = false;
+      const kelasAktif = String((appState && appState.context && appState.context.kelas) || '');
+      const sedangModeEdit = !(window.isKelasTerkunci && window.isKelasTerkunci());
+
       for (const key in cloudData) {
         if (cloudData[key] !== null && cloudData[key] !== undefined) {
-          const nilaiStr = typeof cloudData[key] === "string" ? cloudData[key] : JSON.stringify(cloudData[key]);
+          let nilaiStr = typeof cloudData[key] === "string" ? cloudData[key] : JSON.stringify(cloudData[key]);
+
+          // Smart Merge: Jika guru sedang dalam Mode Edit di kelas aktif, jangan timpa data kelas aktif dari Cloud
+          if (key === STORAGE_KEY && sedangModeEdit && kelasAktif && typeof appState === "object") {
+            try {
+              const cloudObj = JSON.parse(nilaiStr);
+              const daftarKunciPerKelas = ['analisisList', 'atpList', 'kktpList', 'protaList', 'prosemList', 'rpmList', 'materiList', 'asesmenList', 'jurnalList', 'supervisiList'];
+              daftarKunciPerKelas.forEach(function(listKey) {
+                if (Array.isArray(cloudObj[listKey]) && Array.isArray(appState[listKey])) {
+                  const dataKelasLainDariCloud = cloudObj[listKey].filter(function(it) { return String(it.kelas || '') !== kelasAktif; });
+                  const dataKelasAktifLokal = appState[listKey].filter(function(it) { return String(it.kelas || '') === kelasAktif; });
+                  cloudObj[listKey] = dataKelasLainDariCloud.concat(dataKelasAktifLokal);
+                }
+              });
+              nilaiStr = JSON.stringify(cloudObj);
+            } catch (eMergeSmart) {}
+          }
+
           if (localStorage.getItem(key) !== nilaiStr) {
             localStorage.setItem(key, nilaiStr);
             adaPerubahan = true;
@@ -6964,7 +6988,6 @@ window.simpanBatchAtpCeklis = function(e) {
             const menuSekarang = appState.activeMenu;
             const konteksSekarang = appState.context;
             Object.assign(appState, parsed);
-            // Pertahankan menu & kelas yang sedang dibuka oleh guru di laptop masing-masing
             if (menuSekarang) appState.activeMenu = menuSekarang;
             if (konteksSekarang) appState.context = konteksSekarang;
           }
