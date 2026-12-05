@@ -1940,8 +1940,40 @@ function viewDaftarNilaiBuiltIn() {
     });
   }
 
-  const chkState = getDNCheckedSet(menuUtama, mapel, daftarChecklist);
-  const selectedKeys = chkState.selected;
+    const chkState = getDNCheckedSet(menuUtama, mapel, daftarChecklist);
+  let selectedKeys = chkState.selected;
+
+  // Sinkronisasi otomatis dengan pilihan TP / BAB / SAS dari Menu Pembuat Soal
+  if (!window._dnManualSync) window._dnManualSync = {};
+  const syncFlagKey = chkState.ctxKey;
+  if (!window._dnManualSync[syncFlagKey] && appState.asesmenConfig && daftarChecklist.length) {
+    const cfg = appState.asesmenConfig;
+    let autoKeys = [];
+
+    if (menuUtama === 'asesmen_tp' && cfg.tpSelected) {
+      const cocok = daftarChecklist.find(function(d) {
+        return d.kode === cfg.tpSelected || d.key === 'tp::' + cfg.tpSelected || d.teks.indexOf(cfg.tpSelected) !== -1;
+      });
+      if (cocok) autoKeys = [cocok.key];
+    } else if (menuUtama === 'asesmen_bab' && cfg.babSelected) {
+      const cocok = daftarChecklist.find(function(d) {
+        return d.kode === cfg.babSelected || d.key === 'bab::' + cfg.babSelected || d.teks.indexOf(cfg.babSelected) !== -1;
+      });
+      if (cocok) autoKeys = [cocok.key];
+    } else if (menuUtama === 'sas' && Array.isArray(cfg.sasCheckedTps) && cfg.sasCheckedTps.length) {
+      autoKeys = daftarChecklist.filter(function(d) {
+        return cfg.sasCheckedTps.indexOf(d.kode) !== -1 || cfg.sasCheckedTps.indexOf(d.key) !== -1;
+      }).map(function(d) { return d.key; });
+    }
+
+    if (autoKeys.length) {
+      selectedKeys = autoKeys;
+      chkState.selected = autoKeys;
+      if (typeof saveAppState === 'function') saveAppState();
+      window._dnManualSync[syncFlagKey] = true;
+    }
+  }
+
   const allKeysEncoded = encodeURIComponent(JSON.stringify(daftarChecklist.map(function(d) { return d.key; })));
 
   const itemTerpilih = daftarChecklist.filter(function(d) { return selectedKeys.indexOf(d.key) !== -1; });
