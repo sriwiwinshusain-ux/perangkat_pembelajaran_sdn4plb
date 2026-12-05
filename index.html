@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+https://github.com/sriwiwinshusain-ux/Daftar_nilai_SDN4PLB_1-6_agama/edit/main/index.html<!DOCTYPE html>
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
@@ -869,10 +869,11 @@
       { id: 'asesmen_tp',   num: 13, label: 'Asesmen Akhir TP' },
       { id: 'asesmen_bab',  num: 14, label: 'Asesmen Akhir Materi / Bab' },
       { id: 'asesmen_sas',  num: 15, label: 'Asesmen Sumatif Akhir Semester (SAS)' },
-      { id: 'jurnal',       num: 16, label: 'Jurnal Harian Guru' },
-      { id: 'supervisi',    num: 17, label: 'Perangkat Supervisi Guru' },
-        { id: 'ujian_online', num: 18, label: 'Ujian Online & Rekap Nilai' }
-    ];
+       { id: 'jurnal',       num: 16, label: 'Jurnal Harian Guru' },
+  { id: 'supervisi',    num: 17, label: 'Perangkat Supervisi Guru' },
+  { id: 'ujian_online', num: 18, label: 'Ujian Online & Rekap Nilai' },
+  { id: 'daftar_nilai', num: 19, label: 'Daftar Nilai & Kokurikuler' }
+];
 
     function kelasToFase(k) {
       const n = parseInt(k, 10);
@@ -1759,37 +1760,61 @@ function updateContext(key, val) {
         wrapKelas.classList.remove('hidden');
         wrapSem.classList.remove('hidden');
         wrapMapel.classList.add('hidden');
-      } else {
-        wrapFase.classList.add('hidden');
-        wrapKelas.classList.remove('hidden');
-        wrapSem.classList.remove('hidden');
-        wrapMapel.classList.remove('hidden');
-      }
+       } else if (appState.activeMenu === 'daftar_nilai') {
+    wrapFase.classList.add('hidden');
+    wrapKelas.classList.add('hidden');
+    wrapSem.classList.add('hidden');
+    wrapMapel.classList.add('hidden');
+  } else {
+    wrapFase.classList.add('hidden');
+    wrapKelas.classList.remove('hidden');
+    wrapSem.classList.remove('hidden');
+    wrapMapel.classList.remove('hidden');
+  }
 
-      const container = document.getElementById('main-content');
-      const viewMap = {
-        identitas: viewIdentitas,
-        hari_efektif: viewHariEfektif,
-        cp: viewCP,
-        analisis_cp: viewAnalisisCP,
-        atp: viewATP,
-        kktp: viewKKTP,
-        prota: viewProta,
-        prosem: viewProsem,
-        rpm: viewRPM,
-        prog_kok: viewProgramKokurikuler,
-        rpk: viewRPK,
-        materi: viewMateriAjar,
-        asesmen_tp: () => viewAsesmen('tp'),
-        asesmen_bab: () => viewAsesmen('bab'),
-        asesmen_sas: () => viewAsesmen('sas'),
-        jurnal: viewJurnal,
-        supervisi: viewSupervisi
-      };
-
-      const fn = viewMap[appState.activeMenu] || viewIdentitas;
-      container.innerHTML = fn();
+  const container = document.getElementById('main-content');
+  const viewMap = {
+    identitas: viewIdentitas,
+    hari_efektif: viewHariEfektif,
+    cp: viewCP,
+    analisis_cp: viewAnalisisCP,
+    atp: viewATP,
+    kktp: viewKKTP,
+    prota: viewProta,
+    prosem: viewProsem,
+    rpm: viewRPM,
+    prog_kok: viewProgramKokurikuler,
+    rpk: viewRPK,
+    materi: viewMateriAjar,
+    asesmen_tp: () => viewAsesmen('tp'),
+    asesmen_bab: () => viewAsesmen('bab'),
+    asesmen_sas: () => viewAsesmen('sas'),
+    jurnal: viewJurnal,
+    supervisi: viewSupervisi,
+    daftar_nilai: function() {
+      const urlNilai = 'https://' + 'sriwiwinshusain-ux.github.io/Daftar_nilai_SDN4PLB_1-6_agama/';
+      return `
+        <div class="card" style="padding:0;overflow:hidden;border-radius:12px;">
+          <div class="card-header no-print" style="margin-bottom:0;border-bottom:1px solid #e5e7eb;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+            <div class="card-title">📊 Sistem Daftar Nilai &amp; Kokurikuler • SDN 4 Pulubala</div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-green btn-sm" onclick="document.getElementById('iframe-daftar-nilai').src='${urlNilai}'">🔄 Muat Ulang</button>
+              <a href="${urlNilai}" target="_blank" rel="noopener" class="btn btn-amber btn-sm">↗ Buka Layar Penuh</a>
+            </div>
+          </div>
+          <iframe id="iframe-daftar-nilai"
+                  src="${urlNilai}"
+                  title="Sistem Daftar Nilai & Kokurikuler SDN 4 Pulubala"
+                  style="width:100%;height:calc(100vh - 140px);min-height:700px;border:none;display:block;background:#f4ebe8;">
+          </iframe>
+        </div>
+      `;
     }
+  };
+
+  const fn = viewMap[appState.activeMenu] || viewIdentitas;
+  container.innerHTML = fn();
+}
 
     /* --------------------------------------------------------------------------
        MENU 10: PROGRAM KOKURIKULER (UNGGAH GAMBAR, BACA OTOMATIS KE TABEL ANALISIS,
