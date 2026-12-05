@@ -1799,8 +1799,9 @@ function updateContext(key, val) {
 }
 
 /* --- MENU 19: DAFTAR NILAI & KOKURIKULER TERINTEGRASI --- */
-window._dnTab = window._dnTab || 'formatif_tp';
-window._dnAsesmenFilter = window._dnAsesmenFilter || '';
+window._dnMenuUtama = window._dnMenuUtama || 'asesmen_tp';
+window._dnJenisNilai = window._dnJenisNilai || 'formatif';
+window._dnCheckedMap = window._dnCheckedMap || {};
 
 function getDNKey() {
   return 'K' + String(appState.context.kelas || '1') + '_S' + String(appState.context.semester || '1');
@@ -1822,7 +1823,7 @@ function getSumberTPDanBabDN(kelas, sem, mapel) {
   const semAktif = String(sem || '').trim();
   const mapelAktif = String(mapel || '').trim();
 
-  const atpMapel = (appState.atpList || []).filter(a => {
+  const atpMapel = (appState.atpList || []).filter(function(a) {
     const parts = String(a.kodeTp || '').trim().split('.');
     const klsItem = (parts.length >= 3 && /^[1-6]$/.test(parts[1])) ? parts[1] : String(a.kelas || '').trim();
     const semItem = (parts.length >= 3 && /^[12]$/.test(parts[2])) ? parts[2] : String(a.semester || '').trim();
@@ -1830,34 +1831,34 @@ function getSumberTPDanBabDN(kelas, sem, mapel) {
   });
 
   const listTP = [];
-  atpMapel.forEach((a, i) => {
+  atpMapel.forEach(function(a, i) {
     listTP.push({
       id: a.id || ('tp_' + i),
       kode: a.kodeTp || ('TP ' + (i + 1)),
       label: a.tujuanPembelajaran || ('Tujuan Pembelajaran ' + (i + 1)),
-      bab: a.bab || ''
+      bab: String(a.bab || '').trim()
     });
   });
 
   if (!listTP.length) {
-    (appState.analisisList || []).filter(a => {
+    (appState.analisisList || []).filter(function(a) {
       const parts = String(a.kodeTp || '').trim().split('.');
       const klsItem = (parts.length >= 3 && /^[1-6]$/.test(parts[1])) ? parts[1] : String(a.kelas || '').trim();
       const semItem = (parts.length >= 3 && /^[12]$/.test(parts[2])) ? parts[2] : String(a.semester || '').trim();
       return klsItem === klsAktif && semItem === semAktif && String(a.mapel || '').trim() === mapelAktif;
-    }).forEach((a, i) => {
+    }).forEach(function(a, i) {
       listTP.push({
         id: a.id || ('an_' + i),
         kode: a.kodeTp || ('TP ' + (i + 1)),
         label: a.tujuanPembelajaran || ('Tujuan Pembelajaran ' + (i + 1)),
-        bab: a.bab || ''
+        bab: String(a.bab || '').trim()
       });
     });
   }
 
   const listBab = [];
   const babSeen = new Set();
-  atpMapel.forEach((a, i) => {
+  atpMapel.forEach(function(a, i) {
     const namaBab = String(a.bab || '').trim();
     if (namaBab && !babSeen.has(namaBab)) {
       babSeen.add(namaBab);
@@ -1865,10 +1866,32 @@ function getSumberTPDanBabDN(kelas, sem, mapel) {
     }
   });
   if (!listBab.length) {
-    listBab.push({ id: 'bab_1', kode: 'BAB 1', label: 'Sumatif Akhir BAB 1' });
+    listBab.push({ id: 'bab_1', kode: 'BAB 1', label: 'Lingkup Materi BAB 1' });
   }
 
   return { listTP, listBab };
+}
+
+function getDNCheckedSet(modeKey, mapel, daftarItem) {
+  const ctxKey = getDNKey() + '::' + mapel + '::' + modeKey;
+  if (!Array.isArray(window._dnCheckedMap[ctxKey])) {
+    window._dnCheckedMap[ctxKey] = daftarItem.map(function(it) { return it.key; });
+  }
+  return { ctxKey: ctxKey, selected: window._dnCheckedMap[ctxKey] };
+}
+
+function dnToggleCheck(ctxKey, itemKey, isChecked) {
+  const arr = Array.isArray(window._dnCheckedMap[ctxKey]) ? window._dnCheckedMap[ctxKey].slice() : [];
+  const idx = arr.indexOf(itemKey);
+  if (isChecked && idx === -1) arr.push(itemKey);
+  if (!isChecked && idx !== -1) arr.splice(idx, 1);
+  window._dnCheckedMap[ctxKey] = arr;
+  renderCurrentMenu();
+}
+
+function dnSetAllCheck(ctxKey, allKeysJson, checkAll) {
+  window._dnCheckedMap[ctxKey] = checkAll ? JSON.parse(decodeURIComponent(allKeysJson)) : [];
+  renderCurrentMenu();
 }
 
 function viewDaftarNilaiBuiltIn() {
@@ -1876,232 +1899,226 @@ function viewDaftarNilaiBuiltIn() {
   const kelas = String(appState.context.kelas || '1');
   const sem = String(appState.context.semester || '1');
   const mapel = String(appState.context.mapel || 'Pendidikan Pancasila');
-  const tab = window._dnTab || 'formatif_tp';
+  const menuUtama = window._dnMenuUtama || 'asesmen_tp';
+  const jenisNilai = window._dnJenisNilai || 'formatif';
 
   const { listTP, listBab } = getSumberTPDanBabDN(kelas, sem, mapel);
 
-  const daftarPaketAsesmen = [];
-  listTP.forEach(tp => {
-    daftarPaketAsesmen.push({
-      val: 'm13::' + tp.kode,
-      label: 'Menu 13 (Asesmen Akhir TP) — ' + tp.kode + ': ' + tp.label.slice(0, 60)
+  let daftarChecklist = [];
+  let judulChecklist = '☑️ 2. Pilih BAB & TP:';
+  if (menuUtama === 'asesmen_tp') {
+    judulChecklist = '☑️ 2. Pilih TP (Asesmen TP):';
+    daftarChecklist = listTP.map(function(tp) {
+      return { key: 'tp::' + tp.kode, kode: tp.kode, label: tp.label, teks: tp.kode + ' — ' + tp.label };
     });
-  });
-  listBab.forEach(b => {
-    daftarPaketAsesmen.push({
-      val: 'm14::' + b.kode,
-      label: 'Menu 14 (Asesmen Akhir BAB) — ' + b.kode
+  } else if (menuUtama === 'asesmen_bab') {
+    judulChecklist = '☑️ 2. Pilih BAB (Asesmen BAB):';
+    daftarChecklist = listBab.map(function(b) {
+      return { key: 'bab::' + b.kode, kode: b.kode, label: b.label, teks: b.kode + (b.label && b.label !== b.kode ? ' — ' + b.label : '') };
     });
-  });
-  daftarPaketAsesmen.push({
-    val: 'm15::SAS',
-    label: 'Menu 15 (Asesmen Sumatif Akhir Semester / SAS) — Semester ' + sem
-  });
-
-  const opsiAsesmen = daftarPaketAsesmen.map(p =>
-    '<option value="' + escapeHtml(p.val) + '"' + (window._dnAsesmenFilter === p.val ? ' selected' : '') + '>' + escapeHtml(p.label) + '</option>'
-  ).join('');
-
-  let tpTampil = listTP;
-  let babTampil = listBab;
-  if (window._dnAsesmenFilter) {
-    const parts = window._dnAsesmenFilter.split('::');
-    if (parts[0] === 'm13' && parts[1]) {
-      const f = listTP.filter(t => t.kode === parts[1]);
-      if (f.length) tpTampil = f;
-    } else if (parts[0] === 'm14' && parts[1]) {
-      const f = listBab.filter(b => b.kode === parts[1]);
-      if (f.length) babTampil = f;
-    }
+  } else if (menuUtama === 'sas') {
+    judulChecklist = '☑️ 2. Pilih BAB & TP (Cakupan SAS):';
+    listBab.forEach(function(b) {
+      daftarChecklist.push({ key: 'bab::' + b.kode, kode: b.kode, label: b.label, teks: '[BAB] ' + b.kode + (b.label && b.label !== b.kode ? ' — ' + b.label : '') });
+    });
+    listTP.forEach(function(tp) {
+      daftarChecklist.push({ key: 'tp::' + tp.kode, kode: tp.kode, label: tp.label, teks: '[TP] ' + tp.kode + ' — ' + tp.label });
+    });
   }
+
+  const chkState = getDNCheckedSet(menuUtama, mapel, daftarChecklist);
+  const selectedKeys = chkState.selected;
+  const allKeysEncoded = encodeURIComponent(JSON.stringify(daftarChecklist.map(function(d) { return d.key; })));
+
+  const tpTercentang = listTP.filter(function(tp) { return selectedKeys.indexOf('tp::' + tp.kode) !== -1; });
+  const itemTercentang = daftarChecklist.filter(function(d) { return selectedKeys.indexOf(d.key) !== -1; });
+  const labelCakupan = itemTercentang.map(function(d) { return d.kode; }).join(', ');
+  const scopePrefix = menuUtama + '_';
 
   if (!db.nilai[mapel]) db.nilai[mapel] = {};
   const nilaiMapel = db.nilai[mapel];
 
-  let kontenTab = '';
-  if (tab === 'siswa') {
-    kontenTab =
-      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px;">' +
-        '<strong>Daftar Peserta Didik Kelas ' + escapeHtml(kelas) + ' (' + db.siswa.length + ' Siswa)</strong>' +
-        '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
-          '<button type="button" class="btn btn-amber btn-sm" onclick="dnImportMassalSiswa()">📋 Tempel Banyak Nama (dari Excel)</button>' +
-          '<button type="button" class="btn btn-green btn-sm" onclick="dnTambahSiswa()">➕ Tambah 1 Siswa</button>' +
-        '</div>' +
-      '</div>' +
-      '<div class="table-wrap"><table><thead><tr>' +
-        '<th style="width:45px;">No</th><th style="width:130px;">NIS / NISN</th><th>Nama Peserta Didik</th><th style="width:70px;">L/P</th><th class="no-print" style="width:80px;">Aksi</th>' +
-      '</tr></thead><tbody>' +
-      (db.siswa.length ? db.siswa.map((s, idx) =>
-        '<tr>' +
-          '<td style="text-align:center;">' + (idx + 1) + '</td>' +
-          '<td><input type="text" value="' + escapeHtml(s.nis || '') + '" style="width:100%;padding:4px;" onchange="dnUpdateSiswa(' + idx + ',\'nis\',this.value)"></td>' +
-          '<td><input type="text" value="' + escapeHtml(s.nama || '') + '" style="width:100%;padding:4px;font-weight:600;" onchange="dnUpdateSiswa(' + idx + ',\'nama\',this.value)"></td>' +
-          '<td><select style="width:100%;padding:4px;" onchange="dnUpdateSiswa(' + idx + ',\'jk\',this.value)">' +
-            '<option value="L"' + (s.jk === 'L' ? ' selected' : '') + '>L</option>' +
-            '<option value="P"' + (s.jk === 'P' ? ' selected' : '') + '>P</option>' +
-          '</select></td>' +
-          '<td class="no-print" style="text-align:center;"><button type="button" class="btn btn-red btn-sm" onclick="dnHapusSiswa(' + idx + ')">Hapus</button></td>' +
-        '</tr>'
-      ).join('') : '<tr><td colspan="5" style="text-align:center;padding:18px;color:#6b7280;">Belum ada data siswa. Klik <b>📋 Tempel Banyak Nama (dari Excel)</b> atau <b>➕ Tambah 1 Siswa</b>.</td></tr>') +
-      '</tbody></table></div>';
-  } else if (tab === 'formatif_tp' || tab === 'sumatif_tp') {
-    const prefix = tab === 'formatif_tp' ? 'ftp_' : 'stp_';
-    const judulJenis = tab === 'formatif_tp' ? 'Nilai Formatif TP' : 'Nilai Sumatif TP (Menu 13)';
-    kontenTab =
-      '<div style="margin-bottom:8px;font-size:12.5px;color:#4b5563;"><b>' + judulJenis + '</b> — Menampilkan <b>' + tpTampil.length + '</b> kolom TP.</div>' +
-      '<div class="table-wrap"><table><thead><tr>' +
-        '<th style="width:40px;">No</th><th style="min-width:190px;text-align:left;">Nama Peserta Didik</th>' +
-        tpTampil.map(tp => '<th style="min-width:85px;" title="' + escapeHtml(tp.label) + '">' + escapeHtml(tp.kode) + '</th>').join('') +
-        '<th style="width:95px;background:#fef3c7;">Rata-Rata</th>' +
-      '</tr></thead><tbody>' +
-      (db.siswa.length ? db.siswa.map((s, idx) => {
-        const ns = nilaiMapel[s.id] || {};
-        let sum = 0, cnt = 0;
-        tpTampil.forEach(tp => {
-          const v = parseFloat(ns[prefix + tp.kode]);
-          if (!isNaN(v)) { sum += v; cnt++; }
-        });
-        const rata = cnt ? (sum / cnt).toFixed(1) : '-';
-        return '<tr>' +
-          '<td style="text-align:center;">' + (idx + 1) + '</td>' +
-          '<td><strong>' + escapeHtml(s.nama) + '</strong></td>' +
-          tpTampil.map(tp =>
-            '<td style="text-align:center;padding:3px;"><input type="number" min="0" max="100" value="' + (ns[prefix + tp.kode] ?? '') + '" style="width:65px;text-align:center;padding:4px;border:1px solid #d1d5db;border-radius:4px;" onchange="dnSetNilai(\'' + escapeHtml(mapel) + '\',\'' + escapeHtml(s.id) + '\',\'' + prefix + escapeHtml(tp.kode) + '\',this.value)"></td>'
-          ).join('') +
-          '<td style="text-align:center;font-weight:700;background:#fffbeb;">' + rata + '</td>' +
-        '</tr>';
-      }).join('') : '<tr><td colspan="' + (tpTampil.length + 3) + '" style="text-align:center;padding:18px;">Silakan isi nama siswa terlebih dahulu dengan memilih <b>👥 Data Master Siswa</b> pada kotak pilihan jenis nilai di atas.</td></tr>') +
-      '</tbody></table></div>';
-  } else if (tab === 'sumatif_bab') {
-    kontenTab =
-      '<div style="margin-bottom:8px;font-size:12.5px;color:#4b5563;"><b>Nilai Sumatif BAB (Menu 14)</b> — Menampilkan <b>' + babTampil.length + '</b> kolom BAB.</div>' +
-      '<div class="table-wrap"><table><thead><tr>' +
-        '<th style="width:40px;">No</th><th style="min-width:190px;text-align:left;">Nama Peserta Didik</th>' +
-        babTampil.map(b => '<th style="min-width:105px;" title="' + escapeHtml(b.label) + '">' + escapeHtml(b.kode) + '</th>').join('') +
-        '<th style="width:105px;background:#dbeafe;">Rata BAB</th>' +
-      '</tr></thead><tbody>' +
-      (db.siswa.length ? db.siswa.map((s, idx) => {
-        const ns = nilaiMapel[s.id] || {};
-        let sum = 0, cnt = 0;
-        babTampil.forEach(b => {
-          const v = parseFloat(ns['sbab_' + b.kode]);
-          if (!isNaN(v)) { sum += v; cnt++; }
-        });
-        const rata = cnt ? (sum / cnt).toFixed(1) : '-';
-        return '<tr>' +
-          '<td style="text-align:center;">' + (idx + 1) + '</td>' +
-          '<td><strong>' + escapeHtml(s.nama) + '</strong></td>' +
-                   babTampil.map(function(b) {
-            return ['<','td style="text-align:center;padding:3px;"><','input type="number" min="0" max="100" value="'].join('') + (ns['sbab_' + b.kode] ?? '') + '" style="width:70px;text-align:center;padding:4px;border:1px solid #d1d5db;border-radius:4px;" onchange="dnSetNilai(\'' + escapeHtml(mapel) + '\',\'' + escapeHtml(s.id) + '\',\'sbab_' + escapeHtml(b.kode) + '\',this.value)">' + ['<','/td>'].join('');
-          }).join('') +
-          ['<','td style="text-align:center;font-weight:700;background:#eff6ff;">'].join('') + rata + ['<','/td><','/tr>'].join('');
-      }).join('') : ['<','tr><','td colspan="'].join('') + (babTampil.length + 3) + ['" style="text-align:center;padding:18px;">Silakan isi nama siswa terlebih dahulu di <','b>👥 Data Master Siswa<','/b>.<','/td><','/tr>'].join('')) +
-      ['<','/tbody><','/table><','/div>'].join('');
-  } else if (tab === 'sas') {
-    kontenTab =
-      ['<','div style="margin-bottom:8px;font-size:12.5px;color:#4b5563;"><','b>Nilai SAS (Menu 15: Sumatif Akhir Semester)<','/b> — Semester '].join('') + escapeHtml(sem) + ['.<','/div>'].join('') +
-      ['<','div class="table-wrap"><','table><','thead><','tr><','th style="width:40px;">No<','/th><','th style="min-width:190px;text-align:left;">Nama Peserta Didik<','/th><','th style="width:140px;">Nilai SAS<','/th><','th style="width:180px;">Predikat<','/th><','/tr><','/thead><','tbody>'].join('') +
+  let kontenTabel = '';
+  if (menuUtama === 'siswa') {
+    kontenTabel =
+      ['<','div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px;"><','strong>Data Master Siswa Kelas '].join('') + escapeHtml(kelas) + ' (' + db.siswa.length + [' Siswa)<','/strong><','div style="display:flex;gap:6px;flex-wrap:wrap;"><','button type="button" class="btn btn-amber btn-sm" onclick="dnImportMassalSiswa()">📋 Tempel Banyak Nama (dari Excel)<','/button><','button type="button" class="btn btn-green btn-sm" onclick="dnTambahSiswa()">➕ Tambah 1 Siswa<','/button><','/div><','/div>'].join('') +
+      ['<','div class="table-wrap"><','table><','thead><','tr><','th style="width:45px;">No<','/th><','th>Nama Siswa<','/th><','th style="width:120px;">Jenis Kelamin<','/th><','th style="width:140px;">NISN<','/th><','th class="no-print" style="width:80px;">Aksi<','/th><','/tr><','/thead><','tbody>'].join('') +
       (db.siswa.length ? db.siswa.map(function(s, idx) {
-        const ns = nilaiMapel[s.id] || {};
-        const v = parseFloat(ns['sas_utama']);
-        const pred = isNaN(v) ? '-' : (v >= 90 ? 'Sangat Baik (A)' : v >= 80 ? 'Baik (B)' : v >= 70 ? 'Cukup (C)' : 'Perlu Bimbingan (D)');
-        return ['<','tr><','td style="text-align:center;">'].join('') + (idx + 1) + ['<','/td><','td><','strong>'].join('') + escapeHtml(s.nama) + ['<','/strong><','/td><','td style="text-align:center;padding:3px;"><','input type="number" min="0" max="100" value="'].join('') + (ns['sas_utama'] ?? '') + '" style="width:85px;text-align:center;padding:4px;border:1px solid #d1d5db;border-radius:4px;" onchange="dnSetNilai(\'' + escapeHtml(mapel) + '\',\'' + escapeHtml(s.id) + '\',\'sas_utama\',this.value)">' + ['<','/td><','td style="text-align:center;font-weight:600;">'].join('') + pred + ['<','/td><','/tr>'].join('');
-      }).join('') : ['<','tr><','td colspan="4" style="text-align:center;padding:18px;">Silakan isi nama siswa terlebih dahulu di <','b>👥 Data Master Siswa<','/b>.<','/td><','/tr>'].join('')) +
+        return ['<','tr><','td style="text-align:center;">'].join('') + (idx + 1) +
+          ['<','/td><','td><','input type="text" value="'].join('') + escapeHtml(s.nama || '') + '" style="width:100%;padding:4px;font-weight:600;" onchange="dnUpdateSiswa(' + idx + ',\'nama\',this.value)">' +
+          ['<','/td><','td><','select style="width:100%;padding:4px;" onchange="dnUpdateSiswa('].join('') + idx + ',\'jk\',this.value)">' +
+            ['<','option value="L"'].join('') + (s.jk === 'L' ? ' selected' : '') + ['>Laki-laki (L)<','/option><','option value="P"'].join('') + (s.jk === 'P' ? ' selected' : '') + ['>Perempuan (P)<','/option><','/select>'].join('') +
+          ['<','/td><','td><','input type="text" value="'].join('') + escapeHtml(s.nis || '') + '" style="width:100%;padding:4px;" onchange="dnUpdateSiswa(' + idx + ',\'nis\',this.value)">' +
+          ['<','/td><','td class="no-print" style="text-align:center;"><','button type="button" class="btn btn-red btn-sm" onclick="dnHapusSiswa('].join('') + idx + [')">Hapus<','/button><','/td><','/tr>'].join('');
+      }).join('') : ['<','tr><','td colspan="5" style="text-align:center;padding:18px;color:#6b7280;">Belum ada data siswa. Klik <','b>📋 Tempel Banyak Nama (dari Excel)<','/b> atau <','b>➕ Tambah 1 Siswa<','/b>.<','/td><','/tr>'].join('')) +
       ['<','/tbody><','/table><','/div>'].join('');
-  } else if (tab === 'kokurikuler') {
+  } else if (menuUtama === 'kokurikuler') {
     const dimP5 = ['Keimanan & Ketakwaan', 'Kewargaan', 'Penalaran Kritis', 'Kreativitas', 'Kolaborasi', 'Kemandirian', 'Kesehatan', 'Komunikasi'];
-    kontenTab =
+    kontenTabel =
       ['<','div style="margin-bottom:8px;font-size:12.5px;color:#4b5563;">Penilaian Dimensi Profil Lulusan / Kokurikuler (<','b>BB<','/b>, <','b>MB<','/b>, <','b>BSH<','/b>, <','b>SB<','/b>).<','/div>'].join('') +
-      ['<','div class="table-wrap"><','table><','thead><','tr><','th style="width:40px;">No<','/th><','th style="min-width:180px;text-align:left;">Nama Peserta Didik<','/th>'].join('') +
+      ['<','div class="table-wrap"><','table><','thead><','tr><','th style="width:40px;">No<','/th><','th style="min-width:180px;text-align:left;">Nama Siswa<','/th><','th style="width:55px;">JK<','/th><','th style="width:110px;">NISN<','/th>'].join('') +
       dimP5.map(function(d) { return ['<','th style="min-width:85px;font-size:11px;">'].join('') + d + ['<','/th>'].join(''); }).join('') +
       ['<','/tr><','/thead><','tbody>'].join('') +
       (db.siswa.length ? db.siswa.map(function(s, idx) {
         const ks = db.kokurikuler[s.id] || {};
-        return ['<','tr><','td style="text-align:center;">'].join('') + (idx + 1) + ['<','/td><','td><','strong>'].join('') + escapeHtml(s.nama) + ['<','/strong><','/td>'].join('') +
-          dimP5.map(function(d) {
-            return ['<','td style="text-align:center;padding:3px;"><','select style="padding:4px;border-radius:4px;border:1px solid #d1d5db;" onchange="dnSetKokurikuler(\''].join('') + escapeHtml(s.id) + '\',\'' + d + '\',this.value)"><option value="">-</option>' +
-              ['BB', 'MB', 'BSH', 'SB'].map(function(k) { return '<option value="' + k + '"' + (ks[d] === k ? ' selected' : '') + '>' + k + '</option>'; }).join('') +
+        return ['<','tr><','td style="text-align:center;">'].join('') + (idx + 1) +
+          ['<','/td><','td><','strong>'].join('') + escapeHtml(s.nama) + ['<','/strong><','/td><','td style="text-align:center;">'].join('') + escapeHtml(s.jk || 'L') +
+          ['<','/td><','td style="text-align:center;">'].join('') + escapeHtml(s.nis || '-') + ['<','/td>'].join('') +
+                      return ['<','td style="text-align:center;padding:3px;"><','select style="padding:4px;border-radius:4px;border:1px solid #d1d5db;" onchange="dnSetKokurikuler(\''].join('') + escapeHtml(s.id) + '\',\'' + d + '\',this.value)"><option value="">-</option>' +
+              ['BB', 'MB', 'BSH', 'SB'].map(function(k) { return ['<','option value="'].join('') + k + '"' + (ks[d] === k ? ' selected' : '') + '>' + k + ['<','/option>'].join(''); }).join('') +
               ['<','/select><','/td>'].join('');
           }).join('') + ['<','/tr>'].join('');
-      }).join('') : ['<','tr><','td colspan="10" style="text-align:center;padding:18px;">Belum ada data siswa.<','/td><','/tr>'].join('')) +
+      }).join('') : ['<','tr><','td colspan="12" style="text-align:center;padding:18px;">Belum ada data siswa.<','/td><','/tr>'].join('')) +
       ['<','/tbody><','/table><','/div>'].join('');
-  } else {
-    kontenTab =
-      ['<','div class="table-wrap"><','table><','thead><','tr><','th style="width:40px;">No<','/th><','th style="min-width:180px;text-align:left;">Nama Peserta Didik<','/th><','th style="width:80px;">Formatif TP<','/th><','th style="width:80px;">Sumatif TP<','/th><','th style="width:80px;">Sumatif BAB<','/th><','th style="width:70px;">SAS<','/th><','th style="width:85px;background:#dcfce7;">Nilai Rapor<','/th><','th style="text-align:left;">Deskripsi Capaian Kompetensi Otomatis<','/th><','/tr><','/thead><','tbody>'].join('') +
+  } else if (jenisNilai === 'formatif') {
+    const kolomNomor =;
+    const judulKonteks = menuUtama === 'asesmen_tp' ? 'Asesmen TP' : (menuUtama === 'asesmen_bab' ? 'Asesmen BAB' : 'SAS');
+    kontenTabel =
+      ['<','div style="margin-bottom:8px;font-size:12.5px;color:#4b5563;"><','b>Daftar Nilai Formatif ('].join('') + judulKonteks + [')<','/b> — Cakupan dicentang: <','b>'].join('') + escapeHtml(labelCakupan || 'Semua BAB & TP') + ['<','/b><','/div>'].join('') +
+      ['<','div class="table-wrap"><','table><','thead><','tr>'].join('') +
+      ['<','th style="width:40px;">No<','/th>'].join('') +
+      ['<','th style="min-width:190px;text-align:left;">Nama Siswa<','/th>'].join('') +
+      ['<','th style="width:95px;">Jenis Kelamin<','/th>'].join('') +
+      ['<','th style="width:115px;">NISN<','/th>'].join('') +
+      kolomNomor.map(function(n) { return ['<','th style="width:65px;">'].join('') + n + ['<','/th>'].join(''); }).join('') +
+      ['<','th style="width:85px;background:#fef3c7;color:#1e293b;">Nilai<','/th>'].join('') +
+      ['<','/tr><','/thead><','tbody>'].join('') +
       (db.siswa.length ? db.siswa.map(function(s, idx) {
         const ns = nilaiMapel[s.id] || {};
-        let fSum = 0, fCnt = 0, stpSum = 0, stpCnt = 0, sbabSum = 0, sbabCnt = 0;
-        let tpTertinggi = null, tpTerendah = null, maxV = -1, minV = 101;
-        listTP.forEach(function(tp) {
-          const vf = parseFloat(ns['ftp_' + tp.kode]);
-          if (!isNaN(vf)) {
-            fSum += vf; fCnt++;
-            if (vf > maxV) { maxV = vf; tpTertinggi = tp.label; }
-            if (vf < minV) { minV = vf; tpTerendah = tp.label; }
-          }
-          const vs = parseFloat(ns['stp_' + tp.kode]);
-          if (!isNaN(vs)) { stpSum += vs; stpCnt++; }
+        let sum = 0, cnt = 0;
+        kolomNomor.forEach(function(n) {
+          const v = parseFloat(ns[scopePrefix + 'f_' + n]);
+          if (!isNaN(v)) { sum += v; cnt++; }
         });
-        listBab.forEach(function(b) {
-          const vb = parseFloat(ns['sbab_' + b.kode]);
-          if (!isNaN(vb)) { sbabSum += vb; sbabCnt++; }
+        const nilaiFormatif = cnt ? (sum / cnt).toFixed(1) : '-';
+        return ['<','tr>'].join('') +
+          ['<','td style="text-align:center;">'].join('') + (idx + 1) + ['<','/td>'].join('') +
+          ['<','td><','strong>'].join('') + escapeHtml(s.nama) + ['<','/strong><','/td>'].join('') +
+          ['<','td style="text-align:center;">'].join('') + (s.jk === 'P' ? 'Perempuan' : 'Laki-laki') + ['<','/td>'].join('') +
+          ['<','td style="text-align:center;">'].join('') + escapeHtml(s.nis || '-') + ['<','/td>'].join('') +
+          kolomNomor.map(function(n) {
+            const keyCol = scopePrefix + 'f_' + n;
+            return ['<','td style="text-align:center;padding:3px;"><','input type="number" min="0" max="100" value="'].join('') + (ns[keyCol] ?? '') + '" style="width:56px;text-align:center;padding:4px;border:1px solid #d1d5db;border-radius:4px;" onchange="dnSetNilai(\'' + escapeHtml(mapel) + '\',\'' + escapeHtml(s.id) + '\',\'' + keyCol + '\',this.value)">' + ['<','/td>'].join('');
+          }).join('') +
+          ['<','td style="text-align:center;font-weight:700;background:#fffbeb;">'].join('') + nilaiFormatif + ['<','/td>'].join('') +
+        ['<','/tr>'].join('');
+      }).join('') : ['<','tr><','td colspan="11" style="text-align:center;padding:18px;">Silakan isi nama siswa terlebih dahulu pada pilihan <','b>👥 Data Master Siswa<','/b> di Kotak 1.<','/td><','/tr>'].join('')) +
+      ['<','/tbody><','/table><','/div>'].join('');
+  } else {
+    const judulKonteks = menuUtama === 'asesmen_tp' ? 'Asesmen TP' : (menuUtama === 'asesmen_bab' ? 'Asesmen BAB' : 'SAS');
+    const kolomNomor =;
+    kontenTabel =
+      ['<','div style="margin-bottom:8px;font-size:12.5px;color:#4b5563;"><','b>Daftar Nilai Sumatif ('].join('') + judulKonteks + [')<','/b> — Cakupan dicentang: <','b>'].join('') + escapeHtml(labelCakupan || 'Semua BAB & TP') + ['<','/b><','/div>'].join('') +
+      ['<','div class="table-wrap"><','table><','thead>'].join('') +
+      ['<','tr>'].join('') +
+      ['<','th rowspan="2" style="width:40px;">No.<','/th>'].join('') +
+      ['<','th rowspan="2" style="min-width:185px;text-align:left;">Nama Siswa<','/th>'].join('') +
+      ['<','th rowspan="2" style="width:95px;">Jenis Kelamin<','/th>'].join('') +
+      ['<','th rowspan="2" style="width:110px;">NISN<','/th>'].join('') +
+      ['<','th colspan="3" style="text-align:center;background:#1e3a8a;color:#fff;">Nilai<','/th>'].join('') +
+      ['<','th rowspan="2" style="width:95px;background:#dcfce7;color:#1e293b;">Nilai Akhir Rapor<','/th>'].join('') +
+      ['<','th rowspan="2" style="min-width:230px;text-align:left;">Deskripsi<','/th>'].join('') +
+      ['<','/tr>'].join('') +
+      ['<','tr>'].join('') +
+      ['<','th style="width:110px;">Sumatif Akhir Materi<','/th>'].join('') +
+      ['<','th style="width:85px;">SAS<','/th>'].join('') +
+      ['<','th style="width:95px;background:#dbeafe;color:#1e293b;">Rata Sumatif<','/th>'].join('') +
+      ['<','/tr>'].join('') +
+      ['<','/thead><','tbody>'].join('') +
+      (db.siswa.length ? db.siswa.map(function(s, idx) {
+        const ns = nilaiMapel[s.id] || {};
+        let fSum = 0, fCnt = 0;
+        kolomNomor.forEach(function(n) {
+          const vf = parseFloat(ns[scopePrefix + 'f_' + n]);
+          if (!isNaN(vf)) { fSum += vf; fCnt++; }
         });
-        const vSas = parseFloat(ns['sas_utama']);
-        const rF = fCnt ? (fSum / fCnt) : null;
-        const rStp = stpCnt ? (stpSum / stpCnt) : null;
-        const rSbab = sbabCnt ? (sbabSum / sbabCnt) : null;
-        const rSas = !isNaN(vSas) ? vSas : null;
-        const komp = [rF, rStp, rSbab, rSas].filter(function(v) { return v !== null; });
-        const nilaiRapor = komp.length ? Math.round(komp.reduce(function(a, b) { return a + b; }, 0) / komp.length) : '-';
+        const rFormatif = fCnt ? (fSum / fCnt) : null;
+
+        const keySam = scopePrefix + 'sam';
+        const keySas = scopePrefix + 'sas';
+        const vSam = parseFloat(ns[keySam]);
+        const vSas = parseFloat(ns[keySas]);
+        const validSum = [!isNaN(vSam) ? vSam : null, !isNaN(vSas) ? vSas : null].filter(function(x) { return x !== null; });
+        const rataSumatifNum = validSum.length ? (validSum.reduce(function(a, b) { return a + b; }, 0) / validSum.length) : null;
+        const rataSumatif = rataSumatifNum !== null ? rataSumatifNum.toFixed(1) : '-';
+
+        const kompRapor = [rFormatif, rataSumatifNum].filter(function(x) { return x !== null; });
+        const nilaiRapor = kompRapor.length ? Math.round(kompRapor.reduce(function(a, b) { return a + b; }, 0) / kompRapor.length) : '-';
+
+        const targetDeskripsi = tpTercentang.length ? tpTercentang[0].label : (itemTercentang.length ? itemTercentang[0].label : '');
         let deskripsi = '-';
-        if (tpTertinggi) {
-          deskripsi = 'Menunjukkan penguasaan sangat baik dalam ' + tpTertinggi.toLowerCase() + '.';
-          if (tpTerendah && tpTerendah !== tpTertinggi && minV < 75) {
-            deskripsi += ' Perlu bimbingan lebih lanjut dalam ' + tpTerendah.toLowerCase() + '.';
-          }
+        if (nilaiRapor !== '-' && targetDeskripsi) {
+          if (nilaiRapor >= 85) deskripsi = 'Menunjukkan penguasaan sangat baik dalam ' + targetDeskripsi.toLowerCase() + '.';
+          else if (nilaiRapor >= 75) deskripsi = 'Menunjukkan penguasaan baik dalam ' + targetDeskripsi.toLowerCase() + '.';
+          else deskripsi = 'Perlu bimbingan lebih lanjut dalam ' + targetDeskripsi.toLowerCase() + '.';
         }
-        return ['<','tr><','td style="text-align:center;">'].join('') + (idx + 1) + ['<','/td><','td><','strong>'].join('') + escapeHtml(s.nama) + ['<','/strong><','/td><','td style="text-align:center;">'].join('') +
-          (rF !== null ? rF.toFixed(1) : '-') + ['<','/td><','td style="text-align:center;">'].join('') +
-          (rStp !== null ? rStp.toFixed(1) : '-') + ['<','/td><','td style="text-align:center;">'].join('') +
-          (rSbab !== null ? rSbab.toFixed(1) : '-') + ['<','/td><','td style="text-align:center;">'].join('') +
-          (rSas !== null ? rSas : '-') + ['<','/td><','td style="text-align:center;font-weight:700;background:#f0fdf4;">'].join('') +
-          nilaiRapor + ['<','/td><','td style="font-size:12px;">'].join('') + escapeHtml(deskripsi) + ['<','/td><','/tr>'].join('');
-      }).join('') : ['<','tr><','td colspan="8" style="text-align:center;padding:18px;">Belum ada data siswa.<','/td><','/tr>'].join('')) +
+
+        return ['<','tr>'].join('') +
+          ['<','td style="text-align:center;">'].join('') + (idx + 1) + ['<','/td>'].join('') +
+          ['<','td><','strong>'].join('') + escapeHtml(s.nama) + ['<','/strong><','/td>'].join('') +
+          ['<','td style="text-align:center;">'].join('') + (s.jk === 'P' ? 'Perempuan' : 'Laki-laki') + ['<','/td>'].join('') +
+          ['<','td style="text-align:center;">'].join('') + escapeHtml(s.nis || '-') + ['<','/td>'].join('') +
+          ['<','td style="text-align:center;padding:3px;"><','input type="number" min="0" max="100" value="'].join('') + (ns[keySam] ?? '') + '" style="width:72px;text-align:center;padding:4px;border:1px solid #d1d5db;border-radius:4px;" onchange="dnSetNilai(\'' + escapeHtml(mapel) + '\',\'' + escapeHtml(s.id) + '\',\'' + keySam + '\',this.value)">' + ['<','/td>'].join('') +
+          ['<','td style="text-align:center;padding:3px;"><','input type="number" min="0" max="100" value="'].join('') + (ns[keySas] ?? '') + '" style="width:72px;text-align:center;padding:4px;border:1px solid #d1d5db;border-radius:4px;" onchange="dnSetNilai(\'' + escapeHtml(mapel) + '\',\'' + escapeHtml(s.id) + '\',\'' + keySas + '\',this.value)">' + ['<','/td>'].join('') +
+          ['<','td style="text-align:center;font-weight:700;background:#eff6ff;">'].join('') + rataSumatif + ['<','/td>'].join('') +
+          ['<','td style="text-align:center;font-weight:700;background:#f0fdf4;font-size:14px;">'].join('') + nilaiRapor + ['<','/td>'].join('') +
+          ['<','td style="font-size:12px;">'].join('') + escapeHtml(deskripsi) + ['<','/td>'].join('') +
+        ['<','/tr>'].join('');
+      }).join('') : ['<','tr><','td colspan="9" style="text-align:center;padding:18px;">Silakan isi nama siswa terlebih dahulu pada pilihan <','b>👥 Data Master Siswa<','/b> di Kotak 1.<','/td><','/tr>'].join('')) +
       ['<','/tbody><','/table><','/div>'].join('');
   }
 
+  const kotakFormatifSumatif = (menuUtama === 'asesmen_tp' || menuUtama === 'asesmen_bab' || menuUtama === 'sas') ? (
+    ['<','div style="margin-top:10px;">'].join('') +
+      ['<','label style="display:block;font-size:12px;font-weight:700;color:#166534;margin-bottom:4px;">📝 3. Pilih Penilaian (Formatif / Sumatif):<','/label>'].join('') +
+      ['<','select style="width:100%;padding:8px 10px;border-radius:7px;border:1.5px solid #16a34a;font-size:13px;font-weight:700;background:#fff;" onchange="window._dnJenisNilai=this.value;renderCurrentMenu();">'].join('') +
+        ['<','option value="formatif"'].join('') + (jenisNilai === 'formatif' ? ' selected' : '') + ['>1. Formatif (Kolom 1–6 &amp; Nilai)<','/option>'].join('') +
+        ['<','option value="sumatif"'].join('') + (jenisNilai === 'sumatif' ? ' selected' : '') + ['>2. Sumatif (Sumatif Akhir Materi, SAS, Rata Sumatif, Nilai Akhir Rapor &amp; Deskripsi)<','/option>'].join('') +
+      ['<','/select>'].join('') +
+    ['<','/div>'].join('')
+  ) : '';
+
+  const panelChecklist = daftarChecklist.length ? (
+    ['<','div style="background:#fff;border:1px solid #f59e0b;border-radius:8px;padding:8px 10px;">'].join('') +
+      ['<','div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:6px;flex-wrap:wrap;">'].join('') +
+        ['<','span style="font-size:12px;font-weight:700;color:#92400e;">'].join('') + judulChecklist + ['<','/span>'].join('') +
+        ['<','div style="display:flex;gap:4px;">'].join('') +
+          ['<','button type="button" class="btn btn-green btn-sm" style="padding:2px 8px;font-size:11px;" onclick="dnSetAllCheck(\''].join('') + chkState.ctxKey + '\',\'' + allKeysEncoded + ['\',true)">☑️ Centang Semua<','/button>'].join('') +
+          ['<','button type="button" class="btn btn-red btn-sm" style="padding:2px 8px;font-size:11px;" onclick="dnSetAllCheck(\''].join('') + chkState.ctxKey + '\',\'' + allKeysEncoded + ['\',false)">Kosongkan<','/button>'].join('') +
+        ['<','/div>'].join('') +
+      ['<','/div>'].join('') +
+      ['<','div style="max-height:145px;overflow-y:auto;display:flex;flex-direction:column;gap:4px;">'].join('') +
+        daftarChecklist.map(function(item) {
+          const checked = selectedKeys.indexOf(item.key) !== -1;
+          return ['<','label style="display:flex;align-items:flex-start;gap:7px;font-size:12.5px;cursor:pointer;padding:3px 5px;border-radius:5px;background:'].join('') + (checked ? '#fef3c7' : '#f8fafc') + ['">'].join('') +
+            ['<','input type="checkbox" '].join('') + (checked ? 'checked ' : '') + 'style="margin-top:2px;accent-color:#b45309;" onchange="dnToggleCheck(\'' + chkState.ctxKey + '\',\'' + escapeHtml(item.key) + '\',this.checked)">' +
+            ['<','span>'].join('') + escapeHtml(item.teks) + ['<','/span><','/label>'].join('');
+        }).join('') +
+      ['<','/div>'].join('') +
+    ['<','/div>'].join('')
+  ) : '';
+
   return (
-    ['<','div class="card"><','div class="card-header" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;"><','div><','div class="card-title">📊 Daftar Nilai &amp; Kokurikuler — Kelas '].join('') + escapeHtml(kelas) + ' • Semester ' + escapeHtml(sem) + ['<','/div><','div style="font-size:12.5px;color:#6b7280;margin-top:2px;">Mata Pelajaran Aktif: <','b>'].join('') + escapeHtml(mapel) + ['<','/b> (Terhubung otomatis dengan ATP Menu 5 &amp; Asesmen Menu 13–15)<','/div><','/div><','div class="no-print" style="display:flex;gap:8px;flex-wrap:wrap;"><','button type="button" class="btn btn-amber btn-sm" onclick="dnExportCSV()">📥 Unduh Excel (CSV)<','/button><','button type="button" class="btn btn-green btn-sm" onclick="window.print()">🖨️ Cetak / Simpan PDF<','/button><','/div><','/div>'].join('') +
-    ['<','div class="no-print" style="background:#f8fafc;border:1.5px solid #cbd5e1;border-radius:10px;padding:12px 14px;margin-bottom:14px;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;">'].join('') +
-      ['<','div><','label style="display:block;font-size:12px;font-weight:700;color:#1e293b;margin-bottom:4px;">📂 Pilih Jenis Penilaian / Menu Nilai:<','/label><','select style="width:100%;padding:7px 10px;border-radius:7px;border:1.5px solid #166534;font-size:13px;font-weight:600;background:#fff;" onchange="window._dnTab=this.value;renderCurrentMenu();">'].join('') +
-        '<option value="formatif_tp"' + (tab === 'formatif_tp' ? ' selected' : '') + '>1. Nilai Formatif TP (' + listTP.length + ' TP)</option>' +
-        '<option value="sumatif_tp"' + (tab === 'sumatif_tp' ? ' selected' : '') + '>2. Nilai Sumatif TP — Menu 13 (' + listTP.length + ' TP)</option>' +
-        '<option value="sumatif_bab"' + (tab === 'sumatif_bab' ? ' selected' : '') + '>3. Nilai Sumatif BAB — Menu 14 (' + listBab.length + ' BAB)</option>' +
-        '<option value="sas"' + (tab === 'sas' ? ' selected' : '') + '>4. Nilai SAS (Sumatif Akhir Semester) — Menu 15</option>' +
-        '<option value="rapor"' + (tab === 'rapor' ? ' selected' : '') + '>5. Rekap Nilai Rapor &amp; Deskripsi Otomatis</option>' +
-        ['<','option value="kokurikuler"'].join('') + (tab === 'kokurikuler' ? ' selected' : '') + ['>6. Penilaian Kokurikuler (8 Dimensi)<','/option>'].join('') +
-        ['<','option value="siswa"'].join('') + (tab === 'siswa' ? ' selected' : '') + ['>7. 👥 Data Master Siswa ('].join('') + db.siswa.length + [' Siswa)<','/option>'].join('') +
-      ['<','/select><','/div>'].join('') +
-      ['<','div><','label style="display:block;font-size:12px;font-weight:700;color:#92400e;margin-bottom:4px;">📋 Pilih Asesmen Spesifik (Menu 13 / 14 / 15):<','/label><','select style="width:100%;padding:7px 10px;border-radius:7px;border:1.5px solid #d97706;font-size:13px;background:#fffbeb;" onchange="dnPilihAsesmen(this.value)">'].join('') +
-        ['<','option value="">-- Tampilkan Semua Kolom Aktif --<','/option>'].join('') +
-        opsiAsesmen +
-      ['<','/select><','/div>'].join('') +
+    ['<','div class="card"><','div class="card-header" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;"><','div><','div class="card-title">📊 Daftar Nilai &amp; Kokurikuler — Kelas '].join('') + escapeHtml(kelas) + ' • Semester ' + escapeHtml(sem) + ['<','/div><','div style="font-size:12.5px;color:#6b7280;margin-top:2px;">Mata Pelajaran Aktif: <','b>'].join('') + escapeHtml(mapel) + ['<','/b><','/div><','/div><','div class="no-print" style="display:flex;gap:8px;flex-wrap:wrap;"><','button type="button" class="btn btn-amber btn-sm" onclick="dnExportCSV()">📥 Unduh Excel (CSV)<','/button><','button type="button" class="btn btn-green btn-sm" onclick="window.print()">🖨️ Cetak / Simpan PDF<','/button><','/div><','/div>'].join('') +
+    ['<','div class="no-print" style="background:#fffbeb;border:1.5px solid #f59e0b;border-radius:10px;padding:12px 14px;margin-bottom:14px;display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;align-items:start;">'].join('') +
+      ['<','div>'].join('') +
+        ['<','label style="display:block;font-size:12px;font-weight:700;color:#92400e;margin-bottom:4px;">📂 1. Pilih Asesmen / Data:<','/label>'].join('') +
+        ['<','select style="width:100%;padding:8px 10px;border-radius:7px;border:1.5px solid #d97706;font-size:13px;font-weight:700;background:#fff;" onchange="window._dnMenuUtama=this.value;renderCurrentMenu();">'].join('') +
+          ['<','option value="asesmen_tp"'].join('') + (menuUtama === 'asesmen_tp' ? ' selected' : '') + ['>1. Asesmen TP ('].join('') + listTP.length + [' TP)<','/option>'].join('') +
+          ['<','option value="asesmen_bab"'].join('') + (menuUtama === 'asesmen_bab' ? ' selected' : '') + ['>2. Asesmen BAB ('].join('') + listBab.length + [' BAB)<','/option>'].join('') +
+          ['<','option value="sas"'].join('') + (menuUtama === 'sas' ? ' selected' : '') + ['>3. SAS (Sumatif Akhir Semester)<','/option>'].join('') +
+          ['<','option value="kokurikuler"'].join('') + (menuUtama === 'kokurikuler' ? ' selected' : '') + ['>4. Penilaian Kokurikuler (8 Dimensi)<','/option>'].join('') +
+          ['<','option value="siswa"'].join('') + (menuUtama === 'siswa' ? ' selected' : '') + ['>5. 👥 Data Master Siswa ('].join('') + db.siswa.length + [' Siswa)<','/option>'].join('') +
+        ['<','/select>'].join('') +
+        kotakFormatifSumatif +
+      ['<','/div>'].join('') +
+      panelChecklist +
     ['<','/div>'].join('') +
-    kontenTab +
+    kontenTabel +
     ['<','/div>'].join('')
   );
 }
 
-function dnPilihAsesmen(val) {
-  window._dnAsesmenFilter = val;
-  if (val) {
-    const parts = val.split('::');
-    if (parts[0] === 'm13') window._dnTab = 'sumatif_tp';
-    else if (parts[0] === 'm14') window._dnTab = 'sumatif_bab';
-    else if (parts[0] === 'm15') window._dnTab = 'sas';
-  }
-  renderCurrentMenu();
-}
 
   function dnTambahSiswa() {
   const nama = prompt('Masukkan Nama Lengkap Peserta Didik:');
