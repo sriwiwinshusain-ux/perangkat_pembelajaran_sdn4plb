@@ -1875,9 +1875,18 @@ function getSumberTPDanBabDN(kelas, sem, mapel) {
 function getDNCheckedSet(modeKey, mapel, daftarItem) {
   const ctxKey = getDNKey() + '::' + mapel + '::' + modeKey;
   if (!Array.isArray(window._dnCheckedMap[ctxKey])) {
-    window._dnCheckedMap[ctxKey] = daftarItem.map(function(it) { return it.key; });
+    if (modeKey === 'asesmen_tp' || modeKey === 'asesmen_bab') {
+      window._dnCheckedMap[ctxKey] = daftarItem.length ? [daftarItem[0].key] : [];
+    } else {
+      window._dnCheckedMap[ctxKey] = daftarItem.map(function(it) { return it.key; });
+    }
   }
   return { ctxKey: ctxKey, selected: window._dnCheckedMap[ctxKey] };
+}
+
+function dnSelectSingle(ctxKey, itemKey) {
+  window._dnCheckedMap[ctxKey] = [itemKey];
+  renderCurrentMenu();
 }
 
 function dnToggleCheck(ctxKey, itemKey, isChecked) {
@@ -1904,25 +1913,30 @@ function viewDaftarNilaiBuiltIn() {
 
   const { listTP, listBab } = getSumberTPDanBabDN(kelas, sem, mapel);
 
+  const isSingleSelect = (menuUtama === 'asesmen_tp' || menuUtama === 'asesmen_bab');
   let daftarChecklist = [];
-  let judulChecklist = '☑️ 2. Pilih BAB & TP:';
+  let judulChecklist = '☑️ Pilih TP:';
   if (menuUtama === 'asesmen_tp') {
-    judulChecklist = '☑️ 2. Pilih TP (Asesmen TP):';
+    judulChecklist = '🔘 Pilih 1 TP untuk Diisi Nilainya:';
     daftarChecklist = listTP.map(function(tp) {
-      return { key: 'tp::' + tp.kode, kode: tp.kode, label: tp.label, teks: tp.kode + ' — ' + tp.label };
+      return { key: 'tp::' + tp.kode, kode: tp.kode, label: tp.label, bab: tp.bab, teks: tp.kode + ' — ' + tp.label };
     });
   } else if (menuUtama === 'asesmen_bab') {
-    judulChecklist = '☑️ 2. Pilih BAB (Asesmen BAB):';
+    judulChecklist = '🔘 Pilih 1 BAB (Kolom Menyesuaikan TP di BAB Tersebut):';
     daftarChecklist = listBab.map(function(b) {
-      return { key: 'bab::' + b.kode, kode: b.kode, label: b.label, teks: b.kode + (b.label && b.label !== b.kode ? ' — ' + b.label : '') };
+      const jmlTpBab = listTP.filter(function(t) { return String(t.bab || '').trim() === b.kode; }).length;
+      return {
+        key: 'bab::' + b.kode,
+        kode: b.kode,
+        label: b.label,
+        teks: b.kode + (b.label && b.label !== b.kode ? ' — ' + b.label : '') + ' (' + (jmlTpBab || 1) + ' TP)'
+      };
     });
   } else if (menuUtama === 'sas') {
-    judulChecklist = '☑️ 2. Pilih BAB & TP (Cakupan SAS):';
-    listBab.forEach(function(b) {
-      daftarChecklist.push({ key: 'bab::' + b.kode, kode: b.kode, label: b.label, teks: '[BAB] ' + b.kode + (b.label && b.label !== b.kode ? ' — ' + b.label : '') });
-    });
-    listTP.forEach(function(tp) {
-      daftarChecklist.push({ key: 'tp::' + tp.kode, kode: tp.kode, label: tp.label, teks: '[TP] ' + tp.kode + ' — ' + tp.label });
+    judulChecklist = '☑️ Pilih TP dari Keseluruhan BAB untuk SAS:';
+    daftarChecklist = listTP.map(function(tp) {
+      const prefixBab = tp.bab ? '[' + tp.bab + '] ' : '';
+      return { key: 'tp::' + tp.kode, kode: tp.kode, label: tp.label, bab: tp.bab, teks: prefixBab + tp.kode + ' — ' + tp.label };
     });
   }
 
@@ -1930,10 +1944,30 @@ function viewDaftarNilaiBuiltIn() {
   const selectedKeys = chkState.selected;
   const allKeysEncoded = encodeURIComponent(JSON.stringify(daftarChecklist.map(function(d) { return d.key; })));
 
-  const tpTercentang = listTP.filter(function(tp) { return selectedKeys.indexOf('tp::' + tp.kode) !== -1; });
-  const itemTercentang = daftarChecklist.filter(function(d) { return selectedKeys.indexOf(d.key) !== -1; });
-  const labelCakupan = itemTercentang.map(function(d) { return d.kode; }).join(', ');
-  const scopePrefix = menuUtama + '_';
+  const itemTerpilih = daftarChecklist.filter(function(d) { return selectedKeys.indexOf(d.key) !== -1; });
+  const activeSingleItem = itemTerpilih.length ? itemTerpilih[0] : (daftarChecklist[0] || null);
+
+  let tpDalamBabAktif = [];
+  if (menuUtama === 'asesmen_bab' && activeSingleItem) {
+    tpDalamBabAktif = listTP.filter(function(tp) {
+      return String(tp.bab || '').trim() === activeSingleItem.kode;
+    });
+    if (!tpDalamBabAktif.length) {
+      tpDalamBabAktif = [{ id: activeSingleItem.kode, kode: activeSingleItem.kode, label: activeSingleItem.label, bab: activeSingleItem.kode }];
+    }
+  }
+
+  const tpSasAktif = (menuUtama === 'sas')
+    ? (itemTerpilih.length ? itemTerpilih : [{ key: 'sas_umum', kode: 'SAS', label: 'Sumatif Akhir Semester' }])
+    : [];
+
+  const labelCakupan = isSingleSelect
+    ? (activeSingleItem ? activeSingleItem.teks : '-')
+    : (itemTerpilih.length + ' TP dipilih: ' + (itemTerpilih.map(function(d) { return d.kode; }).join(', ') || '-'));
+
+  const scopePrefix = isSingleSelect && activeSingleItem
+    ? (menuUtama + '_' + activeSingleItem.kode + '_')
+    : (menuUtama + '_');
 
   if (!db.nilai[mapel]) db.nilai[mapel] = {};
   const nilaiMapel = db.nilai[mapel];
@@ -1942,14 +1976,14 @@ function viewDaftarNilaiBuiltIn() {
   if (menuUtama === 'siswa') {
     kontenTabel =
       ['<','div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px;"><','strong>Data Master Siswa Kelas '].join('') + escapeHtml(kelas) + ' (' + db.siswa.length + [' Siswa)<','/strong><','div style="display:flex;gap:6px;flex-wrap:wrap;"><','button type="button" class="btn btn-amber btn-sm" onclick="dnImportMassalSiswa()">📋 Tempel Banyak Nama (dari Excel)<','/button><','button type="button" class="btn btn-green btn-sm" onclick="dnTambahSiswa()">➕ Tambah 1 Siswa<','/button><','/div><','/div>'].join('') +
-      ['<','div class="table-wrap"><','table><','thead><','tr><','th style="width:45px;">No<','/th><','th>Nama Siswa<','/th><','th style="width:120px;">Jenis Kelamin<','/th><','th style="width:140px;">NISN<','/th><','th class="no-print" style="width:80px;">Aksi<','/th><','/tr><','/thead><','tbody>'].join('') +
+      ['<','div class="table-wrap"><','table><','thead><','tr><','th style="width:45px;">No<','/th><','th>Nama Siswa<','/th><','th style="width:120px;">Jenis Kelamin<','/th><','th style="width:140px;">NISN<','/th><','th class="no-print" style="width:130px;">Aksi<','/th><','/tr><','/thead><','tbody>'].join('') +
       (db.siswa.length ? db.siswa.map(function(s, idx) {
         return ['<','tr><','td style="text-align:center;">'].join('') + (idx + 1) +
           ['<','/td><','td><','input type="text" value="'].join('') + escapeHtml(s.nama || '') + '" style="width:100%;padding:4px;font-weight:600;" onchange="dnUpdateSiswa(' + idx + ',\'nama\',this.value)">' +
           ['<','/td><','td><','select style="width:100%;padding:4px;" onchange="dnUpdateSiswa('].join('') + idx + ',\'jk\',this.value)">' +
             ['<','option value="L"'].join('') + (s.jk === 'L' ? ' selected' : '') + ['>Laki-laki (L)<','/option><','option value="P"'].join('') + (s.jk === 'P' ? ' selected' : '') + ['>Perempuan (P)<','/option><','/select>'].join('') +
           ['<','/td><','td><','input type="text" value="'].join('') + escapeHtml(s.nis || '') + '" style="width:100%;padding:4px;" onchange="dnUpdateSiswa(' + idx + ',\'nis\',this.value)">' +
-                   ['<','/td><','td class="no-print" style="text-align:center;white-space:nowrap;"><','button type="button" class="btn btn-amber btn-sm" onclick="dnEditSiswa('].join('') + idx + [')">✏️ Edit<','/button> <','button type="button" class="btn btn-red btn-sm" onclick="dnHapusSiswa('].join('') + idx + [')">🗑️ Hapus<','/button><','/td><','/tr>'].join('');
+          ['<','/td><','td class="no-print" style="text-align:center;white-space:nowrap;"><','button type="button" class="btn btn-amber btn-sm" onclick="dnEditSiswa('].join('') + idx + [')">✏️ Edit<','/button> <','button type="button" class="btn btn-red btn-sm" onclick="dnHapusSiswa('].join('') + idx + [')">🗑️ Hapus<','/button><','/td><','/tr>'].join('');
       }).join('') : ['<','tr><','td colspan="5" style="text-align:center;padding:18px;color:#6b7280;">Belum ada data siswa. Klik <','b>📋 Tempel Banyak Nama (dari Excel)<','/b> atau <','b>➕ Tambah 1 Siswa<','/b>.<','/td><','/tr>'].join('')) +
       ['<','/tbody><','/table><','/div>'].join('');
   } else if (menuUtama === 'kokurikuler') {
@@ -1964,31 +1998,36 @@ function viewDaftarNilaiBuiltIn() {
         return ['<','tr><','td style="text-align:center;">'].join('') + (idx + 1) +
           ['<','/td><','td><','strong>'].join('') + escapeHtml(s.nama) + ['<','/strong><','/td><','td style="text-align:center;">'].join('') + escapeHtml(s.jk || 'L') +
           ['<','/td><','td style="text-align:center;">'].join('') + escapeHtml(s.nis || '-') + ['<','/td>'].join('') +
-                          dimP5.map(function(d) {
-        return ['<','td style="text-align:center;padding:3px;"><','select style="padding:4px;border-radius:4px;border:1px solid #d1d5db;" onchange="dnSetKokurikuler(\''].join('') + escapeHtml(s.id) + '\',\'' + d + '\',this.value)"><option value="">-</option>' +
+          dimP5.map(function(d) {
+            return ['<','td style="text-align:center;padding:3px;"><','select style="padding:4px;border-radius:4px;border:1px solid #d1d5db;" onchange="dnSetKokurikuler(\''].join('') + escapeHtml(s.id) + '\',\'' + d + '\',this.value)"><option value="">-</option>' +
               ['BB', 'MB', 'BSH', 'SB'].map(function(k) { return ['<','option value="'].join('') + k + '"' + (ks[d] === k ? ' selected' : '') + '>' + k + ['<','/option>'].join(''); }).join('') +
               ['<','/select><','/td>'].join('');
           }).join('') + ['<','/tr>'].join('');
       }).join('') : ['<','tr><','td colspan="12" style="text-align:center;padding:18px;">Belum ada data siswa.<','/td><','/tr>'].join('')) +
       ['<','/tbody><','/table><','/div>'].join('');
   } else if (jenisNilai === 'formatif') {
-        const kolomNomor = Array(1, 2, 3, 4, 5, 6);
     const judulKonteks = menuUtama === 'asesmen_tp' ? 'Asesmen TP' : (menuUtama === 'asesmen_bab' ? 'Asesmen BAB' : 'SAS');
+    const kolomFormatif = (menuUtama === 'asesmen_bab')
+      ? tpDalamBabAktif.map(function(tp) { return { id: tp.kode, header: tp.kode, title: tp.label }; })
+      : (menuUtama === 'sas')
+      ? tpSasAktif.map(function(tp) { return { id: tp.kode, header: tp.kode, title: tp.label }; })
+      : Array(1, 2, 3, 4, 5, 6).map(function(n) { return { id: String(n), header: String(n), title: 'Penilaian ke-' + n }; });
+
     kontenTabel =
-      ['<','div style="margin-bottom:8px;font-size:12.5px;color:#4b5563;"><','b>Daftar Nilai Formatif ('].join('') + judulKonteks + [')<','/b> — Cakupan dicentang: <','b>'].join('') + escapeHtml(labelCakupan || 'Semua BAB & TP') + ['<','/b><','/div>'].join('') +
+      ['<','div style="margin-bottom:8px;font-size:12.5px;color:#4b5563;"><','b>Daftar Nilai Formatif ('].join('') + judulKonteks + [')<','/b> — Aktif: <','b>'].join('') + escapeHtml(labelCakupan) + ['<','/b><','/div>'].join('') +
       ['<','div class="table-wrap"><','table><','thead><','tr>'].join('') +
-      ['<','th style="width:40px;">No<','/th>'].join('') +
-      ['<','th style="min-width:190px;text-align:left;">Nama Siswa<','/th>'].join('') +
+           ['<','th style="min-width:190px;text-align:left;">Nama Siswa<','/th>'].join('') +
       ['<','th style="width:95px;">Jenis Kelamin<','/th>'].join('') +
       ['<','th style="width:115px;">NISN<','/th>'].join('') +
-      kolomNomor.map(function(n) { return ['<','th style="width:65px;">'].join('') + n + ['<','/th>'].join(''); }).join('') +
+      kolomFormatif.map(function(k) { return ['<','th style="min-width:68px;" title="'].join('') + escapeHtml(k.title) + '">' + escapeHtml(k.header) + ['<','/th>'].join(''); }).join('') +
       ['<','th style="width:85px;background:#fef3c7;color:#1e293b;">Nilai<','/th>'].join('') +
       ['<','/tr><','/thead><','tbody>'].join('') +
       (db.siswa.length ? db.siswa.map(function(s, idx) {
         const ns = nilaiMapel[s.id] || {};
         let sum = 0, cnt = 0;
-        kolomNomor.forEach(function(n) {
-          const v = parseFloat(ns[scopePrefix + 'f_' + n]);
+        kolomFormatif.forEach(function(k) {
+          const keyCol = scopePrefix + 'f_' + k.id;
+          const v = parseFloat(ns[keyCol]);
           if (!isNaN(v)) { sum += v; cnt++; }
         });
         const nilaiFormatif = cnt ? (sum / cnt).toFixed(1) : '-';
@@ -1997,56 +2036,79 @@ function viewDaftarNilaiBuiltIn() {
           ['<','td><','strong>'].join('') + escapeHtml(s.nama) + ['<','/strong><','/td>'].join('') +
           ['<','td style="text-align:center;">'].join('') + (s.jk === 'P' ? 'Perempuan' : 'Laki-laki') + ['<','/td>'].join('') +
           ['<','td style="text-align:center;">'].join('') + escapeHtml(s.nis || '-') + ['<','/td>'].join('') +
-          kolomNomor.map(function(n) {
-            const keyCol = scopePrefix + 'f_' + n;
-            return ['<','td style="text-align:center;padding:3px;"><','input type="number" min="0" max="100" value="'].join('') + (ns[keyCol] ?? '') + '" style="width:56px;text-align:center;padding:4px;border:1px solid #d1d5db;border-radius:4px;" onchange="dnSetNilai(\'' + escapeHtml(mapel) + '\',\'' + escapeHtml(s.id) + '\',\'' + keyCol + '\',this.value)">' + ['<','/td>'].join('');
+          kolomFormatif.map(function(k) {
+            const keyCol = scopePrefix + 'f_' + k.id;
+            return ['<','td style="text-align:center;padding:3px;"><','input type="number" min="0" max="100" value="'].join('') + (ns[keyCol] ?? '') + '" style="width:60px;text-align:center;padding:4px;border:1px solid #d1d5db;border-radius:4px;" onchange="dnSetNilai(\'' + escapeHtml(mapel) + '\',\'' + escapeHtml(s.id) + '\',\'' + escapeHtml(keyCol) + '\',this.value)">' + ['<','/td>'].join('');
           }).join('') +
           ['<','td style="text-align:center;font-weight:700;background:#fffbeb;">'].join('') + nilaiFormatif + ['<','/td>'].join('') +
         ['<','/tr>'].join('');
-      }).join('') : ['<','tr><','td colspan="11" style="text-align:center;padding:18px;">Silakan isi nama siswa terlebih dahulu pada pilihan <','b>👥 Data Master Siswa<','/b> di Kotak 1.<','/td><','/tr>'].join('')) +
+      }).join('') : ['<','tr><','td colspan="'].join('') + (kolomFormatif.length + 5) + ['" style="text-align:center;padding:18px;">Silakan isi nama siswa terlebih dahulu pada tombol <','b>👥 Data Master Siswa<','/b> di atas.<','/td><','/tr>'].join('')) +
       ['<','/tbody><','/table><','/div>'].join('');
   } else {
     const judulKonteks = menuUtama === 'asesmen_tp' ? 'Asesmen TP' : (menuUtama === 'asesmen_bab' ? 'Asesmen BAB' : 'SAS');
-        const kolomNomor = Array(1, 2, 3, 4, 5, 6);
+    const kolomMateriSum = (menuUtama === 'asesmen_bab')
+      ? tpDalamBabAktif.map(function(tp) { return { id: scopePrefix + 's_' + tp.kode, header: tp.kode, title: tp.label }; })
+      : (menuUtama === 'asesmen_tp')
+      ? [{ id: scopePrefix + 'sam', header: (activeSingleItem ? activeSingleItem.kode : 'Sumatif TP'), title: (activeSingleItem ? activeSingleItem.label : 'Sumatif Akhir TP') }]
+      : tpSasAktif.map(function(tp) { return { id: 'sas_s_' + tp.kode, header: tp.kode, title: tp.label }; });
+    const tampilKolomSAS = (menuUtama !== 'asesmen_bab');
+    const totalSubKolom = kolomMateriSum.length + (tampilKolomSAS ? 1 : 0) + 1;
+    const judulGrupNilai = (menuUtama === 'asesmen_bab') ? 'Asesmen Akhir BAB' : 'Nilai';
+
     kontenTabel =
-      ['<','div style="margin-bottom:8px;font-size:12.5px;color:#4b5563;"><','b>Daftar Nilai Sumatif ('].join('') + judulKonteks + [')<','/b> — Cakupan dicentang: <','b>'].join('') + escapeHtml(labelCakupan || 'Semua BAB & TP') + ['<','/b><','/div>'].join('') +
+      ['<','div style="margin-bottom:8px;font-size:12.5px;color:#4b5563;"><','b>Daftar Nilai Sumatif ('].join('') + judulKonteks + [')<','/b> — Aktif: <','b>'].join('') + escapeHtml(labelCakupan) + ['<','/b><','/div>'].join('') +
       ['<','div class="table-wrap"><','table><','thead>'].join('') +
       ['<','tr>'].join('') +
       ['<','th rowspan="2" style="width:40px;">No.<','/th>'].join('') +
       ['<','th rowspan="2" style="min-width:185px;text-align:left;">Nama Siswa<','/th>'].join('') +
       ['<','th rowspan="2" style="width:95px;">Jenis Kelamin<','/th>'].join('') +
       ['<','th rowspan="2" style="width:110px;">NISN<','/th>'].join('') +
-      ['<','th colspan="3" style="text-align:center;background:#1e3a8a;color:#fff;">Nilai<','/th>'].join('') +
+      ['<','th colspan="'].join('') + totalSubKolom + ['" style="text-align:center;background:#1e3a8a;color:#fff;">'].join('') + judulGrupNilai + ['<','/th>'].join('') +
       ['<','th rowspan="2" style="width:95px;background:#dcfce7;color:#1e293b;">Nilai Akhir Rapor<','/th>'].join('') +
       ['<','th rowspan="2" style="min-width:230px;text-align:left;">Deskripsi<','/th>'].join('') +
       ['<','/tr>'].join('') +
       ['<','tr>'].join('') +
-      ['<','th style="width:110px;">Sumatif Akhir Materi<','/th>'].join('') +
-      ['<','th style="width:85px;">SAS<','/th>'].join('') +
+      kolomMateriSum.map(function(km) {
+        return ['<','th style="min-width:95px;" title="'].join('') + escapeHtml(km.title) + '">' + escapeHtml(km.header) + ['<','/th>'].join('');
+      }).join('') +
+      (tampilKolomSAS ? ['<','th style="width:95px;">SAS<','/th>'].join('') : '') +
       ['<','th style="width:95px;background:#dbeafe;color:#1e293b;">Rata Sumatif<','/th>'].join('') +
       ['<','/tr>'].join('') +
       ['<','/thead><','tbody>'].join('') +
       (db.siswa.length ? db.siswa.map(function(s, idx) {
         const ns = nilaiMapel[s.id] || {};
+        const kunciFmt = (menuUtama === 'asesmen_bab')
+          ? tpDalamBabAktif.map(function(tp) { return scopePrefix + 'f_' + tp.kode; })
+          : (menuUtama === 'sas')
+          ? tpSasAktif.map(function(tp) { return scopePrefix + 'f_' + tp.kode; })
+          : Array(1, 2, 3, 4, 5, 6).map(function(n) { return scopePrefix + 'f_' + n; });
         let fSum = 0, fCnt = 0;
-        kolomNomor.forEach(function(n) {
-          const vf = parseFloat(ns[scopePrefix + 'f_' + n]);
+        kunciFmt.forEach(function(kf) {
+          const vf = parseFloat(ns[kf]);
           if (!isNaN(vf)) { fSum += vf; fCnt++; }
         });
         const rFormatif = fCnt ? (fSum / fCnt) : null;
 
-        const keySam = scopePrefix + 'sam';
-        const keySas = scopePrefix + 'sas';
-        const vSam = parseFloat(ns[keySam]);
+        const daftarNilaiSum = Array();
+        kolomMateriSum.forEach(function(km) {
+          const v = parseFloat(ns[km.id]);
+          if (!isNaN(v)) daftarNilaiSum.push(v);
+        });
+        const keySas = 'sas_utama';
         const vSas = parseFloat(ns[keySas]);
-        const validSum = [!isNaN(vSam) ? vSam : null, !isNaN(vSas) ? vSas : null].filter(function(x) { return x !== null; });
-        const rataSumatifNum = validSum.length ? (validSum.reduce(function(a, b) { return a + b; }, 0) / validSum.length) : null;
+        if (tampilKolomSAS && !isNaN(vSas)) daftarNilaiSum.push(vSas);
+
+        const rataSumatifNum = daftarNilaiSum.length ? (daftarNilaiSum.reduce(function(a, b) { return a + b; }, 0) / daftarNilaiSum.length) : null;
         const rataSumatif = rataSumatifNum !== null ? rataSumatifNum.toFixed(1) : '-';
 
         const kompRapor = [rFormatif, rataSumatifNum].filter(function(x) { return x !== null; });
         const nilaiRapor = kompRapor.length ? Math.round(kompRapor.reduce(function(a, b) { return a + b; }, 0) / kompRapor.length) : '-';
 
-        const targetDeskripsi = tpTercentang.length ? tpTercentang[0].label : (itemTercentang.length ? itemTercentang[0].label : '');
+        const targetDeskripsi = (menuUtama === 'asesmen_bab' && tpDalamBabAktif.length)
+          ? tpDalamBabAktif[0].label
+          : (menuUtama === 'sas' && tpSasAktif.length)
+          ? tpSasAktif[0].label
+          : (activeSingleItem ? activeSingleItem.label : (listTP.length ? listTP[0].label : ''));
         let deskripsi = '-';
         if (nilaiRapor !== '-' && targetDeskripsi) {
           if (nilaiRapor >= 85) deskripsi = 'Menunjukkan penguasaan sangat baik dalam ' + targetDeskripsi.toLowerCase() + '.';
@@ -2059,13 +2121,15 @@ function viewDaftarNilaiBuiltIn() {
           ['<','td><','strong>'].join('') + escapeHtml(s.nama) + ['<','/strong><','/td>'].join('') +
           ['<','td style="text-align:center;">'].join('') + (s.jk === 'P' ? 'Perempuan' : 'Laki-laki') + ['<','/td>'].join('') +
           ['<','td style="text-align:center;">'].join('') + escapeHtml(s.nis || '-') + ['<','/td>'].join('') +
-          ['<','td style="text-align:center;padding:3px;"><','input type="number" min="0" max="100" value="'].join('') + (ns[keySam] ?? '') + '" style="width:72px;text-align:center;padding:4px;border:1px solid #d1d5db;border-radius:4px;" onchange="dnSetNilai(\'' + escapeHtml(mapel) + '\',\'' + escapeHtml(s.id) + '\',\'' + keySam + '\',this.value)">' + ['<','/td>'].join('') +
-          ['<','td style="text-align:center;padding:3px;"><','input type="number" min="0" max="100" value="'].join('') + (ns[keySas] ?? '') + '" style="width:72px;text-align:center;padding:4px;border:1px solid #d1d5db;border-radius:4px;" onchange="dnSetNilai(\'' + escapeHtml(mapel) + '\',\'' + escapeHtml(s.id) + '\',\'' + keySas + '\',this.value)">' + ['<','/td>'].join('') +
+          kolomMateriSum.map(function(km) {
+            return ['<','td style="text-align:center;padding:3px;"><','input type="number" min="0" max="100" value="'].join('') + (ns[km.id] ?? '') + '" style="width:68px;text-align:center;padding:4px;border:1px solid #d1d5db;border-radius:4px;" onchange="dnSetNilai(\'' + escapeHtml(mapel) + '\',\'' + escapeHtml(s.id) + '\',\'' + escapeHtml(km.id) + '\',this.value)">' + ['<','/td>'].join('');
+          }).join('') +
+          (tampilKolomSAS ? ['<','td style="text-align:center;padding:3px;"><','input type="number" min="0" max="100" value="'].join('') + (ns[keySas] ?? '') + '" style="width:72px;text-align:center;padding:4px;border:1px solid #d1d5db;border-radius:4px;" onchange="dnSetNilai(\'' + escapeHtml(mapel) + '\',\'' + escapeHtml(s.id) + '\',\'' + keySas + '\',this.value)">' + ['<','/td>'].join('') : '') +
           ['<','td style="text-align:center;font-weight:700;background:#eff6ff;">'].join('') + rataSumatif + ['<','/td>'].join('') +
           ['<','td style="text-align:center;font-weight:700;background:#f0fdf4;font-size:14px;">'].join('') + nilaiRapor + ['<','/td>'].join('') +
           ['<','td style="font-size:12px;">'].join('') + escapeHtml(deskripsi) + ['<','/td>'].join('') +
         ['<','/tr>'].join('');
-      }).join('') : ['<','tr><','td colspan="9" style="text-align:center;padding:18px;">Silakan isi nama siswa terlebih dahulu pada pilihan <','b>👥 Data Master Siswa<','/b> di Kotak 1.<','/td><','/tr>'].join('')) +
+      }).join('') : ['<','tr><','td colspan="'].join('') + (totalSubKolom + 6) + ['" style="text-align:center;padding:18px;">Silakan isi nama siswa terlebih dahulu pada tombol <','b>👥 Data Master Siswa<','/b> di atas.<','/td><','/tr>'].join('')) +
       ['<','/tbody><','/table><','/div>'].join('');
   }
 
@@ -2079,21 +2143,28 @@ function viewDaftarNilaiBuiltIn() {
     ['<','/div>'].join('')
   ) : '';
 
+  const tombolBulkChecklist = (!isSingleSelect && daftarChecklist.length) ? (
+    ['<','div style="display:flex;gap:4px;">'].join('') +
+      ['<','button type="button" class="btn btn-green btn-sm" style="padding:2px 8px;font-size:11px;" onclick="dnSetAllCheck(\''].join('') + chkState.ctxKey + '\',\'' + allKeysEncoded + ['\',true)">☑️ Centang Semua<','/button>'].join('') +
+      ['<','button type="button" class="btn btn-red btn-sm" style="padding:2px 8px;font-size:11px;" onclick="dnSetAllCheck(\''].join('') + chkState.ctxKey + '\',\'' + allKeysEncoded + ['\',false)">Kosongkan<','/button>'].join('') +
+    ['<','/div>'].join('')
+  ) : '';
+
   const panelChecklist = daftarChecklist.length ? (
     ['<','div style="background:#fff;border:1px solid #f59e0b;border-radius:8px;padding:8px 10px;">'].join('') +
       ['<','div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:6px;flex-wrap:wrap;">'].join('') +
         ['<','span style="font-size:12px;font-weight:700;color:#92400e;">'].join('') + judulChecklist + ['<','/span>'].join('') +
-        ['<','div style="display:flex;gap:4px;">'].join('') +
-          ['<','button type="button" class="btn btn-green btn-sm" style="padding:2px 8px;font-size:11px;" onclick="dnSetAllCheck(\''].join('') + chkState.ctxKey + '\',\'' + allKeysEncoded + ['\',true)">☑️ Centang Semua<','/button>'].join('') +
-          ['<','button type="button" class="btn btn-red btn-sm" style="padding:2px 8px;font-size:11px;" onclick="dnSetAllCheck(\''].join('') + chkState.ctxKey + '\',\'' + allKeysEncoded + ['\',false)">Kosongkan<','/button>'].join('') +
-        ['<','/div>'].join('') +
+        tombolBulkChecklist +
       ['<','/div>'].join('') +
       ['<','div style="max-height:145px;overflow-y:auto;display:flex;flex-direction:column;gap:4px;">'].join('') +
         daftarChecklist.map(function(item) {
           const checked = selectedKeys.indexOf(item.key) !== -1;
-          return ['<','label style="display:flex;align-items:flex-start;gap:7px;font-size:12.5px;cursor:pointer;padding:3px 5px;border-radius:5px;background:'].join('') + (checked ? '#fef3c7' : '#f8fafc') + ['">'].join('') +
-            ['<','input type="checkbox" '].join('') + (checked ? 'checked ' : '') + 'style="margin-top:2px;accent-color:#b45309;" onchange="dnToggleCheck(\'' + chkState.ctxKey + '\',\'' + escapeHtml(item.key) + '\',this.checked)">' +
-            ['<','span>'].join('') + escapeHtml(item.teks) + ['<','/span><','/label>'].join('');
+          const handler = isSingleSelect
+            ? 'dnSelectSingle(\'' + chkState.ctxKey + '\',\'' + escapeHtml(item.key) + '\')'
+            : 'dnToggleCheck(\'' + chkState.ctxKey + '\',\'' + escapeHtml(item.key) + '\',this.checked)';
+          return ['<','label style="display:flex;align-items:flex-start;gap:7px;font-size:12.5px;cursor:pointer;padding:4px 6px;border-radius:5px;border:1px solid '].join('') + (checked ? '#f59e0b' : 'transparent') + ';background:' + (checked ? '#fef3c7' : '#f8fafc') + ['">'].join('') +
+            ['<','input type="checkbox" '].join('') + (checked ? 'checked ' : '') + 'style="margin-top:2px;accent-color:#b45309;" onchange="' + handler + '">' +
+            ['<','span style="font-weight:'].join('') + (checked ? '600' : '400') + ';">' + escapeHtml(item.teks) + ['<','/span><','/label>'].join('');
         }).join('') +
       ['<','/div>'].join('') +
     ['<','/div>'].join('')
@@ -2127,6 +2198,7 @@ function viewDaftarNilaiBuiltIn() {
     ['<','/div>'].join('')
   );
 }
+
 
 function dnTambahSiswa() {
   const nama = prompt('Masukkan Nama Lengkap Siswa:');
