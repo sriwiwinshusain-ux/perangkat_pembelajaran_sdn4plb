@@ -4446,7 +4446,7 @@ function viewProsem() {
           ${renderKopSurat(`PROGRAM SEMESTER (PROSEM) - SEMESTER ${semester}`, `Mata Pelajaran: ${mapel} • Kelas ${kelas} • TA ${appState.context.ta} • ${infoEfektif}`)}
 
           <div class="table-wrap">
-                      ${(function() {
+                            ${(function() {
           const namaBulanId = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
           const hariNamaMap = { minggu: 0, senin: 1, selasa: 2, rabu: 3, kamis: 4, jumat: 5, sabtu: 6 };
           const thDefault = parseInt(String((appState.identitas && (appState.identitas.tahunPelajaran || appState.identitas.tahunAjaran)) || '2026'), 10) || 2026;
@@ -4456,11 +4456,26 @@ function viewProsem() {
           const jmlHariAjarSeminggu = hariDipilih.length ? hariDipilih.length : 2;
           const jpPerPertemuan = Math.max(1, Math.round(jpPerMinggu / jmlHariAjarSeminggu));
 
-          // Kumpulkan seluruh tanggal hari mengajar efektif dalam 1 semester secara berurutan (estafet)
+          // 6 bulan dalam 1 semester
           const daftarBulanSem = semester === '1'
-            ? [{ mIdx: 6, tahun: thDefault }, { mIdx: 7, tahun: thDefault }, { mIdx: 8, tahun: thDefault }, { mIdx: 9, tahun: thDefault }, { mIdx: 10, tahun: thDefault }, { mIdx: 11, tahun: thDefault }]
-            : [{ mIdx: 0, tahun: thDefault + 1 }, { mIdx: 1, tahun: thDefault + 1 }, { mIdx: 2, tahun: thDefault + 1 }, { mIdx: 3, tahun: thDefault + 1 }, { mIdx: 4, tahun: thDefault + 1 }, { mIdx: 5, tahun: thDefault + 1 }];
+            ? [
+                { mIdx: 6, tahun: thDefault, nama: 'Juli' },
+                { mIdx: 7, tahun: thDefault, nama: 'Agustus' },
+                { mIdx: 8, tahun: thDefault, nama: 'September' },
+                { mIdx: 9, tahun: thDefault, nama: 'Oktober' },
+                { mIdx: 10, tahun: thDefault, nama: 'November' },
+                { mIdx: 11, tahun: thDefault, nama: 'Desember' }
+              ]
+            : [
+                { mIdx: 0, tahun: thDefault + 1, nama: 'Januari' },
+                { mIdx: 1, tahun: thDefault + 1, nama: 'Februari' },
+                { mIdx: 2, tahun: thDefault + 1, nama: 'Maret' },
+                { mIdx: 3, tahun: thDefault + 1, nama: 'April' },
+                { mIdx: 4, tahun: thDefault + 1, nama: 'Mei' },
+                { mIdx: 5, tahun: thDefault + 1, nama: 'Juni' }
+              ];
 
+          // Kumpulkan seluruh tanggal hari mengajar efektif secara estafet dalam 1 semester
           const slotTanggalEfektif = [];
           daftarBulanSem.forEach(b => {
             const jmlHari = new Date(b.tahun, b.mIdx + 1, 0).getDate();
@@ -4468,18 +4483,24 @@ function viewProsem() {
               const dt = new Date(b.tahun, b.mIdx, d);
               const dow = dt.getDay();
               const isHariCocok = dow !== 0 && (hariDipilih.length ? hariDipilih.includes(dow) : (dow === 2 || dow === 4));
-              // Lewati minggu pertama Juli (MPLS) & dua minggu terakhir Desember/Juni (SAS & Libur Semester)
+              // Lewati minggu awal Juli (MPLS) & minggu akhir Desember/Juni (SAS & Libur Semester)
               const isLiburAwalAkhir = (b.mIdx === 6 && d <= 12) || ((b.mIdx === 11 || b.mIdx === 5) && d >= 15);
               if (isHariCocok && !isLiburAwalAkhir) {
-                slotTanggalEfektif.push({ mIdx: b.mIdx, tahun: b.tahun, d: d, labelBulan: `${namaBulanId[b.mIdx]} ${b.tahun}` });
+                const mingguKe = Math.min(5, Math.ceil(d / 7));
+                slotTanggalEfektif.push({ mIdx: b.mIdx, tahun: b.tahun, d: d, mingguKe: mingguKe });
               }
             }
           });
 
-          let thCols = '';
-          for (let d = 1; d <= 31; d++) {
-            thCols += `<th style="width:20px;min-width:20px;padding:3px 1px;text-align:center;font-size:10px;">${d}</th>`;
-          }
+          // Header baris 1 (Nama 6 Bulan) & baris 2 (Minggu 1..5 per bulan)
+          let thBulan = '';
+          let thMinggu = '';
+          daftarBulanSem.forEach(b => {
+            thBulan += `<th colspan="5" style="text-align:center;">${b.nama} ${b.tahun}</th>`;
+            for (let w = 1; w <= 5; w++) {
+              thMinggu += `<th style="width:26px;min-width:26px;padding:3px 1px;text-align:center;font-size:10px;">${w}</th>`;
+            }
+          });
 
           let ptrTgl = 0;
           let totalJpSem = 0;
@@ -4489,7 +4510,7 @@ function viewProsem() {
             totalJpSem += jpItem;
             const jmlPertemuanButuh = Math.max(1, Math.ceil(jpItem / jpPerPertemuan));
 
-            // Ambil slot tanggal secara estafet (melanjutkan dari TP sebelumnya)
+            // Ambil tanggal pertemuan secara berurutan (estafet)
             const tglTerpakai = [];
             for (let k = 0; k < jmlPertemuanButuh; k++) {
               if (ptrTgl < slotTanggalEfektif.length) {
@@ -4498,36 +4519,23 @@ function viewProsem() {
               }
             }
 
-            // Tentukan bulan pelaksanaan (jika lintas bulan, tampilkan kedua bulannya)
-            const daftarBulanUnik = [...new Set(tglTerpakai.map(t => t.labelBulan))];
-            const labelBulanTampil = daftarBulanUnik.length ? daftarBulanUnik.join(' – ') : (item.bulan || '-');
-            const mIdxUtama = tglTerpakai.length ? tglTerpakai[0].mIdx : (semester === '1' ? 6 : 0);
-            const tahunUtama = tglTerpakai.length ? tglTerpakai[0].tahun : (semester === '1' ? thDefault : thDefault + 1);
-            const jmlHariBulan = new Date(tahunUtama, mIdxUtama + 1, 0).getDate();
-
             // Pisahkan Lingkup Materi (BAB) & Tujuan Pembelajaran (TP)
             const rawTeks = String(item.materiPokok || '');
             const idxTitikDua = rawTeks.indexOf(':');
             const lingkupMateri = idxTitikDua !== -1 ? rawTeks.slice(0, idxTitikDua).trim() : rawTeks;
             const tujuanPembelajaran = idxTitikDua !== -1 ? rawTeks.slice(idxTitikDua + 1).trim() : (item.tp || '-');
 
+            // Isi 30 kolom (6 bulan x 5 minggu) dengan angka tanggal tanpa warna blok
             let tdCols = '';
-            for (let d = 1; d <= 31; d++) {
-              if (d > jmlHariBulan) {
-                tdCols += `<td style="background:#e2e8f0;padding:2px 0;"></td>`;
-                continue;
+            daftarBulanSem.forEach(b => {
+              for (let w = 1; w <= 5; w++) {
+                const daftarTglMingguIni = tglTerpakai
+                  .filter(t => t.mIdx === b.mIdx && t.mingguKe === w)
+                  .map(t => t.d);
+                const teksTgl = daftarTglMingguIni.length ? daftarTglMingguIni.join(', ') : '';
+                tdCols += `<td style="padding:3px 2px;text-align:center;font-size:10px;font-weight:700;background:#ffffff;color:#1e293b;">${teksTgl}</td>`;
               }
-              const dt = new Date(tahunUtama, mIdxUtama, d);
-              const dow = dt.getDay();
-              const isDicentang = tglTerpakai.some(t => t.mIdx === mIdxUtama && t.d === d);
-              if (dow === 0) {
-                tdCols += `<td style="background:#fee2e2;padding:2px 0;text-align:center;font-size:9px;color:#b91c1c;" title="Hari Minggu"></td>`;
-              } else if (isDicentang) {
-                tdCols += `<td style="background:#bbf7d0;color:#14532d;font-weight:900;padding:2px 0;text-align:center;font-size:10px;">✓</td>`;
-              } else {
-                tdCols += `<td style="padding:2px 0;text-align:center;font-size:9px;"></td>`;
-              }
-            }
+            });
 
             return `
               <tr>
@@ -4535,14 +4543,13 @@ function viewProsem() {
                 <td><strong>${escapeHtml(lingkupMateri)}</strong></td>
                 <td>${escapeHtml(tujuanPembelajaran)}</td>
                 <td style="text-align:center;"><strong>${item.jp} JP</strong></td>
-                <td>${escapeHtml(labelBulanTampil)}</td>
                 ${tdCols}
                 <td class="no-print">
                   <button type="button" class="btn btn-yellow btn-sm" onclick="openProsemModal('${item.id}')">Edit</button>
                   <button type="button" class="btn btn-pink btn-sm" onclick="deleteProsem('${item.id}')">Hapus</button>
                 </td>
               </tr>`;
-          }).join('') : `<tr><td colspan="37" style="text-align:center;">Belum ada data Program Semester.</td></tr>`;
+          }).join('') : `<tr><td colspan="35" style="text-align:center;">Belum ada data Program Semester.</td></tr>`;
 
           return `
             <table style="font-size:11.5px;">
@@ -4552,18 +4559,17 @@ function viewProsem() {
                   <th rowspan="2" style="min-width:170px;">Lingkup Materi (BAB)</th>
                   <th rowspan="2" style="min-width:220px;">Tujuan Pembelajaran (TP)</th>
                   <th rowspan="2" style="width:52px;text-align:center;">JP</th>
-                  <th rowspan="2" style="width:115px;">Bulan Pelaksanaan</th>
-                  <th colspan="31" style="text-align:center;">Tanggal Pelaksanaan (1 s.d. 31)</th>
+                  ${thBulan}
                   <th rowspan="2" class="no-print" style="width:110px;text-align:center;">Aksi</th>
                 </tr>
-                <tr>${thCols}</tr>
+                <tr>${thMinggu}</tr>
               </thead>
               <tbody>
                 ${bodyRows}
                 <tr style="background:#fef9c3;font-weight:900;">
                   <td colspan="3" style="text-align:right;">JUMLAH TOTAL ALOKASI WAKTU SEMESTER ${semester}</td>
                   <td style="text-align:center;">${totalJpSem} JP</td>
-                  <td colspan="33"></td>
+                  <td colspan="31"></td>
                 </tr>
               </tbody>
             </table>`;
