@@ -1,4 +1,4 @@
-https://github.com/sriwiwinshusain-ux/Daftar_nilai_SDN4PLB_1-6_agama/edit/main/index.html<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
@@ -2162,12 +2162,15 @@ function dnPilihAsesmen(val) {
     if (asObj) {
       window._dnTab = (asObj.jenis === 'tp') ? 'formatif' : 'sumatif';
     }
+    }
+    renderCurrentMenu();
   }
-  renderCurrentMenu();
-function dnTambahSiswa() {
+
+  function dnTambahSiswa() {
   const nama = prompt('Masukkan Nama Lengkap Peserta Didik:');
   if (!nama || !nama.trim()) return;
   const db = ensureDNStore();
+
   db.siswa.push({ id: 'sw_' + Date.now(), nis: '', nama: nama.trim(), jk: 'L' });
   saveState();
   renderCurrentMenu();
