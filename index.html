@@ -4650,22 +4650,58 @@ function viewProsem() {
     /* --------------------------------------------------------------------------
        MENU 9: RENCANA PEMBELAJARAN MENDALAM (RPM) + 4 LAMPIRAN TERPISAH
        -------------------------------------------------------------------------- */
-    function build12LangkahIntiRPM(materi) {
-      return [
-        `Peserta didik mengamati gambar/fenomena kontekstual di lingkungan sekitar Pulubala yang berkaitan dengan "${materi}" dengan penuh kesadaran dan rasa ingin tahu.`,
-        `Peserta didik menyimak pertanyaan pemantik dari guru untuk mengaitkan pengetahuan awal dengan konsep utama pada materi "${materi}".`,
-        `Peserta didik mengidentifikasi permasalahan nyata yang perlu dipecahkan bersama dalam kelompok belajar secara berkesadaran.`,
-        `Peserta didik membentuk kelompok belajar heterogen (4–5 orang) melalui permainan pengelompokan yang menggembirakan.`,
-        `Setiap kelompok membagi peran anggota (ketua, pencatat, penyaji, pengatur waktu) dan mencermati panduan pada Lembar Kerja Peserta Didik (LKPD).`,
-        `Peserta didik menggali informasi dari buku ajar, bahan bacaan, dan pengamatan langsung di sekitar kelas/halaman SDN 4 Pulubala.`,
-        `Peserta didik berdiskusi aktif menganalisis data serta mengaplikasikan pemahaman konsep "${materi}" untuk menyelesaikan tantangan pada LKPD.`,
-        `Guru berkeliling mendampingi setiap kelompok dan memberikan pertanyaan pemandu (scaffolding) bagi peserta didik yang membutuhkan bantuan.`,
-        `Peserta didik menuangkan hasil diskusi dan pemecahan masalah ke dalam karya kreatif (peta pikiran, poster mini, atau tabel laporan) dengan penuh antusias.`,
-        `Perwakilan kelompok mempresentasikan hasil karya dan temuan diskusi di depan kelas dengan bahasa yang santun dan percaya diri.`,
-        `Kelompok lain memberikan tanggapan, pertanyaan, dan apresiasi positif terhadap penampilan kelompok penyaji secara bermakna.`,
-        `Peserta didik bersama guru melakukan konfirmasi konsep esensial "${materi}" dan merefleksikan manfaat pembelajaran dalam kehidupan sehari-hari.`
-      ];
-    }
+   function build12LangkahIntiRPM(materi) {
+  const model = (typeof appState !== 'undefined' && appState.selectedRpmModel) ? appState.selectedRpmModel : 'Problem Based Learning (PBL)';
+  const pakaiKka = (typeof appState !== 'undefined' && appState.rpmIntegrasiKka) ? true : false;
+  const isRotation = model === 'Rotation Station';
+
+  // Tahap 1: MEMAHAMI (Langkah 1 - 3)
+  const tahapMemahami = [
+    `Peserta didik mengamati gambar/fenomena kontekstual di lingkungan sekitar Pulubala yang berkaitan dengan "${materi}" dengan penuh perhatian. <strong>(Memahami – Berkesadaran)</strong>`,
+    `Peserta didik menyimak pertanyaan pemantik dari guru untuk mengaitkan pengetahuan awal dengan konsep esensial "${materi}". <strong>(Memahami – Bermakna)</strong>`,
+    `Peserta didik menggali informasi awal dari buku ajar, bahan bacaan, atau tayangan visual guna mengidentifikasi pokok permasalahan pada "${materi}". <strong>(Memahami – Menggembirakan)</strong>`
+  ];
+
+  // Tahap 2: MENGAPLIKASIKAN (Langkah 4 - 10)
+  let tahapMengaplikasikan = [];
+  if (isRotation) {
+    const aktivitasStasiun3 = pakaiKka
+      ? `<strong>Stasiun 3 (Pos Digital & Integrasi KKA):</strong> Peserta didik menerapkan berpikir komputasional (menyusun algoritma/urutan logika atau dekomposisi masalah) serta memanfaatkan simulasi digital/AI sederhana terkait "${materi}". <strong>(Mengaplikasikan – Kreatif & KKA)</strong>`
+      : `<strong>Stasiun 3 (Pos Literasi & Eksplorasi Mandiri):</strong> Peserta didik menganalisis studi kasus tambahan dan menjawab tantangan kartu soal kontekstual mengenai "${materi}". <strong>(Mengaplikasikan – Bermakna)</strong>`;
+
+    tahapMengaplikasikan = [
+      `Peserta didik dibagi menjadi 3 kelompok rotasi secara heterogen dan menyimak aturan perpindahan antar-stasiun belajar di kelas SDN 4 Pulubala. <strong>(Mengaplikasikan – Berkesadaran)</strong>`,
+      `<strong>Stasiun 1 (Pos Eksplorasi Konsep Bersama Guru):</strong> Kelompok mendalami materi inti "${materi}" melalui tanya jawab terbimbing dan klarifikasi konsep langsung bersama guru. <strong>(Mengaplikasikan – Bermakna)</strong>`,
+      `<strong>Stasiun 2 (Pos Kolaborasi & LKPD):</strong> Kelompok bekerja sama memecahkan masalah pada Lembar Kerja Peserta Didik (LKPD) dan menuangkan hasilnya ke dalam karya visual/peta konsep. <strong>(Mengaplikasikan – Kolaboratif)</strong>`,
+      aktivitasStasiun3,
+      `Setiap kelompok melakukan rotasi (berpindah pos secara bergantian sesuai aba-aba waktu) hingga seluruh peserta didik menyelesaikan ketiga stasiun belajar. <strong>(Mengaplikasikan – Menggembirakan)</strong>`,
+      `Perwakilan kelompok mempresentasikan hasil temuan dan karya terbaik dari rangkaian rotasi stasiun di depan kelas dengan percaya diri. <strong>(Mengaplikasikan – Menggembirakan)</strong>`,
+      `Kelompok lain memberikan tanggapan, pertanyaan, dan apresiasi positif terhadap hasil karya kelompok penyaji secara santun. <strong>(Mengaplikasikan – Kolaboratif)</strong>`
+    ];
+  } else {
+    const langkahKkaReguler = pakaiKka
+      ? `Peserta didik mengintegrasikan <strong>Koding & Kecerdasan Artifisial (KKA)</strong> dengan menyusun alur logika/algoritma penyelesaian masalah atau memanfaatkan perangkat digital/AI sederhana untuk menguji pemahaman "${materi}". <strong>(Mengaplikasikan – Kreatif & KKA)</strong>`
+      : `Peserta didik mencari referensi tambahan dari buku teks pelajaran dan sumber belajar di sekitar kelas untuk memperkaya analisis "${materi}". <strong>(Mengaplikasikan – Bermakna)</strong>`;
+
+    tahapMengaplikasikan = [
+      `Peserta didik membentuk kelompok belajar heterogen (4–5 orang) melalui permainan pengelompokan yang menyenangkan di kelas SDN 4 Pulubala. <strong>(Mengaplikasikan – Menggembirakan)</strong>`,
+      `Setiap kelompok membagi peran anggota (ketua, pencatat, penyaji, pengatur waktu) dan mencermati panduan pada Lembar Kerja Peserta Didik (LKPD). <strong>(Mengaplikasikan – Berkesadaran)</strong>`,
+      `Peserta didik berdiskusi aktif menganalisis masalah kontekstual menggunakan sintaks model <em>${model}</em> untuk memecahkan persoalan pada "${materi}". <strong>(Mengaplikasikan – Kolaboratif)</strong>`,
+      langkahKkaReguler,
+      `Guru berkeliling mendampingi setiap kelompok dan memberikan pertanyaan pemandu (<em>scaffolding</em>) bagi peserta didik yang mengalami kesulitan. <strong>(Mengaplikasikan – Bermakna)</strong>`,
+      `Peserta didik menuangkan hasil analisis dan pemecahan masalah ke dalam karya kreatif (peta pikiran, poster mini, atau laporan singkat). <strong>(Mengaplikasikan – Kreatif)</strong>`,
+      `Perwakilan kelompok mempresentasikan hasil karya di depan kelas sementara kelompok lain memberikan tanggapan dan apresiasi positif. <strong>(Mengaplikasikan – Menggembirakan)</strong>`
+    ];
+  }
+
+  // Tahap 3: MEREFLEKSIKAN (Langkah 11 - 12)
+  const tahapMerefleksikan = [
+    `Guru memberikan penguatan konsep esensial serta meluruskan miskonsepsi yang muncul selama proses pembelajaran "${materi}". <strong>(Merefleksikan – Bermakna)</strong>`,
+    `Peserta didik bersama guru menyimpulkan poin-poin penting pembelajaran "${materi}" dan merefleksikan manfaatnya dalam kehidupan sehari-hari. <strong>(Merefleksikan – Berkesadaran)</strong>`
+  ];
+
+  return [...tahapMemahami, ...tahapMengaplikasikan, ...tahapMerefleksikan];
+}
 
     function viewRPM() {
       const { kelas, semester, mapel } = appState.context;
@@ -4706,14 +4742,18 @@ function viewProsem() {
                 ${atps.map(a => `<option value="${a.id}" ${a.id === currentAtp.id ? 'selected' : ''}>[${escapeHtml(a.kodeTp)}] ${escapeHtml(a.lingkupMateri)}</option>`).join('')}
               </select>
             </div>
-            <div class="form-group" style="margin-bottom:0;">
-              <label class="form-label">Pilih Model Praktik Pedagogis</label>
-              <select class="form-control" onchange="appState.selectedRpmModel=this.value; saveState(); renderCurrentMenu();">
-                ${['Problem Based Learning (PBL)', 'Project Based Learning (PjBL)', 'Discovery Learning', 'Inquiry Learning', 'Cooperative Learning'].map(m =>
-                  `<option value="${m}" ${modelPedagogis === m ? 'selected' : ''}>${m}</option>`
-                ).join('')}
-              </select>
-            </div>
+                    <div class="form-group" style="margin-bottom:0;">
+          <label class="form-label">Pilih Model Praktik Pedagogis</label>
+          <select class="form-control" onchange="appState.selectedRpmModel=this.value; saveState(); renderCurrentMenu();">
+            ${['Problem Based Learning (PBL)', 'Project Based Learning (PjBL)', 'Discovery Learning', 'Inquiry Learning', 'Cooperative Learning', 'Rotation Station'].map(m =>
+              `<option value="${m}" ${modelPedagogis === m ? 'selected' : ''}>${m}</option>`
+            ).join('')}
+          </select>
+          <label style="display:flex;align-items:center;gap:8px;margin-top:8px;font-size:12.5px;font-weight:700;color:#1e3a8a;cursor:pointer;background:#eff6ff;padding:6px 10px;border-radius:7px;border:1px solid #bfdbfe;">
+            <input type="checkbox" ${appState.rpmIntegrasiKka ? 'checked' : ''} onchange="appState.rpmIntegrasiKka=this.checked; saveState(); renderCurrentMenu();" style="accent-color:#1d4ed8;width:15px;height:15px;">
+            <span>🤖 Selaraskan dengan KKA (Koding & Kecerdasan Artifisial) — Opsional</span>
+          </label>
+        </div>
           </div>
 
           ${renderKopSurat(`RENCANA PEMBELAJARAN MENDALAM (RPM)`, `Mata Pelajaran: ${mapel} • Kelas ${kelas} (${fase}) • Semester ${semester} • TA ${appState.context.ta}`)}
