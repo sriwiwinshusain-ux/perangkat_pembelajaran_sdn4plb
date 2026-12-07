@@ -4733,13 +4733,20 @@ function viewProsem() {
         alokasiWaktu: '4 JP',
         profilLulusan: 'Keimanan & Ketakwaan, Penalaran Kritis, Kolaborasi, Kemandirian'
       };
-      const modelPedagogis = appState.selectedRpmModel || 'Problem Based Learning (PBL)';
-        const rpmAiKey = `${kelas}_${semester}_${mapel}_${currentAtp.id || currentAtp.kodeTp}_${modelPedagogis}`;
+       const modelPedagogis = appState.selectedRpmModel || 'Problem Based Learning (PBL)';
+  const rpmAiKey = `${kelas}_${semester}_${mapel}_${currentAtp.id || currentAtp.kodeTp}_${modelPedagogis}`;
   if (!appState.geminiRpmIntiMap) appState.geminiRpmIntiMap = {};
+  if (!appState.rpmCustomKesiapan) appState.rpmCustomKesiapan = {};
+
+  // Bersihkan awalan "BAB X. Judul Bab - " agar kalimat soal lebih ramah dibaca siswa
+  const rawMateri = String(currentAtp.lingkupMateri || '').trim();
+  const materiBersih = rawMateri.replace(/^BAB\s*\d+\s*[\.\-:]\s*(?:[^\-]+-\s*)?/i, '').trim() || rawMateri;
+  const profilLulusanTampil = String(currentAtp.profilLulusan || '').trim() || 'Keimanan & Ketakwaan, Kewargaan, Penalaran Kritis, Kreativitas, Kolaborasi, Kemandirian';
+
   const langkahInti = Array.isArray(appState.geminiRpmIntiMap[rpmAiKey]) && appState.geminiRpmIntiMap[rpmAiKey].length
     ? appState.geminiRpmIntiMap[rpmAiKey]
-    : build12LangkahIntiRPM(currentAtp.lingkupMateri);
-      const guru = getActiveGuru();
+    : build12LangkahIntiRPM(materiBersih);
+  const guru = getActiveGuru();
 
       return `
         <div class="card">
@@ -4791,11 +4798,16 @@ function viewProsem() {
           <div class="table-wrap">
             <table>
               <tbody>
-                           <tr><td class="label-col">Kesiapan Peserta Didik</td><td>${escapeHtml((appState.geminiRpmFullMap && appState.geminiRpmFullMap[rpmAiKey] && appState.geminiRpmFullMap[rpmAiKey].kesiapan) || `Peserta didik kelas ${kelas} berada pada tahap perkembangan operasional konkret, memiliki rasa ingin tahu tinggi, dan antusias belajar melalui pengamatan langsung serta kerja kelompok.`)}</td></tr>
-            <tr><td class="label-col">Analisis Pengetahuan Awal</td><td>${escapeHtml((appState.geminiRpmFullMap && appState.geminiRpmFullMap[rpmAiKey] && appState.geminiRpmFullMap[rpmAiKey].pengetahuanAwal) || `Sebagian besar peserta didik telah mengenal fenomena dasar terkait ${currentAtp.lingkupMateri} dalam keseharian di ${appState.identitas.desa || 'Pulubala'}, namun perlu penguatan konsep secara sistematis.`)}</td></tr>
-                <tr><td class="label-col">Materi Pembelajaran</td><td>${escapeHtml(currentAtp.lingkupMateri)} (Faktual, Konseptual, Prosedural, dan Metakognitif).</td></tr>
-                <tr><td class="label-col">Dimensi Profil Lulusan</td><td>${escapeHtml(currentAtp.profilLulusan)}</td></tr>
-                <tr><td class="label-col">Elemen</td><td>${escapeHtml(currentAtp.elemen)}</td></tr>
+              <tr>
+            <td class="label-col">Kesiapan Peserta Didik</td>
+            <td>
+              <div contenteditable="true" onblur="appState.rpmCustomKesiapan['${rpmAiKey}']=this.innerText.trim(); saveState();" title="Klik teks ini untuk mengedit langsung sesuai kondisi nyata siswa di kelas Anda" style="outline:none;border-radius:4px;padding:2px 4px;">${escapeHtml(appState.rpmCustomKesiapan[rpmAiKey] || ((appState.geminiRpmFullMap && appState.geminiRpmFullMap[rpmAiKey] && appState.geminiRpmFullMap[rpmAiKey].kesiapan) || `Peserta didik kelas ${kelas} SDN 4 Pulubala memiliki semangat belajar tinggi dan terbiasa berinteraksi gotong royong dalam kelompok kecil. Sebagian besar siswa lebih cepat memahami materi melalui contoh konkret, cerita bergambar, dan praktik langsung dibandingkan hanya membaca teks panjang, sementara beberapa siswa masih memerlukan bimbingan khusus dalam kelancaran membaca dan memahami soal cerita.`))}</div>
+            </td>
+          </tr>
+          <tr><td class="label-col">Analisis Pengetahuan Awal</td><td>${escapeHtml((appState.geminiRpmFullMap && appState.geminiRpmFullMap[rpmAiKey] && appState.geminiRpmFullMap[rpmAiKey].pengetahuanAwal) || `Peserta didik telah mengenal pengalaman dasar yang berkaitan dengan ${materiBersih} dalam kehidupan sehari-hari di lingkungan rumah dan sekolah, namun masih perlu bimbingan dalam menghubungkan konsep secara runtut.`)}</td></tr>
+          <tr><td class="label-col">Materi Pembelajaran</td><td>${escapeHtml(currentAtp.lingkupMateri)} (Faktual, Konseptual, Prosedural, dan Metakognitif).</td></tr>
+          <tr><td class="label-col">Dimensi Profil Lulusan</td><td>${escapeHtml(profilLulusanTampil)}</td></tr>
+          <tr><td class="label-col">Elemen</td><td>${escapeHtml(currentAtp.elemen)}</td></tr>
               </tbody>
             </table>
           </div>
