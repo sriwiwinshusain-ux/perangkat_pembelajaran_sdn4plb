@@ -5041,28 +5041,28 @@ function viewProsem() {
       <strong>Nama Peserta Didik :</strong> ...................................................... &nbsp;&nbsp;|&nbsp;&nbsp; <strong>No. Absen :</strong> ......... &nbsp;&nbsp;|&nbsp;&nbsp; <strong>Kelas / Sem :</strong> ${kelas} / ${semester}
     </div>
 
-    <div class="doc-section-title">A. Soal Asesmen Awal (Diagnostik Lisan / Tertulis Singkat)</div>
+        <div class="doc-section-title">A. Pertanyaan Pemantik Awal</div>
     <ol style="padding-left:20px;font-size:13px;margin-bottom:14px;line-height:1.6;">
       <li>Apa yang sudah kamu ketahui tentang <strong>${escapeHtml(materiBersih)}</strong> sebelum pembelajaran hari ini dimulai?</li>
       <li>Pernahkah kamu menjumpai peristiwa atau contoh yang berkaitan dengan <strong>${escapeHtml(materiBersih)}</strong> di lingkungan sekitar SDN 4 Pulubala? Ceritakan secara singkat!</li>
     </ol>
 
-    <div class="doc-section-title">B. Soal Evaluasi Individu (Asesmen Akhir / Formatif-Sumatif TP)</div>
+       <div class="doc-section-title">B. Soal Evaluasi Individu</div>
     <p style="font-size:12.5px;font-style:italic;margin-bottom:10px;">Petunjuk: Jawablah pertanyaan-pertanyaan di bawah ini secara mandiri dengan jelas dan tepat!</p>
     <ol style="padding-left:20px;font-size:13px;margin-bottom:16px;line-height:1.8;">
-      <li>Jelaskan dengan bahasamu sendiri inti materi dari <strong>${escapeHtml(materiBersih)}</strong> sesuai dengan tujuan pembelajaran: <em>"${escapeHtml(currentAtp.tujuanPembelajaran)}"</em>! (Skor Maks: 25)<br>
+      <li>Jelaskan dengan bahasamu sendiri inti materi dari <strong>${escapeHtml(materiBersih)}</strong> yang telah kamu pelajari hari ini! (Skor Maks: 25)<br>
         <div style="border-bottom:1px dotted #64748b;height:24px;margin-bottom:4px;"></div>
         <div style="border-bottom:1px dotted #64748b;height:24px;margin-bottom:8px;"></div>
       </li>
-      <li>Sebutkan dan jelaskan <strong>2 (dua) contoh nyata</strong> penerapan <strong>${escapeHtml(materiBersih)}</strong> dalam kehidupan sehari-hari! (Skor Maks: 25)<br>
+      <li>Sebutkan dan jelaskan <strong>2 (dua) contoh nyata</strong> penerapan <strong>${escapeHtml(materiBersih)}</strong> dalam kehidupan sehari-hari di lingkungan sekolah atau rumah! (Skor Maks: 25)<br>
         <div style="border-bottom:1px dotted #64748b;height:24px;margin-bottom:4px;"></div>
         <div style="border-bottom:1px dotted #64748b;height:24px;margin-bottom:8px;"></div>
       </li>
-      <li>Analisislah permasalahan berikut: Jika di lingkungan sekolah ditemukan masalah yang berkaitan dengan <strong>${escapeHtml(materiBersih)}</strong>, langkah penyelesaian apa yang sebaiknya kamu lakukan? (Skor Maks: 25)<br>
+      <li>Analisislah permasalahan berikut: Jika di lingkungan sekitar ditemukan masalah yang berkaitan dengan <strong>${escapeHtml(materiBersih)}</strong>, langkah penyelesaian apa yang sebaiknya kamu lakukan? (Skor Maks: 25)<br>
         <div style="border-bottom:1px dotted #64748b;height:24px;margin-bottom:4px;"></div>
         <div style="border-bottom:1px dotted #64748b;height:24px;margin-bottom:8px;"></div>
       </li>
-      <li>${appState.rpmIntegrasiKka ? `<strong>(Integrasi KKA – Berpikir Komputasional):</strong> Tuliskan urutan langkah sistematis (algoritma 1, 2, 3) untuk menyelesaikan tugas atau mempraktikkan materi <strong>${escapeHtml(materiBersih)}</strong> secara berurutan!` : `Tuliskan kesimpulan serta nilai karakter/sikap baik yang dapat kamu teladani setelah mempelajari <strong>${escapeHtml(materiBersih)}</strong>!`} (Skor Maks: 25)<br>
+      <li>${appState.rpmIntegrasiKka ? `Tuliskan urutan langkah sistematis (langkah 1, 2, dan 3 secara berurutan) untuk mempraktikkan atau menyelesaikan tugas terkait materi <strong>${escapeHtml(materiBersih)}</strong>!` : `Tuliskan kesimpulan serta nilai karakter atau sikap baik yang dapat kamu teladani setelah mempelajari <strong>${escapeHtml(materiBersih)}</strong>!`} (Skor Maks: 25)<br>
         <div style="border-bottom:1px dotted #64748b;height:24px;margin-bottom:4px;"></div>
         <div style="border-bottom:1px dotted #64748b;height:24px;margin-bottom:8px;"></div>
       </li>
