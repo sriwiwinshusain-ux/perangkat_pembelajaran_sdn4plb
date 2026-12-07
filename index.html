@@ -4789,7 +4789,7 @@ function viewProsem() {
                 <tr><td class="label-col">Nama Satuan Pendidikan</td><td>${escapeHtml(appState.identitas.namaSekolah)}</td></tr>
                 <tr><td class="label-col">Nama Penyusun / NIP</td><td>${escapeHtml(guru.nama)} (NIP. ${escapeHtml(guru.nip)})</td></tr>
                 <tr><td class="label-col">Mata Pelajaran / Fase / Kelas</td><td>${escapeHtml(mapel)} / ${fase} / Kelas ${kelas} (Semester ${semester})</td></tr>
-                <tr><td class="label-col">Lingkup Materi & Alokasi Waktu</td><td><strong>${escapeHtml(currentAtp.lingkupMateri)}</strong> (${escapeHtml(currentAtp.alokasiWaktu)})</td></tr>
+                <tr><td class="label-col">Lingkup Materi & Alokasi Waktu</td><td><strong>${escapeHtml(materiBersih)}</strong> (${escapeHtml(currentAtp.alokasiWaktu)})</td></tr>
               </tbody>
             </table>
           </div>
@@ -4805,7 +4805,7 @@ function viewProsem() {
             </td>
           </tr>
           <tr><td class="label-col">Analisis Pengetahuan Awal</td><td>${escapeHtml((appState.geminiRpmFullMap && appState.geminiRpmFullMap[rpmAiKey] && appState.geminiRpmFullMap[rpmAiKey].pengetahuanAwal) || `Peserta didik telah mengenal pengalaman dasar yang berkaitan dengan ${materiBersih} dalam kehidupan sehari-hari di lingkungan rumah dan sekolah, namun masih perlu bimbingan dalam menghubungkan konsep secara runtut.`)}</td></tr>
-          <tr><td class="label-col">Materi Pembelajaran</td><td>${escapeHtml(currentAtp.lingkupMateri)} (Faktual, Konseptual, Prosedural, dan Metakognitif).</td></tr>
+          <tr><td class="label-col">Materi Pembelajaran</td><td>${escapeHtml(materiBersih)} (Faktual, Konseptual, Prosedural, dan Metakognitif).</td></tr>
           <tr><td class="label-col">Dimensi Profil Lulusan</td><td>${escapeHtml(profilLulusanTampil)}</td></tr>
           <tr><td class="label-col">Elemen</td><td>${escapeHtml(currentAtp.elemen)}</td></tr>
               </tbody>
@@ -4923,7 +4923,7 @@ function viewProsem() {
           <p style="font-size:13px;margin-bottom:12px;">Melalui kegiatan pengamatan dan diskusi kelompok, ${escapeHtml(currentAtp.tujuanPembelajaran)}</p>
           <div class="doc-section-title">B. Langkah Kerja & Eksplorasi</div>
           <ol style="padding-left:20px;font-size:13px;margin-bottom:14px;">
-            <li>Amati dengan saksama materi dan contoh nyata terkait <strong>${escapeHtml(currentAtp.lingkupMateri)}</strong> di lingkungan sekolahmu.</li>
+            <li>Amati dengan saksama materi dan contoh nyata terkait <strong>${escapeHtml(materiBersih)}</strong> di lingkungan sekolahmu.</li>
             <li>Diskusikan bersama teman kelompokmu mengenai manfaat dan cara menerapkannya dalam kehidupan sehari-hari di Pulubala.</li>
             <li>Tuliskan hasil pengamatan dan kesimpulan kelompokmu pada tabel di bawah ini!</li>
           </ol>
@@ -4939,17 +4939,17 @@ function viewProsem() {
         <tbody>
           <tr>
             <td style="text-align:center;">1</td>
-            <td><strong>Identifikasi Konsep:</strong> Jelaskan pengertian dan hal-hal penting yang kalian temukan terkait materi <em>${escapeHtml(currentAtp.lingkupMateri)}</em> berdasarkan bahan bacaan dan pengamatan!</td>
+            <td><strong>Identifikasi Konsep:</strong> Jelaskan pengertian dan hal-hal penting yang kalian temukan terkait materi <em>${escapeHtml(materiBersih)}</em> berdasarkan bahan bacaan dan pengamatan!</td>
             <td style="height:65px;"></td>
           </tr>
           <tr>
             <td style="text-align:center;">2</td>
-            <td><strong>Analisis Studi Kasus:</strong> Berikan 2 contoh penerapan nyata materi <em>${escapeHtml(currentAtp.lingkupMateri)}</em> dalam kehidupan sehari-hari di lingkungan sekolah atau rumah di Pulubala!</td>
+            <td><strong>Analisis Studi Kasus:</strong> Berikan 2 contoh penerapan nyata materi <em>${escapeHtml(materiBersih)}</em> dalam kehidupan sehari-hari di lingkungan sekolah atau rumah di Pulubala!</td>
             <td style="height:65px;"></td>
           </tr>
           <tr>
             <td style="text-align:center;">3</td>
-            <td><strong>Pemecahan Masalah${appState.rpmIntegrasiKka ? ' &amp; Logika KKA' : ''}:</strong> ${appState.rpmIntegrasiKka ? `Susunlah urutan langkah logis (algoritma) atau peta alur pemecahan masalah terkait <em>${escapeHtml(currentAtp.lingkupMateri)}</em> secara sistematis!` : `Apa akibat yang terjadi jika konsep pada materi <em>${escapeHtml(currentAtp.lingkupMateri)}</em> tidak diterapkan dengan baik, dan bagaimana solusi kelompokmu?`}</td>
+            <td><strong>Pemecahan Masalah${appState.rpmIntegrasiKka ? ' &amp; Logika KKA' : ''}:</strong> ${appState.rpmIntegrasiKka ? `Susunlah urutan langkah logis (algoritma) atau peta alur pemecahan masalah terkait <em>${escapeHtml(materiBersih)}</em> secara sistematis!` : `Apa akibat yang terjadi jika konsep pada materi <em>${escapeHtml(materiBersih)}</em> tidak diterapkan dengan baik, dan bagaimana solusi kelompokmu?`}</td>
             <td style="height:65px;"></td>
           </tr>
         </tbody>
@@ -5043,26 +5043,26 @@ function viewProsem() {
 
     <div class="doc-section-title">A. Soal Asesmen Awal (Diagnostik Lisan / Tertulis Singkat)</div>
     <ol style="padding-left:20px;font-size:13px;margin-bottom:14px;line-height:1.6;">
-      <li>Apa yang sudah kamu ketahui tentang <strong>${escapeHtml(currentAtp.lingkupMateri)}</strong> sebelum pembelajaran hari ini dimulai?</li>
-      <li>Pernahkah kamu menjumpai peristiwa atau contoh yang berkaitan dengan <strong>${escapeHtml(currentAtp.lingkupMateri)}</strong> di lingkungan sekitar SDN 4 Pulubala? Ceritakan secara singkat!</li>
+      <li>Apa yang sudah kamu ketahui tentang <strong>${escapeHtml(materiBersih)}</strong> sebelum pembelajaran hari ini dimulai?</li>
+      <li>Pernahkah kamu menjumpai peristiwa atau contoh yang berkaitan dengan <strong>${escapeHtml(materiBersih)}</strong> di lingkungan sekitar SDN 4 Pulubala? Ceritakan secara singkat!</li>
     </ol>
 
     <div class="doc-section-title">B. Soal Evaluasi Individu (Asesmen Akhir / Formatif-Sumatif TP)</div>
     <p style="font-size:12.5px;font-style:italic;margin-bottom:10px;">Petunjuk: Jawablah pertanyaan-pertanyaan di bawah ini secara mandiri dengan jelas dan tepat!</p>
     <ol style="padding-left:20px;font-size:13px;margin-bottom:16px;line-height:1.8;">
-      <li>Jelaskan dengan bahasamu sendiri inti materi dari <strong>${escapeHtml(currentAtp.lingkupMateri)}</strong> sesuai dengan tujuan pembelajaran: <em>"${escapeHtml(currentAtp.tujuanPembelajaran)}"</em>! (Skor Maks: 25)<br>
+      <li>Jelaskan dengan bahasamu sendiri inti materi dari <strong>${escapeHtml(materiBersih)}</strong> sesuai dengan tujuan pembelajaran: <em>"${escapeHtml(currentAtp.tujuanPembelajaran)}"</em>! (Skor Maks: 25)<br>
         <div style="border-bottom:1px dotted #64748b;height:24px;margin-bottom:4px;"></div>
         <div style="border-bottom:1px dotted #64748b;height:24px;margin-bottom:8px;"></div>
       </li>
-      <li>Sebutkan dan jelaskan <strong>2 (dua) contoh nyata</strong> penerapan <strong>${escapeHtml(currentAtp.lingkupMateri)}</strong> dalam kehidupan sehari-hari! (Skor Maks: 25)<br>
+      <li>Sebutkan dan jelaskan <strong>2 (dua) contoh nyata</strong> penerapan <strong>${escapeHtml(materiBersih)}</strong> dalam kehidupan sehari-hari! (Skor Maks: 25)<br>
         <div style="border-bottom:1px dotted #64748b;height:24px;margin-bottom:4px;"></div>
         <div style="border-bottom:1px dotted #64748b;height:24px;margin-bottom:8px;"></div>
       </li>
-      <li>Analisislah permasalahan berikut: Jika di lingkungan sekolah ditemukan masalah yang berkaitan dengan <strong>${escapeHtml(currentAtp.lingkupMateri)}</strong>, langkah penyelesaian apa yang sebaiknya kamu lakukan? (Skor Maks: 25)<br>
+      <li>Analisislah permasalahan berikut: Jika di lingkungan sekolah ditemukan masalah yang berkaitan dengan <strong>${escapeHtml(materiBersih)}</strong>, langkah penyelesaian apa yang sebaiknya kamu lakukan? (Skor Maks: 25)<br>
         <div style="border-bottom:1px dotted #64748b;height:24px;margin-bottom:4px;"></div>
         <div style="border-bottom:1px dotted #64748b;height:24px;margin-bottom:8px;"></div>
       </li>
-      <li>${appState.rpmIntegrasiKka ? `<strong>(Integrasi KKA – Berpikir Komputasional):</strong> Tuliskan urutan langkah sistematis (algoritma 1, 2, 3) untuk menyelesaikan tugas atau mempraktikkan materi <strong>${escapeHtml(currentAtp.lingkupMateri)}</strong> secara berurutan!` : `Tuliskan kesimpulan serta nilai karakter/sikap baik yang dapat kamu teladani setelah mempelajari <strong>${escapeHtml(currentAtp.lingkupMateri)}</strong>!`} (Skor Maks: 25)<br>
+      <li>${appState.rpmIntegrasiKka ? `<strong>(Integrasi KKA – Berpikir Komputasional):</strong> Tuliskan urutan langkah sistematis (algoritma 1, 2, 3) untuk menyelesaikan tugas atau mempraktikkan materi <strong>${escapeHtml(materiBersih)}</strong> secara berurutan!` : `Tuliskan kesimpulan serta nilai karakter/sikap baik yang dapat kamu teladani setelah mempelajari <strong>${escapeHtml(materiBersih)}</strong>!`} (Skor Maks: 25)<br>
         <div style="border-bottom:1px dotted #64748b;height:24px;margin-bottom:4px;"></div>
         <div style="border-bottom:1px dotted #64748b;height:24px;margin-bottom:8px;"></div>
       </li>
@@ -5081,7 +5081,7 @@ function viewProsem() {
         <tbody>
           <tr>
             <td style="text-align:center;">1</td>
-            <td>Peserta didik mampu menjelaskan konsep dasar <em>${escapeHtml(currentAtp.lingkupMateri)}</em> secara runtut dan sesuai dengan indikator TP.</td>
+            <td>Peserta didik mampu menjelaskan konsep dasar <em>${escapeHtml(materiBersih)}</em> secara runtut dan sesuai dengan indikator TP.</td>
             <td style="text-align:center;">25</td>
           </tr>
           <tr>
