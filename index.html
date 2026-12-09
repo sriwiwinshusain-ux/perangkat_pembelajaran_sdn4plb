@@ -5398,7 +5398,7 @@ function viewProsem() {
                     ${renderTandaTangan()}
         </div>
 
-           <!-- LAMPIRAN 1: LKPD (HALAMAN TERSENDIRI & OTOMATIS SEBANYAK KELOMPOK) -->
+             <!-- LAMPIRAN 1: LKPD (HALAMAN TERSENDIRI & TUGAS BERBEDA TIAP KELOMPOK) -->
     ${(function() {
       const jmlKelompok = Math.max(1, Math.min(10, Number(window._rpmJmlKelompok || 3)));
       const aiObjLkpd = appState.geminiRpmFullMap && appState.geminiRpmFullMap[rpmAiKey];
@@ -5411,56 +5411,90 @@ function viewProsem() {
         .map(st => String(st || '').replace(/\s*\([^)]*(Memahami|Mengaplikasikan|Merefleksikan|Berkesadaran|Bermakna|Menggembirakan|Kolaboratif)[^)]*\)\s*\.?\s*$/i, '.').trim())
         .filter(Boolean);
 
-      const daftarLangkahLkpd = langkahSiswaBersih.length
-        ? langkahSiswaBersih
-        : [
-            `Amati dengan saksama materi dan contoh nyata terkait ${materiBersih} bersama anggota kelompokmu.`,
-            `Diskusikan dan kerjakan setiap tugas eksplorasi sesuai peran kelompok masing-masing.`,
-            `Tuliskan hasil pengamatan, analisis, dan kesimpulan kelompokmu pada tabel di bawah ini, lalu bersiaplah untuk mempresentasikannya.`
-          ];
+      // Deteksi otomatis topik kelompok jika tertulis di Kegiatan Inti (misal: "Kelompok 1 ...", "Stasiun ...") atau gunakan fokus kajian berjenjang
+      const peranDefaultKelompok = [
+        { fokus: 'Eksplorasi Konsep & Karakteristik Dasar', sudutPandang: 'mengidentifikasi ciri-ciri utama, unsur penting, dan pengertian mendasar' },
+        { fokus: 'Studi Kasus & Contoh Nyata di Lingkungan Sekitar', sudutPandang: 'menganalisis contoh penerapan nyata dan perbandingan kondisi di lingkungan sekitar/Gorontalo' },
+        { fokus: 'Analisis Masalah, Dampak & Solusi Kreatif', sudutPandang: 'menemukan permasalahan yang sering muncul, dampaknya, serta merumuskan solusi nyata' },
+        { fokus: 'Simulasi Praktik, Evaluasi & Rencana Aksi', sudutPandang: 'merancang langkah penerapan, manfaat jangka panjang, dan pesan ajakan kepada teman sebaya' },
+        { fokus: 'Keterkaitan Antar-Konsep & Pengembangan Ide', sudutPandang: 'menghubungkan materi dengan kehidupan sehari-hari dan menyusun ide pengembangan baru' },
+        { fokus: 'Pengamatan Mendalam & Pembuktian Fakta', sudutPandang: 'mengumpulkan bukti nyata, fakta pendukung, dan menarik kesimpulan terstruktur' }
+      ];
 
-      // Bangun pertanyaan/tugas diskusi kelompok yang selaras dengan aktivitas inti & model pembelajaran
-      const tugasKelompokList = [];
-      if (langkahSiswaBersih.length >= 3) {
-        tugasKelompokList.push({
-          judul: 'Tahap 1 — Pengamatan & Identifikasi Konsep:',
-          uraian: `Berdasarkan kegiatan awal pembelajaran (${langkahSiswaBersih[0].replace(/\.$/, '')}), tuliskan temuan penting kelompok kalian terkait materi <em>${escapeHtml(materiBersih)}</em>!`
-        });
-        const idxTengah = Math.floor(langkahSiswaBersih.length / 2);
-        tugasKelompokList.push({
-          judul: 'Tahap 2 — Eksplorasi & Analisis Kelompok:',
-          uraian: `Sesuai aktivitas inti (${langkahSiswaBersih[idxTengah].replace(/\.$/, '')}), diskusikan pemecahan masalah atau hasil analisis kelompok kalian secara rinci!`
-        });
-        const idxAkhir = Math.max(1, langkahSiswaBersih.length - 2);
-        tugasKelompokList.push({
-          judul: `Tahap 3 — Sintesis Karya & Kesimpulan${appState.rpmIntegrasiKka ? ' (Logika KKA)' : ''}:`,
-          uraian: `${appState.rpmIntegrasiKka ? 'Susun urutan langkah penyelesaian sistematis dan rangkum' : 'Rangkum'} hasil kerja kelompok kalian (${langkahSiswaBersih[idxAkhir].replace(/\.$/, '')}) sebagai bahan presentasi di depan kelas!`
-        });
-      } else {
-        tugasKelompokList.push(
-          { judul: 'Identifikasi Konsep:', uraian: `Jelaskan pengertian dan hal-hal penting yang kalian temukan terkait materi <em>${escapeHtml(materiBersih)}</em> berdasarkan bahan bacaan dan pengamatan kelompok!` },
-          { judul: 'Analisis & Praktik Kelompok:', uraian: `Berikan contoh penerapan nyata atau hasil diskusi kelompok kalian terkait materi <em>${escapeHtml(materiBersih)}</em> di lingkungan sekolah dan sehari-hari!` },
-          { judul: `Kesimpulan Kelompok${appState.rpmIntegrasiKka ? ' & Logika KKA' : ''}:`, uraian: `${appState.rpmIntegrasiKka ? 'Susun urutan langkah logis dan tuliskan' : 'Tuliskan'} kesimpulan akhir hasil diskusi kelompok kalian untuk dipresentasikan!` }
-        );
+      if (!appState.rpmTopikKelompokMap) appState.rpmTopikKelompokMap = {};
+      const keyTopikKel = `${kelas}_${semester}_${mapel}_${currentAtp.id || materiBersih}`;
+      if (!Array.isArray(appState.rpmTopikKelompokMap[keyTopikKel])) {
+        appState.rpmTopikKelompokMap[keyTopikKel] = [];
       }
+      const customTopikArr = appState.rpmTopikKelompokMap[keyTopikKel];
 
       const panelAturKelompok = `
-        <div class="no-print" style="background:#f0fdf4;border:1.5px solid #16a34a;border-radius:10px;padding:12px 14px;margin-top:14px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
-          <div>
-            <div style="font-size:13px;font-weight:800;color:#14532d;">👥 Pengaturan Lembar Kerja Peserta Didik (LKPD) Kelompok</div>
-            <div style="font-size:11.5px;color:#166534;">Langkah kerja LKPD otomatis selaras dengan <strong>Kegiatan Inti (${escapeHtml(modelPedagogis)})</strong> dan dicetak sebanyak kelompok yang dipilih.</div>
+        <div class="no-print" style="background:#f0fdf4;border:1.5px solid #16a34a;border-radius:10px;padding:12px 14px;margin-top:14px;margin-bottom:10px;display:grid;gap:10px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+            <div>
+              <div style="font-size:13px;font-weight:800;color:#14532d;">👥 Pengaturan LKPD Kelompok (Tugas Berbeda Tiap Kelompok)</div>
+              <div style="font-size:11.5px;color:#166534;">Setiap kelompok mendapat fokus kajian &amp; panduan diskusi berbeda yang tetap selaras dengan <strong>Kegiatan Inti (${escapeHtml(modelPedagogis)})</strong>.</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <label style="font-size:12px;font-weight:800;color:#14532d;margin:0;">Jumlah Kelompok:</label>
+              <select style="padding:6px 10px;border-radius:7px;border:1.5px solid #16a34a;font-size:12.5px;font-weight:700;background:#fff;color:#14532d;" onchange="window._rpmJmlKelompok=Number(this.value); renderCurrentMenu();">
+                ${[1,2,3,4,5,6,7,8].map(n => `<option value="${n}" ${jmlKelompok === n ? 'selected' : ''}>${n} Kelompok (${n} Lembar LKPD)</option>`).join('')}
+              </select>
+            </div>
           </div>
-          <div style="display:flex;align-items:center;gap:8px;">
-            <label style="font-size:12px;font-weight:800;color:#14532d;margin:0;">Jumlah Kelompok:</label>
-            <select style="padding:6px 10px;border-radius:7px;border:1.5px solid #16a34a;font-size:12.5px;font-weight:700;background:#fff;color:#14532d;" onchange="window._rpmJmlKelompok=Number(this.value); renderCurrentMenu();">
-              ${[1,2,3,4,5,6,7,8].map(n => `<option value="${n}" ${jmlKelompok === n ? 'selected' : ''}>${n} Kelompok (${n} Lembar LKPD)</option>`).join('')}
-            </select>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;border-top:1px dashed #86efac;padding-top:8px;">
+            ${Array.from({ length: jmlKelompok }, (_, idxK) => {
+              const defPeran = peranDefaultKelompok[idxK % peranDefaultKelompok.length];
+              const valTopik = customTopikArr[idxK] || defPeran.fokus;
+              return `
+                <div>
+                  <label style="font-size:11px;font-weight:700;color:#166534;display:block;margin-bottom:2px;">Fokus Tugas Kelompok ${idxK + 1}:</label>
+                  <input type="text" class="form-control" style="font-size:11.5px;padding:5px 8px;" value="${escapeHtml(valTopik)}" onchange="if(!appState.rpmTopikKelompokMap)appState.rpmTopikKelompokMap={}; if(!Array.isArray(appState.rpmTopikKelompokMap['${keyTopikKel}']))appState.rpmTopikKelompokMap['${keyTopikKel}']=[]; appState.rpmTopikKelompokMap['${keyTopikKel}'][${idxK}]=this.value; if(typeof saveState==='function')saveState(); renderCurrentMenu();">
+                </div>
+              `;
+            }).join('')}
           </div>
         </div>
       `;
 
       const daftarHalamanLkpd = [];
       for (let k = 1; k <= jmlKelompok; k++) {
+        const idxK = k - 1;
+        const defPeran = peranDefaultKelompok[idxK % peranDefaultKelompok.length];
+        const fokusKelompokIni = (customTopikArr[idxK] && customTopikArr[idxK].trim()) ? customTopikArr[idxK].trim() : defPeran.fokus;
+
+        // Langkah kerja khusus kelompok k (mengambil konteks Kegiatan Inti + peran spesifik kelompok k)
+        const langkahKelompokIni = langkahSiswaBersih.length
+          ? [
+              `<strong>[Tugas Khusus Kelompok ${k} — ${escapeHtml(fokusKelompokIni)}]:</strong> Cermati pemantik awal pembelajaran (${escapeHtml(langkahSiswaBersih[0].replace(/\.$/, ''))}) dengan fokus pada aspek <em>${escapeHtml(fokusKelompokIni)}</em>.`,
+              ...langkahSiswaBersih.slice(1, Math.max(2, langkahSiswaBersih.length - 1)).map(st => escapeHtml(st)),
+              `Susun hasil investigasi khusus <strong>Kelompok ${k} (${escapeHtml(fokusKelompokIni)})</strong> pada tabel LKPD di bawah ini untuk dipresentasikan dan dibandingkan dengan kelompok lain.`
+            ]
+          : [
+              `Amati materi <strong>${escapeHtml(materiBersih)}</strong> dengan fokus kajian khusus <strong>Kelompok ${k}: ${escapeHtml(fokusKelompokIni)}</strong>.`,
+              `Diskusikan bersama anggota Kelompok ${k} untuk ${defPeran.sudutPandang} terkait topik tersebut.`,
+              `Tuliskan hasil analisis Kelompok ${k} pada tabel di bawah ini dan siapkan bahan presentasi di depan kelas.`
+            ];
+
+        const intiTengah = langkahSiswaBersih.length >= 2
+          ? langkahSiswaBersih[Math.min(langkahSiswaBersih.length - 1, (idxK % (langkahSiswaBersih.length - 1)) + 1)].replace(/\.$/, '')
+          : `eksplorasi materi ${materiBersih}`;
+
+        const tugasKelompokIni = [
+          {
+            judul: `1. Identifikasi Khusus Kelompok ${k} (${escapeHtml(fokusKelompokIni)}):`,
+            uraian: `Berdasarkan fokus kajian kelompok kalian tentang <strong>${escapeHtml(fokusKelompokIni)}</strong> pada materi <em>${escapeHtml(materiBersih)}</em>, jelaskan temuan utama dan hal-hal penting yang berhasil kalian identifikasi!`
+          },
+          {
+            judul: `2. Analisis Mendalam & Contoh Kontekstual:`,
+            uraian: `Mengacu pada aktivitas inti (<em>${escapeHtml(intiTengah)}</em>), berikan minimal 2 contoh nyata atau bukti analisis terkait <strong>${escapeHtml(fokusKelompokIni)}</strong> di lingkungan sekolah/masyarakat sekitar!`
+          },
+          {
+            judul: `3. Kesimpulan & Pesan Presentasi Kelompok ${k}${appState.rpmIntegrasiKka ? ' (Logika KKA)' : ''}:`,
+            uraian: `${appState.rpmIntegrasiKka ? 'Susun urutan langkah sistematis (algoritmis) dan rangkum' : 'Rangkum'} kesimpulan akhir <strong>Kelompok ${k}</strong> mengenai <strong>${escapeHtml(fokusKelompokIni)}</strong> untuk disampaikan kepada kelompok lain!`
+          }
+        ];
+
         daftarHalamanLkpd.push(`
           <div class="card page-break">
             ${renderKopSurat(`LAMPIRAN 1: LEMBAR KERJA PESERTA DIDIK (LKPD) — KELOMPOK ${k}`, `${mapel} • Kelas ${kelas} • ${materiBersih}`)}
@@ -5468,7 +5502,7 @@ function viewProsem() {
               <div class="grid-2" style="font-size:12.5px;font-weight:700;gap:8px;">
                 <div>Identitas Kelompok : <strong>KELOMPOK ${k}</strong></div>
                 <div>Kelas / Semester : ${kelas} / ${semester}</div>
-                <div>Mata Pelajaran : ${escapeHtml(mapel)}</div>
+                <div>Fokus Kajian : <strong style="color:#14532d;">${escapeHtml(fokusKelompokIni)}</strong></div>
                 <div>Hari / Tanggal : ................................................</div>
                 <div style="grid-column:1 / -1;margin-top:4px;font-weight:600;">
                   <strong>Ketua &amp; Anggota Kelompok ${k}:</strong><br>
@@ -5477,30 +5511,24 @@ function viewProsem() {
                 </div>
               </div>
             </div>
-            <div class="doc-section-title">A. Tujuan Kegiatan</div>
-            <p style="font-size:12.5px;margin-bottom:10px;">Melalui model pembelajaran <strong>${escapeHtml(modelPedagogis)}</strong> dan kerja sama <strong>Kelompok ${k}</strong>, ${escapeHtml(currentAtp.tujuanPembelajaran)}</p>
-            <div class="doc-section-title">B. Langkah Kerja Kelompok (Selaras Kegiatan Inti Pembelajaran)</div>
+            <div class="doc-section-title">A. Tujuan Kegiatan Kelompok ${k}</div>
+            <p style="font-size:12.5px;margin-bottom:10px;">Melalui model pembelajaran <strong>${escapeHtml(modelPedagogis)}</strong> dengan fokus kajian <strong>${escapeHtml(fokusKelompokIni)}</strong>, ${escapeHtml(currentAtp.tujuanPembelajaran)}</p>
+            <div class="doc-section-title">B. Langkah Kerja Kelompok ${k} (Selaras Kegiatan Inti)</div>
             <ol style="padding-left:20px;font-size:12.5px;margin-bottom:12px;line-height:1.55;">
-              ${daftarLangkahLkpd.map(ls => `<li style="margin-bottom:4px;">${escapeHtml(ls)}</li>`).join('')}
+              ${langkahKelompokIni.map(ls => `<li style="margin-bottom:4px;">${ls}</li>`).join('')}
             </ol>
-            <div class="doc-section-title">C. Lembar Kerja &amp; Hasil Diskusi Kelompok ${k}</div>
+            <div class="doc-section-title">C. Lembar Kerja &amp; Hasil Diskusi Kelompok ${k} (${escapeHtml(fokusKelompokIni)})</div>
             <div class="table-wrap">
               <table>
                 <thead>
                   <tr>
                     <th style="width:45px;text-align:center;">No</th>
-                    <th style="width:40%;">Tugas / Panduan Diskusi Kelompok</th>
+                    <th style="width:40%;">Tugas / Panduan Diskusi Khusus Kelompok ${k}</th>
                     <th>Hasil Pengamatan, Analisis &amp; Jawaban Kelompok ${k}</th>
                   </tr>
                 </thead>
                 <tbody>
-                  ${tugasKelompokList.map((tg, idxTg) => `
-                    <tr>
-                      <td style="text-align:center;">${idxTg + 1}</td>
-                      <td><strong>${tg.judul}</strong> ${tg.uraian}</td>
-                      <td style="height:68px;"></td>
-                    </tr>
-                  `).join('')}
+                  ${barisTugasHtml}
                 </tbody>
               </table>
             </div>
