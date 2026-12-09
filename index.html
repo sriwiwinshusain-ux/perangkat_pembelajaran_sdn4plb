@@ -2039,11 +2039,23 @@ function viewDaftarNilaiBuiltIn() {
         tujuanPembelajaran: 'Peserta didik mampu menghafal 13 surat pendek dengan lancar dan tartil.'
       };
 
-      const getDaftarItemCeklis = (kokItem) => {
+            const getDaftarItemCeklis = (kokItem) => {
         if (appState.kokCustomChecklist && Array.isArray(appState.kokCustomChecklist[kokItem.id]) && appState.kokCustomChecklist[kokItem.id].length) {
           return appState.kokCustomChecklist[kokItem.id];
         }
         const keg = String(kokItem.kegiatan || '').toLowerCase();
+        if (keg.includes('bekal') || keg.includes('kamis') || keg.includes('makan sehat')) {
+          const semAktif = (appState.context && appState.context.semester) || '1';
+          const he = appState.hariEfektif || {};
+          const jmlPekan = semAktif === '1'
+            ? (Number(he.mingguEfektifSem1) > 0 ? Math.min(20, Number(he.mingguEfektifSem1)) : 16)
+            : (Number(he.mingguEfektifSem2) > 0 ? Math.min(20, Number(he.mingguEfektifSem2)) : 16);
+          const listKamis = [];
+          for (let p = 1; p <= jmlPekan; p++) {
+            listKamis.push(`Kamis Pekan ${p}`);
+          }
+          return listKamis;
+        }
         if (keg.includes('surat') || keg.includes('tahfizh')) {
           return [
             'Al-Fatihah', 'An-Nas', 'Al-Falaq', 'Al-Ikhlas', 'Al-Lahab',
