@@ -2251,74 +2251,170 @@ function viewDaftarNilaiBuiltIn() {
     })();
 
    } else if (menuUtama === 'rekapan') {
-    const modeRekap = window._dnModeRekap || 'per_mapel';
-    const daftarMapel = (appState.mapelList && appState.mapelList.length)
-      ? appState.mapelList
-      : Object.keys(db.nilai || {});
-    const mapelListFinal = daftarMapel.length ? daftarMapel : [mapel];
+       const modeRekap = window._dnModeRekap || 'per_mapel';
+    const kelasLeger = String((appState.context && appState.context.kelas) || '5');
+    const isFaseA = (kelasLeger === '1' || kelasLeger === '2');
+
+    // Kumpulkan daftar lengkap mata pelajaran SD kelas aktif tanpa mengubah data nilai
+    const defaultMapelSd = isFaseA
+      ? [
+          'Pendidikan Agama dan Budi Pekerti',
+          'Pendidikan Pancasila',
+          'Bahasa Indonesia',
+          'Matematika',
+          'Pendidikan Jasmani, Olahraga, dan Kesehatan (PJOK)',
+          'Seni dan Budaya'
+        ]
+      : [
+          'Pendidikan Agama dan Budi Pekerti',
+          'Pendidikan Pancasila',
+          'Bahasa Indonesia',
+          'Matematika',
+          'Ilmu Pengetahuan Alam dan Sosial (IPAS)',
+          'Pendidikan Jasmani, Olahraga, dan Kesehatan (PJOK)',
+          'Seni dan Budaya',
+          'Bahasa Inggris'
+        ];
+
+    const mapelDariSistem = (typeof getMapelByKelas === 'function')
+      ? getMapelByKelas(kelasLeger)
+      : ((appState.mapelList && appState.mapelList.length) ? appState.mapelList : defaultMapelSd);
+
+    const mapelDariNilai = Object.keys(db.nilai || {});
+    const gabunganMapel = [...(Array.isArray(mapelDariSistem) && mapelDariSistem.length ? mapelDariSistem : defaultMapelSd)];
+    mapelDariNilai.forEach(m => {
+      if (m && !gabunganMapel.includes(m)) gabunganMapel.push(m);
+    });
+    const mapelListFinal = gabunganMapel.length ? gabunganMapel : [mapel];
+
+    // Helper ambil predikat kokurikuler siswa dari hasil ceklis RPK atau 8 Dimensi
+    const getPredikatKokSiswa = (siswaId) => {
+      const kokAllL = (appState.identitas && appState.identitas.kokurikulerItems) ? appState.identitas.kokurikulerItems : [];
+      const poolL = kokAllL.filter(it => !Array.isArray(it.kelasTarget) || it.kelasTarget.includes(kelasLeger));
+      const listKeg = poolL.length ? poolL : kokAllL;
+      let totN = 0, cntN = 0;
+
+      listKeg.forEach(it => {
+        const stIt = (db.kokurikulerRpk && db.kokurikulerRpk[it.id]) ? db.kokurikulerRpk[it.id] : {};
+        const rec = stIt[siswaId] || {};
+        const kegL = String(it.kegiatan || '').toLowerCase();
+        const isBekal = kegL.includes('bekal') || kegL.includes('kamis') || kegL.includes('makan sehat');
+        let jmlItemL = 5;
+        if (appState.kokCustomChecklist && Array.isArray(appState.kokCustomChecklist[it.id]) && appState.kokCustomChecklist[it.id].length) {
+          jmlItemL = appState.kokCustomChecklist[it.id].length;
+        } else if (isBekal) {
+          jmlItemL = 4;
+        } else if (kegL.includes('surat') || kegL.includes('tahfizh')) {
+          jmlItemL = 13;
+        } else if (kegL.includes('sholat') || kegL.includes('salat') || kegL.includes('doa')) {
+          jmlItemL = 10;
+        } else if (kegL.includes('poster') || kegL.includes('gambar') || kegL.includes('karya')) {
+          jmlItemL = 6;
+        }
+
+        let capaian = 0, ada = false;
+        if (isBekal) {
+          const maxM = (appState.kokBekalConfig && appState.kokBekalConfig[it.id] && Number(appState.kokBekalConfig[it.id].totalMenu)) || 5;
+          if (typeof rec.s1 === 'number' && rec.s1 >= 0) { ada = true; capaian += (Math.min(maxM, rec.s1) / maxM); }
+          else if (rec.s1 === true) { ada = true; capaian += 1; }
+          for (let i = 2; i <= jmlItemL; i++) { if (rec['s' + i]) { ada = true; capaian += 1; } }
+        } else {
+          for (let i = 1; i <= jmlItemL; i++) { if (rec['s' + i]) { ada = true; capaian += 1; } }
+        }
+        if (ada) {
+          totN += Math.round((capaian / Math.max(1, jmlItemL)) * 100);
+          cntN++;
+        }
+      });
+
+      if (cntN > 0) {
+        const rataK = Math.round(totN / cntN);
+        if (rataK >= 88) return { kode: 'SB', warna: '#15803d', bg: '#dcfce7' };
+        if (rataK >= 75) return { kode: 'BSH', warna: '#1d4ed8', bg: '#dbeafe' };
+        if (rataK >= 60) return { kode: 'MB', warna: '#b45309', bg: '#fef3c7' };
+        return { kode: 'BB', warna: '#b91c1c', bg: '#fee2e2' };
+      }
+
+      // Fallback ke data 8 Dimensi lama jika ada
+      const ks = (db.kokurikuler && db.kokurikuler[siswaId]) ? db.kokurikuler[siswaId] : {};
+      const vals = Object.values(ks).filter(Boolean);
+      if (vals.length) {
+        const skorMap = { SB: 4, BSH: 3, MB: 2, BB: 1 };
+        const avgD = vals.reduce((a, b) => a + (skorMap[b] || 0), 0) / vals.length;
+        if (avgD >= 3.5) return { kode: 'SB', warna: '#15803d', bg: '#dcfce7' };
+        if (avgD >= 2.5) return { kode: 'BSH', warna: '#1d4ed8', bg: '#dbeafe' };
+        if (avgD >= 1.5) return { kode: 'MB', warna: '#b45309', bg: '#fef3c7' };
+        return { kode: 'BB', warna: '#b91c1c', bg: '#fee2e2' };
+      }
+      return null;
+    };
 
     if (modeRekap === 'per_mapel') {
-      kontenTabel =
-        ['<','div style="margin-bottom:8px;font-size:12.5px;color:#1e3a8a;">','<','b>Rekapitulasi Nilai Akhir & Deskripsi Rapor — ' + escapeHtml(mapel) + '<','/b>','<','/div>'].join('') +
-        ['<','div class="table-wrap">','<','table>','<','thead>','<','tr>'].join('') +
-        ['<','th style="width:45px;background:#1e3a8a;color:#fff;">No<','/th>'].join('') +
-        ['<','th style="width:110px;background:#1e3a8a;color:#fff;">NIS/NISN<','/th>'].join('') +
-        ['<','th style="min-width:190px;text-align:left;background:#1e3a8a;color:#fff;">Nama Peserta Didik<','/th>'].join('') +
-       
-        ['<','th style="width:80px;background:#0f4c81;color:#fff;">SAS<','/th>'].join('') +
-        ['<','th style="width:90px;background:#0f4c81;color:#fff;">Rata Sumatif<','/th>'].join('') +
-        ['<','th style="width:95px;background:#166534;color:#fff;">Nilai Rapor<','/th>'].join('') +
-        ['<','th style="min-width:260px;text-align:left;background:#1e3a8a;color:#fff;">Deskripsi Capaian Kompetensi<','/th>'].join('') +
-        ['<','/tr>','<','/thead>','<','tbody>'].join('') +
-        (db.siswa.length ? db.siswa.map(function(s, idx) {
-          const r = hitungRekapMapelDN(db, mapel, s.id);
-          return ['<','tr>'].join('') +
-            ['<','td style="text-align:center;">'].join('') + (idx + 1) + ['<','/td>'].join('') +
-            ['<','td style="text-align:center;">'].join('') + escapeHtml(s.nis || '-') + ['<','/td>'].join('') +
-            ['<','td>','<','strong>'].join('') + escapeHtml(s.nama) + ['<','/strong>','<','/td>'].join('') +
-        
-            ['<','td style="text-align:center;">'].join('') + r.nilaiSas + ['<','/td>'].join('') +
-            ['<','td style="text-align:center;">'].join('') + r.rataSumatif + ['<','/td>'].join('') +
-            ['<','td style="text-align:center;font-weight:700;background:#f0fdf4;color:#166534;font-size:14px;">'].join('') + r.nilaiAkhir + ['<','/td>'].join('') +
-            ['<','td style="font-size:12px;">'].join('') + escapeHtml(r.deskripsi) + ['<','/td>'].join('') +
-            ['<','/tr>'].join('');
-        }).join('') : ['<','tr>','<','td colspan="7" style="text-align:center;padding:18px;">Silakan isi data siswa terlebih dahulu.<','/td>','<','/tr>'].join('')) +
-        ['<','/tbody>','<','/table>','<','/div>'].join('');
-    } else {
-      kontenTabel =
-        ['<','div style="margin-bottom:8px;font-size:12.5px;color:#1e3a8a;">','<','b>Leger Nilai Akhir Rapor Semua Mata Pelajaran (Kelas ' + escapeHtml(appState.context.kelas || '1') + ' Semester ' + escapeHtml(appState.context.semester || '1') + ')<','/b>','<','/div>'].join('') +
-        ['<','div class="table-wrap">','<','table>','<','thead>','<','tr>'].join('') +
-        ['<','th style="width:45px;background:#1e3a8a;color:#fff;">No<','/th>'].join('') +
-        ['<','th style="min-width:190px;text-align:left;background:#1e3a8a;color:#fff;">Nama Peserta Didik<','/th>'].join('') +
-        mapelListFinal.map(function(m) {
-          return ['<','th style="min-width:95px;text-align:center;background:#0f4c81;color:#fff;">'].join('') + escapeHtml(m) + ['<','/th>'].join('');
-        }).join('') +
-        ['<','th style="width:90px;background:#b45309;color:#fff;">Jumlah<','/th>'].join('') +
-        ['<','th style="width:95px;background:#166534;color:#fff;">Rata-rata<','/th>'].join('') +
-        ['<','/tr>','<','/thead>','<','tbody>'].join('') +
-        (db.siswa.length ? db.siswa.map(function(s, idx) {
-          let totalSkor = 0, jmlTerisi = 0;
-          const kolomMapel = mapelListFinal.map(function(m) {
-            const r = hitungRekapMapelDN(db, m, s.id);
-            if (typeof r.nilaiAkhir === 'number') {
-              totalSkor += r.nilaiAkhir;
-              jmlTerisi++;
-            }
-            return ['<','td style="text-align:center;font-weight:600;">'].join('') + r.nilaiAkhir + ['<','/td>'].join('');
-          }).join('');
-          const rataSemua = jmlTerisi ? (totalSkor / jmlTerisi).toFixed(1) : '-';
+      const thPerMapel = '<th style="width:45px;background:#1e3a8a;color:#fff;">No</th>' +
+        '<th style="width:110px;background:#1e3a8a;color:#fff;">NIS/NISN</th>' +
+        '<th style="min-width:190px;text-align:left;background:#1e3a8a;color:#fff;">Nama Peserta Didik</th>' +
+        '<th style="width:80px;background:#0f4c81;color:#fff;">SAS</th>' +
+        '<th style="width:90px;background:#0f4c81;color:#fff;">Rata Sumatif</th>' +
+        '<th style="width:95px;background:#166534;color:#fff;">Nilai Rapor</th>' +
+        '<th style="min-width:260px;text-align:left;background:#1e3a8a;color:#fff;">Deskripsi Capaian Kompetensi</th>';
 
-          return ['<','tr>'].join('') +
-            ['<','td style="text-align:center;">'].join('') + (idx + 1) + ['<','/td>'].join('') +
-            ['<','td>','<','strong>'].join('') + escapeHtml(s.nama) + ['<','/strong>','<','/td>'].join('') +
-            kolomMapel +
-            ['<','td style="text-align:center;font-weight:700;background:#fef3c7;">'].join('') + (jmlTerisi ? totalSkor : '-') + ['<','/td>'].join('') +
-            ['<','td style="text-align:center;font-weight:700;background:#f0fdf4;color:#166534;">'].join('') + rataSemua + ['<','/td>'].join('') +
-            ['<','/tr>'].join('');
-        }).join('') : ['<','tr>','<','td colspan="' + (mapelListFinal.length + 4) + '" style="text-align:center;padding:18px;">Silakan isi data siswa terlebih dahulu.<','/td>','<','/tr>'].join('')) +
-        ['<','/tbody>','<','/table>','<','/div>'].join('');
+      const rowsPerMapel = db.siswa.length ? db.siswa.map(function(s, idx) {
+        const r = hitungRekapMapelDN(db, mapel, s.id);
+        return `<tr><td style="text-align:center;">${idx + 1}</td><td style="text-align:center;">${escapeHtml(s.nis || '-')}</td><td><strong>${escapeHtml(s.nama)}</strong></td><td style="text-align:center;">${r.nilaiSas}</td><td style="text-align:center;">${r.rataSumatif}</td><td style="text-align:center;font-weight:700;background:#f0fdf4;color:#166534;font-size:14px;">${r.nilaiAkhir}</td><td style="font-size:12px;">${escapeHtml(r.deskripsi)}</td></tr>`;
+      }).join('') : '<tr><td colspan="7" style="text-align:center;padding:18px;">Silakan isi data siswa terlebih dahulu.</td></tr>';
+
+      kontenTabel = `<div style="margin-bottom:8px;font-size:12.5px;color:#1e3a8a;"><b>Rekapitulasi Nilai Akhir &amp; Deskripsi Rapor — ${escapeHtml(mapel)}</b></div>` +
+        `<div class="table-wrap"><table><thead><tr>${thPerMapel}</tr></thead><tbody>${rowsPerMapel}</tbody></table></div>`;
+    } else {
+      const statPerMapel = mapelListFinal.map(() => []);
+      const statJumlah = [];
+      const statRata = [];
+
+      const rowsLegerSemua = db.siswa.length ? db.siswa.map(function(s, idx) {
+        let totalSkor = 0, jmlTerisi = 0;
+        const kolomMapel = mapelListFinal.map(function(m, mi) {
+          const r = hitungRekapMapelDN(db, m, s.id);
+          if (typeof r.nilaiAkhir === 'number') {
+            totalSkor += r.nilaiAkhir;
+            jmlTerisi++;
+            statPerMapel[mi].push(r.nilaiAkhir);
+          }
+          return `<td style="text-align:center;font-weight:600;">${r.nilaiAkhir}</td>`;
+        }).join('');
+
+        const rataSemua = jmlTerisi ? (totalSkor / jmlTerisi).toFixed(1) : '-';
+        if (jmlTerisi) {
+          statJumlah.push(totalSkor);
+          statRata.push(Number(rataSemua));
+        }
+
+        const predKok = getPredikatKokSiswa(s.id);
+        const selKokLeger = predKok
+          ? `<span style="background:${predKok.bg};color:${predKok.warna};padding:2px 8px;border-radius:6px;font-weight:800;font-size:11px;">${predKok.kode}</span>`
+          : '-';
+
+        return `<tr><td style="text-align:center;">${idx + 1}</td><td><strong>${escapeHtml(s.nama)}</strong></td>${kolomMapel}<td style="text-align:center;font-weight:700;background:#fef3c7;">${jmlTerisi ? totalSkor : '-'}</td><td style="text-align:center;font-weight:700;background:#f0fdf4;color:#166534;">${rataSemua}</td><td style="text-align:center;">${selKokLeger}</td></tr>`;
+      }).join('') : `<tr><td colspan="${mapelListFinal.length + 5}" style="text-align:center;padding:18px;">Silakan isi data siswa terlebih dahulu.</td></tr>`;
+
+      const buatBarisStat = (label, bg, fnHitung) => {
+        if (!db.siswa.length) return '';
+        const tdsMapel = statPerMapel.map(arr => `<td style="text-align:center;font-weight:700;">${arr.length ? fnHitung(arr) : '-'}</td>`).join('');
+        const tdJml = statJumlah.length ? fnHitung(statJumlah) : '-';
+        const tdRata = statRata.length ? fnHitung(statRata) : '-';
+        return `<tr style="background:${bg};font-weight:700;"><td colspan="2" style="text-align:right;">${label}</td>${tdsMapel}<td style="text-align:center;">${tdJml}</td><td style="text-align:center;">${tdRata}</td><td style="text-align:center;">-</td></tr>`;
+      };
+
+      const barisRekapBawah =
+        buatBarisStat('Rata-Rata Kelas', '#f1f5f9', arr => (arr.reduce((a, b) => a + b, 0) / arr.length).toFixed(1)) +
+        buatBarisStat('Nilai Tertinggi', '#ecfdf5', arr => Math.max(...arr)) +
+        buatBarisStat('Nilai Terendah', '#fef2f2', arr => Math.min(...arr));
+
+      const thMapelSemua = mapelListFinal.map(m => `<th style="min-width:95px;text-align:center;background:#0f4c81;color:#fff;font-size:11.5px;">${escapeHtml(m)}</th>`).join('');
+      kontenTabel = `<div style="margin-bottom:8px;font-size:12.5px;color:#1e3a8a;"><b>Leger Nilai Akhir Rapor Semua Mata Pelajaran &amp; Kokurikuler (Kelas ${escapeHtml(kelasLeger)} Semester ${escapeHtml(appState.context.semester)})</b></div>` +
+        `<div class="table-wrap"><table><thead><tr><th style="width:45px;background:#1e3a8a;color:#fff;">No</th><th style="min-width:190px;text-align:left;background:#1e3a8a;color:#fff;">Nama Peserta Didik</th>${thMapelSemua}<th style="width:85px;background:#b45309;color:#fff;">Jumlah</th><th style="width:85px;background:#166534;color:#fff;">Rata-rata</th><th style="width:95px;background:#15803d;color:#fff;">Kokurikuler</th></tr></thead><tbody>${rowsLegerSemua}${barisRekapBawah}</tbody></table></div>`;
     }
-  } else if (menuUtama === 'sas') {
+
+        } else if (menuUtama === 'sas') {
 
     kontenTabel =
       ['<','div style="margin-bottom:8px;font-size:12.5px;color:#4b5563;"><','b>Daftar Nilai Sumatif Akhir Semester (SAS)<','/b> — Cakupan dicentang: <','b>'].join('') + escapeHtml(labelCakupan) + ['<','/b><','/div>'].join('') +
