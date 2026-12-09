@@ -5485,19 +5485,14 @@ function viewProsem() {
         const idxK = k - 1;
         const defPeran = peranDefaultKelompok[idxK % peranDefaultKelompok.length];
         const fokusKelompokIni = (customTopikArr[idxK] && customTopikArr[idxK].trim()) ? customTopikArr[idxK].trim() : defPeran.fokus;
-        const langkahAwalStr = langkahSiswaBersih.length ? langkahSiswaBersih[0].replace(/\.$/, '') : `eksplorasi materi ${materiBersih}`;
-
-        const langkahKelompokIni = langkahSiswaBersih.length
-          ? [
-              `<strong>[Tugas Khusus Kelompok ${k} — ${escapeHtml(fokusKelompokIni)}]:</strong> Cermati pemantik awal pembelajaran (${escapeHtml(langkahAwalStr)}) dengan fokus pada aspek <em>${escapeHtml(fokusKelompokIni)}</em>.`,
-              ...langkahSiswaBersih.slice(1, Math.max(2, langkahSiswaBersih.length - 1)).map(st => escapeHtml(st)),
-              `Susun hasil investigasi khusus <strong>Kelompok ${k} (${escapeHtml(fokusKelompokIni)})</strong> pada tabel LKPD di bawah ini untuk dipresentasikan dan dibandingkan dengan kelompok lain.`
-            ]
-          : [
-              `Amati materi <strong>${escapeHtml(materiBersih)}</strong> dengan fokus kajian khusus <strong>Kelompok ${k}: ${escapeHtml(fokusKelompokIni)}</strong>.`,
-              `Diskusikan bersama anggota Kelompok ${k} untuk ${defPeran.sudutPandang} terkait topik tersebut.`,
-              `Tuliskan hasil analisis Kelompok ${k} pada tabel di bawah ini dan siapkan bahan presentasi di depan kelas.`
-            ];
+               const fokusLower = fokusKelompokIni.toLowerCase();
+        const langkahKelompokIni = [
+          `Duduklah bersama anggota <strong>Kelompok ${k}</strong> dengan tertib dan bagilah peran (ketua, penulis, dan penyaji).`,
+          `Amati tayangan, gambar, atau bahan bacaan tentang <strong>${escapeHtml(materiBersih)}</strong> dengan fokus khusus pada aspek <em>${escapeHtml(fokusLower)}</em>.`,
+          `Diskusikan bersama kelompokmu untuk menjawab 3 panduan tugas khusus <strong>Kelompok ${k} (${escapeHtml(fokusKelompokIni)})</strong> pada tabel Bagian C di bawah ini.`,
+          `Tuliskan hasil pengamatan, analisis, dan kesimpulan kelompokmu dengan rapi dan jelas pada kolom jawaban yang tersedia.`,
+          `Siapkan perwakilan <strong>Kelompok ${k}</strong> untuk mempresentasikan hasil kerja di depan kelas dan menanggapi pertanyaan kelompok lain.`
+        ];
 
         const intiTengah = langkahSiswaBersih.length >= 2
           ? langkahSiswaBersih[Math.min(langkahSiswaBersih.length - 1, (idxK % (langkahSiswaBersih.length - 1)) + 1)].replace(/\.$/, '')
