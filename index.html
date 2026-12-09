@@ -2175,34 +2175,78 @@ function viewDaftarNilaiBuiltIn() {
           buatRingkasanKategori(hasilAkhirSiswa);
       }
 
-      const rpkStore = (db.kokurikulerRpk && db.kokurikulerRpk[curKok.id]) ? db.kokurikulerRpk[curKok.id] : {};
+            const rpkStore = (db.kokurikulerRpk && db.kokurikulerRpk[curKok.id]) ? db.kokurikulerRpk[curKok.id] : {};
       const hasilKegiatanIni = [];
       const jmlItem = itemsAktif.length;
       const pakaiHeaderVertikal = jmlItem > 7;
+      const kegLower = String(curKok.kegiatan || '').toLowerCase();
+      const isBekalMenu = kegLower.includes('bekal') || kegLower.includes('kamis') || kegLower.includes('makan sehat');
+
+      if (!appState.kokBekalConfig) appState.kokBekalConfig = {};
+      const bekalCfg = appState.kokBekalConfig[curKok.id] || { totalMenu: 5, catatanMenu: 'Nasi, Lauk Protein, Sayur, Buah, Air Putih' };
+      const maxMenuBekal = Math.max(1, Number(bekalCfg.totalMenu) || 5);
+
+      const barBekalHtml = isBekalMenu ? (
+        '<div class="no-print" style="background:#fefce8;border:1.5px solid #eab308;border-radius:8px;padding:10px 12px;margin-bottom:10px;display:flex;gap:12px;flex-wrap:wrap;align-items:center;">' +
+          '<div>' +
+            '<label style="font-size:11.5px;font-weight:800;color:#854d0e;display:block;margin-bottom:3px;">Jumlah Menu Kesepakatan Kamis Ini:</label>' +
+            `<select style="padding:5px 10px;border-radius:6px;border:1.5px solid #ca8a04;font-weight:700;font-size:12px;background:#fff;" onchange="if(!appState.kokBekalConfig)appState.kokBekalConfig={}; if(!appState.kokBekalConfig['${curKok.id}'])appState.kokBekalConfig['${curKok.id}']={}; appState.kokBekalConfig['${curKok.id}'].totalMenu=Number(this.value); saveState(); renderCurrentMenu();">` +
+              [2,3,4,5,6,7,8].map(n => `<option value="${n}" ${maxMenuBekal === n ? 'selected' : ''}>${n} Menu Kesepakatan</option>`).join('') +
+            '</select>' +
+          '</div>' +
+          '<div style="flex:1;min-width:220px;">' +
+            '<label style="font-size:11.5px;font-weight:800;color:#854d0e;display:block;margin-bottom:3px;">Catatan Menu yang Disepakati (Ikut Tercetak):</label>' +
+            `<input type="text" class="form-control" style="font-size:12px;padding:5px 9px;" value="${escapeHtml(bekalCfg.catatanMenu || '')}" placeholder="Contoh: Nasi, Ikan/Telur, Sayur, Buah, Air Putih" onchange="if(!appState.kokBekalConfig)appState.kokBekalConfig={}; if(!appState.kokBekalConfig['${curKok.id}'])appState.kokBekalConfig['${curKok.id}']={}; appState.kokBekalConfig['${curKok.id}'].catatanMenu=this.value; saveState(); renderCurrentMenu();">` +
+          '</div>' +
+        '</div>' +
+        (bekalCfg.catatanMenu ? `<div style="margin-bottom:8px;font-size:12px;background:#fffbeb;border-left:4px solid #f59e0b;padding:6px 10px;border-radius:4px;"><strong>Menu Kesepakatan Hari Kamis:</strong> ${escapeHtml(bekalCfg.catatanMenu)} (Target: ${maxMenuBekal} Menu)</div>` : '')
+      ) : '';
 
       const rowsCeklis = db.siswa.length ? db.siswa.map((s, idx) => {
         const rec = rpkStore[s.id] || {};
         let jmlTercapai = 0;
+        let adaInput = false;
+
         const cekCells = itemsAktif.map((_, si) => {
           const k = 's' + (si + 1);
+          if (isBekalMenu && si === 0) {
+            const rawVal = rec.s1;
+            const dibawa = (typeof rawVal === 'number') ? Math.min(maxMenuBekal, rawVal) : (rawVal === true ? maxMenuBekal : -1);
+            if (dibawa >= 0) {
+              adaInput = true;
+              jmlTercapai += (dibawa / maxMenuBekal);
+            }
+            const opts = ['<option value="-1">- Pilih -</option>'];
+            for (let m = maxMenuBekal; m >= 0; m--) {
+              const ketOpt = m === maxMenuBekal ? `${m}/${maxMenuBekal} (Lengkap)` : (m === 0 ? `0/${maxMenuBekal} (Tidak Bawa)` : `${m}/${maxMenuBekal} Menu`);
+              opts.push(`<option value="${m}" ${dibawa === m ? 'selected' : ''}>${ketOpt}</option>`);
+            }
+            return `<td style="text-align:center;padding:4px;"><select style="padding:4px 6px;border-radius:6px;border:1.5px solid #16a34a;font-size:11.5px;font-weight:700;background:#f0fdf4;color:#14532d;" onchange="dnSetKokurikulerRpk('${s.id}','${curKok.id}','s1',Number(this.value))">${opts.join('')}</select></td>`;
+          }
           const ok = !!rec[k];
-          if (ok) jmlTercapai++;
+          if (ok) {
+            adaInput = true;
+            jmlTercapai += 1;
+          }
           return `<td style="text-align:center;padding:4px;"><input type="checkbox" style="width:16px;height:16px;cursor:pointer;accent-color:#16a34a;" ${ok ? 'checked' : ''} onchange="dnSetKokurikulerRpk('${s.id}','${curKok.id}','${k}',this.checked)"></td>`;
         }).join('');
+
+        const capaianStr = Number.isInteger(jmlTercapai) ? `${jmlTercapai}/${jmlItem}` : `${jmlTercapai.toFixed(1)}/${jmlItem}`;
         const nilaiAkhir = Math.round((jmlTercapai / Math.max(1, jmlItem)) * 100);
         const pred = hitungPredikat(nilaiAkhir);
-        hasilKegiatanIni.push({ nama: s.nama, sudahDinilai: jmlTercapai > 0, kode: pred.kode });
-        const badgePred = jmlTercapai > 0 ? `<span style="background:${pred.bg};color:${pred.warna};padding:2px 7px;border-radius:6px;font-weight:800;font-size:11px;">${pred.kode}</span>` : '-';
-        return `<tr><td style="text-align:center;">${idx + 1}</td><td><strong>${escapeHtml(s.nama)}</strong></td>${cekCells}<td style="text-align:center;font-weight:800;">${jmlTercapai}/${jmlItem}</td><td style="text-align:center;font-weight:800;">${nilaiAkhir}</td><td style="text-align:center;">${badgePred}</td></tr>`;
+        hasilKegiatanIni.push({ nama: s.nama, sudahDinilai: adaInput, kode: pred.kode });
+        const badgePred = adaInput ? `<span style="background:${pred.bg};color:${pred.warna};padding:2px 7px;border-radius:6px;font-weight:800;font-size:11px;">${pred.kode}</span>` : '-';
+        return `<tr><td style="text-align:center;">${idx + 1}</td><td><strong>${escapeHtml(s.nama)}</strong></td>${cekCells}<td style="text-align:center;font-weight:800;">${capaianStr}</td><td style="text-align:center;font-weight:800;">${nilaiAkhir}</td><td style="text-align:center;">${badgePred}</td></tr>`;
       }).join('') : `<tr><td colspan="${jmlItem + 5}" style="text-align:center;padding:18px;">Belum ada data siswa.</td></tr>`;
 
       const headerItemsHtml = pakaiHeaderVertikal
         ? itemsAktif.map((sr, i) => `<th style="writing-mode:vertical-rl;transform:rotate(180deg);height:86px;padding:4px 2px;text-align:left;font-size:10.5px;">${i + 1}. ${escapeHtml(sr)}</th>`).join('')
-        : itemsAktif.map((sr, i) => `<th style="min-width:95px;padding:6px;text-align:center;font-size:11px;">${i + 1}. ${escapeHtml(sr)}</th>`).join('');
+        : itemsAktif.map((sr, i) => `<th style="min-width:${(isBekalMenu && i === 0) ? '145px' : '95px'};padding:6px;text-align:center;font-size:11px;">${i + 1}. ${escapeHtml(sr)}</th>`).join('');
 
       return toolbarModeHtml +
-        `<div style="margin-bottom:8px;font-size:12.5px;color:#14532d;font-weight:700;">Lembar Ceklis Observasi: ${escapeHtml(curKok.kegiatan)} (Centang indikator yang sudah dikuasai siswa)</div>` +
-        `<div class="table-wrap"><table style="font-size:11.5px;"><thead><tr><th rowspan="2" style="width:36px;text-align:center;">No</th><th rowspan="2" style="min-width:170px;text-align:left;">Nama Siswa</th><th colspan="${jmlItem}" style="text-align:center;">Indikator Capaian (${escapeHtml(curKok.kegiatan)})</th><th rowspan="2" style="width:58px;text-align:center;">Capaian</th><th rowspan="2" style="width:55px;text-align:center;">Nilai</th><th rowspan="2" style="width:65px;text-align:center;">Predikat</th></tr><tr>${headerItemsHtml}</tr></thead><tbody>${rowsCeklis}</tbody></table></div>` +
+        barBekalHtml +
+        `<div style="margin-bottom:8px;font-size:12.5px;color:#14532d;font-weight:700;">Lembar Ceklis Observasi: ${escapeHtml(curKok.kegiatan)}</div>` +
+        `<div class="table-wrap"><table style="font-size:11.5px;"><thead><tr><th rowspan="2" style="width:36px;text-align:center;">No</th><th rowspan="2" style="min-width:170px;text-align:left;">Nama Siswa</th><th colspan="${jmlItem}" style="text-align:center;">Indikator Capaian (${escapeHtml(curKok.kegiatan)})</th><th rowspan="2" style="width:65px;text-align:center;">Capaian</th><th rowspan="2" style="width:55px;text-align:center;">Nilai</th><th rowspan="2" style="width:65px;text-align:center;">Predikat</th></tr><tr>${headerItemsHtml}</tr></thead><tbody>${rowsCeklis}</tbody></table></div>` +
         buatRingkasanKategori(hasilKegiatanIni);
     })();
 
