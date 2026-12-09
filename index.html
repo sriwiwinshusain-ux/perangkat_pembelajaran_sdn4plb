@@ -2255,36 +2255,64 @@ function viewDaftarNilaiBuiltIn() {
     const kelasLeger = String((appState.context && appState.context.kelas) || '5');
     const isFaseA = (kelasLeger === '1' || kelasLeger === '2');
 
-    const defaultMapelSd = isFaseA
+        const semuaMapelTersedia = isFaseA
       ? [
-          'Pendidikan Agama dan Budi Pekerti',
+          'Pendidikan Agama',
           'Pendidikan Pancasila',
           'Bahasa Indonesia',
           'Matematika',
-          'Pendidikan Jasmani, Olahraga, dan Kesehatan (PJOK)',
-          'Seni dan Budaya'
+          'Seni Rupa',
+          'Seni Tari',
+          'Seni Musik',
+          'PJOK',
+          'Bahasa Inggris',
+          'Muatan Lokal (Bahasa Gorontalo)'
         ]
       : [
-          'Pendidikan Agama dan Budi Pekerti',
+          'Pendidikan Agama',
           'Pendidikan Pancasila',
           'Bahasa Indonesia',
           'Matematika',
-          'Ilmu Pengetahuan Alam dan Sosial (IPAS)',
-          'Pendidikan Jasmani, Olahraga, dan Kesehatan (PJOK)',
-          'Seni dan Budaya',
-          'Bahasa Inggris'
+          'IPAS',
+          'Seni Rupa',
+          'Seni Tari',
+          'Seni Musik',
+          'PJOK',
+          'Bahasa Inggris',
+          'Muatan Lokal (Bahasa Gorontalo)'
         ];
 
-    const mapelDariSistem = (typeof getMapelByKelas === 'function')
-      ? getMapelByKelas(kelasLeger)
-      : ((appState.mapelList && appState.mapelList.length) ? appState.mapelList : defaultMapelSd);
-
-    const mapelDariNilai = Object.keys(db.nilai || {});
-    const gabunganMapel = [...(Array.isArray(mapelDariSistem) && mapelDariSistem.length ? mapelDariSistem : defaultMapelSd)];
-    mapelDariNilai.forEach(m => {
-      if (m && !gabunganMapel.includes(m)) gabunganMapel.push(m);
+    Object.keys(db.nilai || {}).forEach(m => {
+      if (m && !semuaMapelTersedia.includes(m)) semuaMapelTersedia.push(m);
     });
-    const mapelListFinal = gabunganMapel.length ? gabunganMapel : [mapel];
+
+    if (!appState.legerMapelAktif) appState.legerMapelAktif = {};
+    const keyLegerKelas = `kelas_${kelasLeger}`;
+    if (!Array.isArray(appState.legerMapelAktif[keyLegerKelas])) {
+      appState.legerMapelAktif[keyLegerKelas] = semuaMapelTersedia.filter(
+        m => m !== 'Seni Musik' && m !== 'Bahasa Inggris'
+      );
+    }
+
+    const daftarMapelDicentang = appState.legerMapelAktif[keyLegerKelas];
+    const mapelListFinal = semuaMapelTersedia.filter(m => daftarMapelDicentang.includes(m));
+    if (!mapelListFinal.length) mapelListFinal.push(mapel);
+
+    const panelCentangMapelLeger = (modeRekap === 'semua_mapel') ? (
+      '<div class="no-print" style="background:#f8fafc;border:1.5px solid #cbd5e1;border-radius:10px;padding:10px 14px;margin-bottom:12px;">' +
+        '<div style="font-size:12px;font-weight:800;color:#1e3a8a;margin-bottom:6px;">☑️ Pilih Mata Pelajaran yang Ditampilkan di Leger (Centang / Hapus Centang Sesuai Mapel Aktif):</div>' +
+        '<div style="display:flex;flex-wrap:wrap;gap:8px 14px;">' +
+          semuaMapelTersedia.map(m => {
+            const cek = daftarMapelDicentang.includes(m);
+            const mSafe = m.replace(/'/g, "\\'");
+            return `<label style="display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;color:#1e293b;cursor:pointer;background:${cek ? '#eff6ff' : '#fff'};border:1px solid ${cek ? '#93c5fd' : '#e2e8f0'};padding:4px 9px;border-radius:6px;">` +
+              `<input type="checkbox" style="accent-color:#1d4ed8;cursor:pointer;" ${cek ? 'checked' : ''} onchange="if(!appState.legerMapelAktif)appState.legerMapelAktif={}; const arr=appState.legerMapelAktif['${keyLegerKelas}']||[]; if(this.checked){if(!arr.includes('${mSafe}'))arr.push('${mSafe}');}else{appState.legerMapelAktif['${keyLegerKelas}']=arr.filter(x=>x!=='${mSafe}');} saveState(); renderCurrentMenu();">` +
+              `<span>${escapeHtml(m)}</span>` +
+            '</label>';
+          }).join('') +
+        '</div>' +
+      '</div>'
+    ) : '';
 
     if (modeRekap === 'per_mapel') {
       const thPerMapel = '<th style="width:45px;background:#1e3a8a;color:#fff;">No</th>' +
@@ -2472,7 +2500,7 @@ function viewDaftarNilaiBuiltIn() {
         buatBarisStat('Nilai Terendah', '#fef2f2', arr => Math.min(...arr));
 
       const thMapelSemua = mapelListFinal.map(m => `<th rowspan="2" style="min-width:95px;text-align:center;background:#0f4c81;color:#fff;font-size:11.5px;">${escapeHtml(m)}</th>`).join('');
-      kontenTabel = `<div style="margin-bottom:8px;font-size:12.5px;color:#1e3a8a;"><b>Leger Nilai Akhir Rapor Semua Mata Pelajaran (Kelas ${escapeHtml(kelasLeger)} Semester ${escapeHtml(appState.context.semester)})</b></div>` +
+      kontenTabel = panelCentangMapelLeger +`<div style="margin-bottom:8px;font-size:12.5px;color:#1e3a8a;"><b>Leger Nilai Akhir Rapor Semua Mata Pelajaran (Kelas ${escapeHtml(kelasLeger)} Semester ${escapeHtml(appState.context.semester)})</b></div>` +
         `<div class="table-wrap"><table><thead>` +
         `<tr><th rowspan="2" style="width:45px;background:#1e3a8a;color:#fff;">No</th>` +
         `<th rowspan="2" style="min-width:190px;text-align:left;background:#1e3a8a;color:#fff;">Nama Peserta Didik</th>` +
