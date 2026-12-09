@@ -5133,7 +5133,7 @@ function viewProsem() {
     /* --------------------------------------------------------------------------
        MENU 11: RPM KOKURIKULER (RPK) - TERHUBUNG OTOMATIS KE MENU 10
        -------------------------------------------------------------------------- */
-    function viewRPK() {
+   function viewRPK() {
   const { kelas, semester } = appState.context;
   const kokItems = (appState.identitas.kokurikulerItems || []).filter(
     it => !Array.isArray(it.kelasTarget) || it.kelasTarget.includes(kelas)
@@ -5141,41 +5141,52 @@ function viewProsem() {
   const pool = kokItems.length ? kokItems : (appState.identitas.kokurikulerItems || []);
   const selectedId = appState.selectedRpkItemId || (pool[0] ? pool[0].id : '');
   const currentKok = pool.find(it => it.id === selectedId) || pool[0] || {
-    tema: 'Kearifan Lokal: Melestarikan Budaya Huyula & Bahasa Daerah Gorontalo',
-    kegiatan: 'Peserta didik mempraktikkan tradisi gotong royong (Huyula) di lingkungan sekolah SDN 4 Pulubala.',
-    tujuanPembelajaran: 'Peserta didik mampu menunjukkan sikap gotong royong, menghargai budaya lokal, dan bekerja sama dalam kegiatan kokurikuler.'
+    id: 'default_kok',
+    tema: 'Navigasi Iman',
+    kegiatan: 'Hafalan surat pendek',
+    tujuanPembelajaran: 'Peserta didik mampu menghafal dan melafalkan surat-surat pendek Al-Qur\'an dengan makhraj yang benar.'
   };
+
+  const daftarTemaUnik = [...new Set(pool.map(it => it.tema).filter(Boolean))];
+  const temaAktif = currentKok.tema || daftarTemaUnik[0] || '';
+  const kegiatanDalamTema = pool.filter(it => it.tema === temaAktif);
+
   const guru = getActiveGuru();
   const rpkKey = `${kelas}_${semester}_${currentKok.id || currentKok.tema}`;
+  const customF = (appState.rpkCustomFields && appState.rpkCustomFields[rpkKey]) ? appState.rpkCustomFields[rpkKey] : {};
+
+  const kegiatanTampil = currentKok.kegiatan || '';
+  const tujuanInputTampil = customF.tujuan !== undefined ? customF.tujuan : (currentKok.tujuanPembelajaran || '');
+
   const aiData = (appState.geminiRpkMap && appState.geminiRpkMap[rpkKey]) ? appState.geminiRpkMap[rpkKey] : null;
 
   const dimensiProfil = (aiData && aiData.dimensi) || 'Keimanan & Ketakwaan terhadap Tuhan YME, Kewargaan, Kolaborasi, Kemandirian, Komunikasi';
-  const tujuanKok = (aiData && aiData.tujuan) || currentKok.tujuanPembelajaran || `Melalui kegiatan kokurikuler bertema ${currentKok.tema}, peserta didik mampu menumbuhkan karakter gotong royong, kepedulian terhadap lingkungan sekitar SDN 4 Pulubala, serta menerapkan nilai-nilai Profil Lulusan dalam kehidupan sehari-hari.`;
+  const tujuanKok = (aiData && aiData.tujuan) || tujuanInputTampil || `Melalui kegiatan ${kegiatanTampil} pada tema ${temaAktif}, peserta didik mampu menumbuhkan karakter positif dan menerapkan nilai-nilai Profil Lulusan dalam kehidupan sehari-hari.`;
   const kemitraanKok = (aiData && aiData.kemitraan) || 'Kolaborasi guru kelas, orang tua peserta didik, tokoh masyarakat/adat Desa Toyidito Kec. Pulubala, serta pemanfaatan lingkungan sekolah sebagai sumber belajar nyata.';
 
   const listPendahuluan = (aiData && aiData.pendahuluan && aiData.pendahuluan.length) ? aiData.pendahuluan : [
     'Salam pembuka, doa bersama, dan penguatan motivasi serta kesiapan fisik maupun mental peserta didik sebelum kegiatan kokurikuler.',
-    `Apersepsi dan tanya jawab pemantik mengenai makna dan manfaat tema "${currentKok.tema}" dalam kehidupan sehari-hari di lingkungan Pulubala.`,
-    'Penyampaian tujuan kegiatan kokurikuler, pembagian kelompok proyek secara heterogen, serta kesepakatan tata tertib dan keselamatan kerja.'
+    `Apersepsi dan tanya jawab pemantik mengenai makna kegiatan "${kegiatanTampil}" dalam tema "${temaAktif}" pada kehidupan sehari-hari.`,
+    'Penyampaian tujuan pembelajaran kokurikuler, pembagian kelompok proyek secara heterogen, serta kesepakatan tata tertib kegiatan.'
   ];
 
   const listInti = (aiData && aiData.inti && aiData.inti.length) ? aiData.inti : [
-    `[Tahap 1: Pengenalan & Kontekstualisasi] Peserta didik mengamati fenomena nyata, gambar, atau cerita inspiratif di sekitar SDN 4 Pulubala yang berkaitan dengan "${currentKok.tema}".`,
-    `[Tahap 1: Pengenalan & Kontekstualisasi] Peserta didik berdiskusi menggali nilai-nilai karakter dan kearifan lokal yang terkandung dalam tema "${currentKok.tema}".`,
-    `[Tahap 2: Perencanaan Proyek] Setiap kelompok menyusun rencana aksi sederhana, membagi peran anggota, dan menyiapkan alat/bahan yang dibutuhkan.`,
-    `[Tahap 2: Aksi Nyata & Eksplorasi] Peserta didik secara bergotong royong mempraktikkan kegiatan "${currentKok.kegiatan || currentKok.tema}" dengan bimbingan guru.`,
-    `[Tahap 2: Aksi Nyata & Eksplorasi] Peserta didik mencatat pengalaman, kendala, serta hal menarik yang ditemukan selama praktik lapangan di lembar observasi kelompok.`,
-    `[Tahap 3: Gelar Karya / Unjuk Kerja] Setiap kelompok menampilkan hasil karya, dokumentasi, atau simulasi praktik kokurikuler di hadapan teman-teman dan guru.`,
-    `[Tahap 4: Refleksi & Tindak Lanjut] Peserta didik saling memberikan apresiasi positif terhadap karya kelompok lain dan merumuskan komitmen kebiasaan baik di rumah maupun sekolah.`
+    `[Tahap 1: Pengenalan & Kontekstualisasi] Peserta didik mengamati contoh nyata, demonstrasi guru, atau media inspiratif terkait kegiatan "${kegiatanTampil}" dalam tema "${temaAktif}".`,
+    `[Tahap 1: Pengenalan & Kontekstualisasi] Peserta didik berdiskusi menggali nilai-nilai karakter dan manfaat pembiasaan "${kegiatanTampil}" di sekolah maupun rumah.`,
+    `[Tahap 2: Perencanaan Proyek] Setiap kelompok menyusun langkah persiapan, membagi peran anggota, dan menyiapkan kebutuhan praktik "${kegiatanTampil}".`,
+    `[Tahap 2: Aksi Nyata & Eksplorasi] Peserta didik mempraktikkan kegiatan "${kegiatanTampil}" secara aktif dan penuh tanggung jawab dengan bimbingan guru.`,
+    `[Tahap 2: Aksi Nyata & Eksplorasi] Peserta didik saling menyimak, mengoreksi dengan santun, dan mencatat perkembangan praktik kelompok di lembar observasi.`,
+    `[Tahap 3: Gelar Karya / Unjuk Kerja] Perwakilan kelompok menampilkan hasil praktik atau karya "${kegiatanTampil}" di hadapan teman-teman dan guru.`,
+    `[Tahap 4: Refleksi & Tindak Lanjut] Peserta didik memberikan apresiasi positif terhadap penampilan kelompok lain dan menyepakati pembiasaan rutin di sekolah maupun rumah.`
   ];
 
   const listPenutup = (aiData && aiData.penutup && aiData.penutup.length) ? aiData.penutup : [
     'Refleksi bersama mengenai perasaan, pengalaman bermakna, dan nilai karakter yang diperoleh selama kegiatan kokurikuler.',
-    'Apresiasi dari guru terhadap kekompakan, partisipasi aktif, dan hasil karya seluruh kelompok.',
+    'Apresiasi dari guru terhadap kekompakan, partisipasi aktif, dan hasil praktik seluruh peserta didik.',
     'Penyampaian rencana tindak lanjut pembiasaan positif di rumah serta doa penutup bersama.'
   ];
 
-  const asesmenKok = (aiData && aiData.asesmen) || 'Asesmen Formatif (observasi partisipasi, gotong royong, dan kemandirian selama proses kegiatan menggunakan lembar pengamatan) serta Asesmen Sumatif Produk/Unjuk Kerja (penilaian hasil karya dan presentasi kelompok).';
+  const asesmenKok = (aiData && aiData.asesmen) || 'Asesmen Formatif (observasi partisipasi, gotong royong, dan kemandirian selama proses kegiatan menggunakan lembar pengamatan) serta Asesmen Sumatif Produk/Unjuk Kerja (penilaian hasil praktik dan presentasi kelompok).';
 
   const formatLangkahHtml = (arr) => arr.map((s, idx) => {
     const bersih = String(s).replace(/<\/?strong>/gi, '').replace(/<\/?em>/gi, '').trim();
@@ -5197,14 +5208,26 @@ function viewProsem() {
         </div>
       </div>
 
-      <div class="no-print" style="background:#f0fdf4;padding:14px;border-radius:12px;border:1.5px solid #16a34a;margin-bottom:16px;">
-        <label class="form-label">Pilih Tema & Kegiatan Kokurikuler (Otomatis dari Menu 10 Program Kokurikuler)</label>
-        <select class="form-control" onchange="appState.selectedRpkItemId=this.value; saveState(); renderCurrentMenu();">
-          ${pool.map(it => `<option value="${it.id}" ${it.id === currentKok.id ? 'selected' : ''}>${escapeHtml(it.tema)}</option>`).join('')}
-        </select>
+      <div class="no-print" style="background:#f0fdf4;padding:14px;border-radius:12px;border:1.5px solid #16a34a;margin-bottom:16px;display:grid;gap:10px;">
+        <div>
+          <label class="form-label">1. Tema Kokurikuler (Dari Menu 10 Program Kokurikuler)</label>
+          <select class="form-control" onchange="const t=this.value; const list=(appState.identitas.kokurikulerItems||[]).filter(x=>(!Array.isArray(x.kelasTarget)||x.kelasTarget.includes('${kelas}')) && x.tema===t); if(list[0]) appState.selectedRpkItemId=list[0].id; saveState(); renderCurrentMenu();">
+            ${daftarTemaUnik.map(tm => `<option value="${escapeHtml(tm)}" ${tm === temaAktif ? 'selected' : ''}>${escapeHtml(tm)}</option>`).join('')}
+          </select>
+        </div>
+        <div>
+          <label class="form-label">2. Kegiatan Kokurikuler (Sesuai Tema Terpilih)</label>
+          <select class="form-control" onchange="appState.selectedRpkItemId=this.value; saveState(); renderCurrentMenu();">
+            ${kegiatanDalamTema.map(it => `<option value="${it.id}" ${it.id === currentKok.id ? 'selected' : ''}>${escapeHtml(it.kegiatan)}</option>`).join('')}
+          </select>
+        </div>
+        <div>
+          <label class="form-label">3. Tujuan Pembelajaran Kokurikuler (Otomatis dari Menu 10)</label>
+          <textarea class="form-control" rows="2" onchange="if(!appState.rpkCustomFields)appState.rpkCustomFields={}; if(!appState.rpkCustomFields['${rpkKey}'])appState.rpkCustomFields['${rpkKey}']={}; appState.rpkCustomFields['${rpkKey}'].tujuan=this.value; saveState(); renderCurrentMenu();">${escapeHtml(tujuanInputTampil)}</textarea>
+        </div>
       </div>
 
-      ${renderKopSurat(`RENCANA PEMBELAJARAN KOKURIKULER (RPK)`, `Kelas ${kelas} (${kelasToFase(kelas)}) • Semester ${semester} • Tahun Ajaran ${escapeHtml(appState.identitas.tahunPelajaran)}`)}
+      ${renderKopSurat(`RENCANA PEMBELAJARAN KOKURIKULER (RPK)`, `Kelas ${kelas} (${kelasToFase(kelas)}) • Semester ${semester} • Tahun Ajaran ${escapeHtml(appState.identitas.tahunPelajaran || appState.context.ta || '')}`)}
 
       <div class="doc-section-title">1. IDENTITAS RPK</div>
       <div class="table-wrap">
@@ -5213,8 +5236,8 @@ function viewProsem() {
             <tr><td class="label-col">Nama Satuan Pendidikan</td><td>${escapeHtml(appState.identitas.namaSekolah)}</td></tr>
             <tr><td class="label-col">Nama Guru / NIP</td><td>${escapeHtml(guru.nama)} (NIP. ${escapeHtml(guru.nip)})</td></tr>
             <tr><td class="label-col">Kelas / Fase / Semester</td><td>Kelas ${kelas} / ${kelasToFase(kelas)} / Semester ${semester}</td></tr>
-            <tr><td class="label-col">Tema Kokurikuler</td><td><strong>${escapeHtml(currentKok.tema)}</strong></td></tr>
-            <tr><td class="label-col">Bentuk Kegiatan</td><td>${escapeHtml(currentKok.kegiatan || '-')}</td></tr>
+            <tr><td class="label-col">Tema Kokurikuler</td><td><strong>${escapeHtml(temaAktif)}</strong></td></tr>
+            <tr><td class="label-col">Kegiatan Kokurikuler</td><td>${escapeHtml(kegiatanTampil || '-')}</td></tr>
           </tbody>
         </table>
       </div>
@@ -5234,7 +5257,7 @@ function viewProsem() {
       <div class="table-wrap">
         <table>
           <tbody>
-            <tr><td class="label-col">Tujuan Kokurikuler</td><td><strong>${escapeHtml(tujuanKok)}</strong></td></tr>
+            <tr><td class="label-col">Tujuan Pembelajaran</td><td><strong>${escapeHtml(tujuanKok)}</strong></td></tr>
             <tr><td class="label-col">Pendekatan Pedagogis</td><td>Pembelajaran Berbasis Proyek &amp; Pengalaman Nyata (<em>Project &amp; Experiential Learning</em>) yang berkesadaran, bermakna, dan menggembirakan.</td></tr>
             <tr><td class="label-col">Kemitraan &amp; Lingkungan</td><td>${escapeHtml(kemitraanKok)}</td></tr>
           </tbody>
@@ -5244,7 +5267,7 @@ function viewProsem() {
       <div class="doc-section-title">4. PENGALAMAN BELAJAR (ALUR KEGIATAN KOKURIKULER)</div>
       <div class="table-wrap">
         <table>
-          <tbody>
+                  <tbody>
             <tr>
               <td class="label-col">Kegiatan Pendahuluan</td>
               <td>${formatLangkahHtml(listPendahuluan)}</td>
@@ -5271,6 +5294,7 @@ function viewProsem() {
       </div>
       ${renderTandaTangan()}
     </div>
+
 
     <!-- LAMPIRAN RPK: RUBRIK & LEMBAR OBSERVASI -->
     <div class="card page-break">
@@ -9443,7 +9467,9 @@ window.susunKegiatanIntiRpmGemini = async function() {
   } finally {
     if (btn) btn.disabled = false;
   }
-};window.susunRpkGemini = async function() {
+};
+
+window.susunRpkGemini = async function() {
   const c = appState.context || {};
   const kelas = c.kelas || '5';
   const semester = c.semester || '1';
@@ -9453,10 +9479,18 @@ window.susunKegiatanIntiRpmGemini = async function() {
   const pool = kokItems.length ? kokItems : (appState.identitas.kokurikulerItems || []);
   const selectedId = appState.selectedRpkItemId || (pool[0] ? pool[0].id : '');
   const currentKok = pool.find(it => it.id === selectedId) || pool[0] || {
-    tema: 'Kearifan Lokal: Melestarikan Budaya Huyula & Bahasa Daerah Gorontalo',
-    kegiatan: 'Peserta didik mempraktikkan tradisi gotong royong (Huyula) di lingkungan sekolah.',
-    tujuanPembelajaran: 'Peserta didik mampu menunjukkan sikap gotong royong dan melestarikan budaya lokal.'
+    id: 'default_kok',
+    tema: 'Navigasi Iman',
+    kegiatan: 'Hafalan surat pendek',
+    tujuanPembelajaran: 'Peserta didik mampu menghafal dan melafalkan surat-surat pendek Al-Qur\'an dengan makhraj yang benar.'
   };
+
+  const rpkKey = `${kelas}_${semester}_${currentKok.id || currentKok.tema}`;
+  const customF = (appState.rpkCustomFields && appState.rpkCustomFields[rpkKey]) ? appState.rpkCustomFields[rpkKey] : {};
+
+  const temaFinal = currentKok.tema || 'Navigasi Iman';
+  const kegiatanFinal = currentKok.kegiatan || '';
+  const tujuanFinal = (customF.tujuan !== undefined ? customF.tujuan : (currentKok.tujuanPembelajaran || '')) || '';
 
   const apiKey = (appState.identitas && appState.identitas.geminiApiKey) || localStorage.getItem('gemini_api_key') || '';
   if (!apiKey) {
@@ -9469,16 +9503,16 @@ window.susunKegiatanIntiRpmGemini = async function() {
   if (btn) btn.disabled = true;
   if (st) st.textContent = '⏳ Menyusun RPK Kokurikuler via Gemini AI...';
 
-  const rpkKey = `${kelas}_${semester}_${currentKok.id || currentKok.tema}`;
   const promptRpk = `Susunlah Rencana Pembelajaran Kokurikuler (RPK) Kurikulum Merdeka untuk SD Negeri 4 Pulubala (Kab. Gorontalo), Kelas ${kelas} (${kelasToFase(kelas)}), Semester ${semester}.
-Tema Kokurikuler: "${currentKok.tema}"
-Deskripsi Kegiatan: "${currentKok.kegiatan || ''}"
+Tema Kokurikuler: "${temaFinal}"
+Kegiatan Kokurikuler: "${kegiatanFinal}"
+Tujuan Pembelajaran Kokurikuler: "${tujuanFinal}"
 
 Gunakan format output persis dengan tag berikut (tanpa markdown ** atau #):
 [DIMENSI_PROFIL]
 (Sebutkan 3-4 dimensi dari 8 Dimensi Profil Lulusan yang paling relevan, dipisahkan koma)
 [TUJUAN_KOKURIKULER]
-(Tuliskan 1 paragraf tujuan pembelajaran kokurikuler yang berfokus pada penguatan karakter dan pengalaman bermakna siswa)
+(Tuliskan 1 paragraf tujuan pembelajaran kokurikuler yang selaras dengan tujuan di atas dan berfokus pada penguatan karakter serta pengalaman bermakna siswa)
 [KEMITRAAN_LINGKUNGAN]
 (Tuliskan peran guru, orang tua, masyarakat/tokoh adat Pulubala, serta pemanfaatan lingkungan sekitar sekolah)
 [PENDAHULUAN]
@@ -9491,12 +9525,12 @@ Gunakan format output persis dengan tag berikut (tanpa markdown ** atau #):
 (Tuliskan teknik asesmen proses/observasi sikap dan produk/unjuk kerja kokurikuler)`;
 
   try {
-    const models = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-1.5-flash'];
+    const models = ['gemini-2.5-flash', 'gemini-2.0-flash'];
     let rawText = '';
     let lastErr = null;
     for (let i = 0; i < models.length; i++) {
       try {
-          const url = ['https://', 'generativelanguage.', 'googleapis.com', '/v1beta/models/', models[i], ':generateContent?key=', encodeURIComponent(apiKey)].join('');
+        const url = ['https://', 'generativelanguage.', 'googleapis.com', '/v1beta/models/', models[i], ':generateContent?key=', encodeURIComponent(apiKey)].join('');
         const res = await fetch(url, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
