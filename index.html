@@ -5398,54 +5398,118 @@ function viewProsem() {
                     ${renderTandaTangan()}
         </div>
 
-        <!-- LAMPIRAN 1: LKPD (HALAMAN TERSENDIRI) -->
-        <div class="card page-break">
-          ${renderKopSurat(`LAMPIRAN 1: LEMBAR KERJA PESERTA DIDIK (LKPD)`, `${mapel} • Kelas ${kelas} • ${currentAtp.lingkupMateri}`)}
-          <div style="border:2px solid #166534;border-radius:12px;padding:16px;background:#f0fdf4;margin-bottom:14px;">
-            <div class="grid-2" style="font-size:13px;font-weight:700;">
-              <div>Nama Kelompok / Siswa : ....................................................</div>
-              <div>Kelas / Semester : ${kelas} / ${semester}</div>
-              <div>Mata Pelajaran : ${escapeHtml(mapel)}</div>
-              <div>Hari / Tanggal : ....................................................</div>
+           <!-- LAMPIRAN 1: LKPD (HALAMAN TERSENDIRI & OTOMATIS SEBANYAK KELOMPOK) -->
+    ${(function() {
+      const jmlKelompok = Math.max(1, Math.min(10, Number(window._rpmJmlKelompok || 3)));
+      const aiObjLkpd = appState.geminiRpmFullMap && appState.geminiRpmFullMap[rpmAiKey];
+      const rawIntiSteps = (aiObjLkpd && Array.isArray(aiObjLkpd.inti) && aiObjLkpd.inti.length)
+        ? aiObjLkpd.inti
+        : (Array.isArray(langkahInti) ? langkahInti : []);
+
+      // Bersihkan label tahapan seperti (Memahami - Berkesadaran) agar menjadi instruksi kerja siswa yang jelas
+      const langkahSiswaBersih = rawIntiSteps
+        .map(st => String(st || '').replace(/\s*\([^)]*(Memahami|Mengaplikasikan|Merefleksikan|Berkesadaran|Bermakna|Menggembirakan|Kolaboratif)[^)]*\)\s*\.?\s*$/i, '.').trim())
+        .filter(Boolean);
+
+      const daftarLangkahLkpd = langkahSiswaBersih.length
+        ? langkahSiswaBersih
+        : [
+            `Amati dengan saksama materi dan contoh nyata terkait ${materiBersih} bersama anggota kelompokmu.`,
+            `Diskusikan dan kerjakan setiap tugas eksplorasi sesuai peran kelompok masing-masing.`,
+            `Tuliskan hasil pengamatan, analisis, dan kesimpulan kelompokmu pada tabel di bawah ini, lalu bersiaplah untuk mempresentasikannya.`
+          ];
+
+      // Bangun pertanyaan/tugas diskusi kelompok yang selaras dengan aktivitas inti & model pembelajaran
+      const tugasKelompokList = [];
+      if (langkahSiswaBersih.length >= 3) {
+        tugasKelompokList.push({
+          judul: 'Tahap 1 — Pengamatan & Identifikasi Konsep:',
+          uraian: `Berdasarkan kegiatan awal pembelajaran (${langkahSiswaBersih[0].replace(/\.$/, '')}), tuliskan temuan penting kelompok kalian terkait materi <em>${escapeHtml(materiBersih)}</em>!`
+        });
+        const idxTengah = Math.floor(langkahSiswaBersih.length / 2);
+        tugasKelompokList.push({
+          judul: 'Tahap 2 — Eksplorasi & Analisis Kelompok:',
+          uraian: `Sesuai aktivitas inti (${langkahSiswaBersih[idxTengah].replace(/\.$/, '')}), diskusikan pemecahan masalah atau hasil analisis kelompok kalian secara rinci!`
+        });
+        const idxAkhir = Math.max(1, langkahSiswaBersih.length - 2);
+        tugasKelompokList.push({
+          judul: `Tahap 3 — Sintesis Karya & Kesimpulan${appState.rpmIntegrasiKka ? ' (Logika KKA)' : ''}:`,
+          uraian: `${appState.rpmIntegrasiKka ? 'Susun urutan langkah penyelesaian sistematis dan rangkum' : 'Rangkum'} hasil kerja kelompok kalian (${langkahSiswaBersih[idxAkhir].replace(/\.$/, '')}) sebagai bahan presentasi di depan kelas!`
+        });
+      } else {
+        tugasKelompokList.push(
+          { judul: 'Identifikasi Konsep:', uraian: `Jelaskan pengertian dan hal-hal penting yang kalian temukan terkait materi <em>${escapeHtml(materiBersih)}</em> berdasarkan bahan bacaan dan pengamatan kelompok!` },
+          { judul: 'Analisis & Praktik Kelompok:', uraian: `Berikan contoh penerapan nyata atau hasil diskusi kelompok kalian terkait materi <em>${escapeHtml(materiBersih)}</em> di lingkungan sekolah dan sehari-hari!` },
+          { judul: `Kesimpulan Kelompok${appState.rpmIntegrasiKka ? ' & Logika KKA' : ''}:`, uraian: `${appState.rpmIntegrasiKka ? 'Susun urutan langkah logis dan tuliskan' : 'Tuliskan'} kesimpulan akhir hasil diskusi kelompok kalian untuk dipresentasikan!` }
+        );
+      }
+
+      const panelAturKelompok = `
+        <div class="no-print" style="background:#f0fdf4;border:1.5px solid #16a34a;border-radius:10px;padding:12px 14px;margin-top:14px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+          <div>
+            <div style="font-size:13px;font-weight:800;color:#14532d;">👥 Pengaturan Lembar Kerja Peserta Didik (LKPD) Kelompok</div>
+            <div style="font-size:11.5px;color:#166534;">Langkah kerja LKPD otomatis selaras dengan <strong>Kegiatan Inti (${escapeHtml(modelPedagogis)})</strong> dan dicetak sebanyak kelompok yang dipilih.</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <label style="font-size:12px;font-weight:800;color:#14532d;margin:0;">Jumlah Kelompok:</label>
+            <select style="padding:6px 10px;border-radius:7px;border:1.5px solid #16a34a;font-size:12.5px;font-weight:700;background:#fff;color:#14532d;" onchange="window._rpmJmlKelompok=Number(this.value); renderCurrentMenu();">
+              ${[1,2,3,4,5,6,7,8].map(n => `<option value="${n}" ${jmlKelompok === n ? 'selected' : ''}>${n} Kelompok (${n} Lembar LKPD)</option>`).join('')}
+            </select>
+          </div>
+        </div>
+      `;
+
+      const daftarHalamanLkpd = [];
+      for (let k = 1; k <= jmlKelompok; k++) {
+        daftarHalamanLkpd.push(`
+          <div class="card page-break">
+            ${renderKopSurat(`LAMPIRAN 1: LEMBAR KERJA PESERTA DIDIK (LKPD) — KELOMPOK ${k}`, `${mapel} • Kelas ${kelas} • ${materiBersih}`)}
+            <div style="border:2px solid #166534;border-radius:12px;padding:14px 16px;background:#f0fdf4;margin-bottom:14px;">
+              <div class="grid-2" style="font-size:12.5px;font-weight:700;gap:8px;">
+                <div>Identitas Kelompok : <strong>KELOMPOK ${k}</strong></div>
+                <div>Kelas / Semester : ${kelas} / ${semester}</div>
+                <div>Mata Pelajaran : ${escapeHtml(mapel)}</div>
+                <div>Hari / Tanggal : ................................................</div>
+                <div style="grid-column:1 / -1;margin-top:4px;font-weight:600;">
+                  <strong>Ketua &amp; Anggota Kelompok ${k}:</strong><br>
+                  1. ........................................ &nbsp;&nbsp; 2. ........................................ &nbsp;&nbsp; 3. ........................................<br>
+                  4. ........................................ &nbsp;&nbsp; 5. ........................................ &nbsp;&nbsp; 6. ........................................
+                </div>
+              </div>
+            </div>
+            <div class="doc-section-title">A. Tujuan Kegiatan</div>
+            <p style="font-size:12.5px;margin-bottom:10px;">Melalui model pembelajaran <strong>${escapeHtml(modelPedagogis)}</strong> dan kerja sama <strong>Kelompok ${k}</strong>, ${escapeHtml(currentAtp.tujuanPembelajaran)}</p>
+            <div class="doc-section-title">B. Langkah Kerja Kelompok (Selaras Kegiatan Inti Pembelajaran)</div>
+            <ol style="padding-left:20px;font-size:12.5px;margin-bottom:12px;line-height:1.55;">
+              ${daftarLangkahLkpd.map(ls => `<li style="margin-bottom:4px;">${escapeHtml(ls)}</li>`).join('')}
+            </ol>
+            <div class="doc-section-title">C. Lembar Kerja &amp; Hasil Diskusi Kelompok ${k}</div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th style="width:45px;text-align:center;">No</th>
+                    <th style="width:40%;">Tugas / Panduan Diskusi Kelompok</th>
+                    <th>Hasil Pengamatan, Analisis &amp; Jawaban Kelompok ${k}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${tugasKelompokList.map((tg, idxTg) => `
+                    <tr>
+                      <td style="text-align:center;">${idxTg + 1}</td>
+                      <td><strong>${tg.judul}</strong> ${tg.uraian}</td>
+                      <td style="height:68px;"></td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
             </div>
           </div>
-          <div class="doc-section-title">A. Tujuan Kegiatan</div>
-          <p style="font-size:13px;margin-bottom:12px;">Melalui kegiatan pengamatan dan diskusi kelompok, ${escapeHtml(currentAtp.tujuanPembelajaran)}</p>
-          <div class="doc-section-title">B. Langkah Kerja & Eksplorasi</div>
-          <ol style="padding-left:20px;font-size:13px;margin-bottom:14px;">
-            <li>Amati dengan saksama materi dan contoh nyata terkait <strong>${escapeHtml(materiBersih)}</strong> di lingkungan sekolahmu.</li>
-            <li>Diskusikan bersama teman kelompokmu mengenai manfaat dan cara menerapkannya dalam kehidupan sehari-hari di Pulubala.</li>
-            <li>Tuliskan hasil pengamatan dan kesimpulan kelompokmu pada tabel di bawah ini!</li>
-          </ol>
-           <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th style="width:45px;">No</th>
-            <th style="width:38%;">Pertanyaan / Tugas Diskusi Kelompok</th>
-            <th>Hasil Analisis &amp; Jawaban Kelompok</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td style="text-align:center;">1</td>
-            <td><strong>Identifikasi Konsep:</strong> Jelaskan pengertian dan hal-hal penting yang kalian temukan terkait materi <em>${escapeHtml(materiBersih)}</em> berdasarkan bahan bacaan dan pengamatan!</td>
-            <td style="height:65px;"></td>
-          </tr>
-          <tr>
-            <td style="text-align:center;">2</td>
-            <td><strong>Analisis Studi Kasus:</strong> Berikan 2 contoh penerapan nyata materi <em>${escapeHtml(materiBersih)}</em> dalam kehidupan sehari-hari di lingkungan sekolah atau rumah di Pulubala!</td>
-            <td style="height:65px;"></td>
-          </tr>
-          <tr>
-            <td style="text-align:center;">3</td>
-            <td><strong>Pemecahan Masalah${appState.rpmIntegrasiKka ? ' &amp; Logika KKA' : ''}:</strong> ${appState.rpmIntegrasiKka ? `Susunlah urutan langkah logis (algoritma) atau peta alur pemecahan masalah terkait <em>${escapeHtml(materiBersih)}</em> secara sistematis!` : `Apa akibat yang terjadi jika konsep pada materi <em>${escapeHtml(materiBersih)}</em> tidak diterapkan dengan baik, dan bagaimana solusi kelompokmu?`}</td>
-            <td style="height:65px;"></td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-        </div>
+        `);
+      }
+
+      return panelAturKelompok + daftarHalamanLkpd.join('');
+    })()}
 
           <!-- LAMPIRAN 2: RUBRIK PENILAIAN (HALAMAN TERSENDIRI) -->
     <div class="card page-break">
