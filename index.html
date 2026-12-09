@@ -2251,11 +2251,10 @@ function viewDaftarNilaiBuiltIn() {
     })();
 
    } else if (menuUtama === 'rekapan') {
-       const modeRekap = window._dnModeRekap || 'per_mapel';
+           const modeRekap = window._dnModeRekap || 'per_mapel';
     const kelasLeger = String((appState.context && appState.context.kelas) || '5');
     const isFaseA = (kelasLeger === '1' || kelasLeger === '2');
 
-    // Kumpulkan daftar lengkap mata pelajaran SD kelas aktif tanpa mengubah data nilai
     const defaultMapelSd = isFaseA
       ? [
           'Pendidikan Agama dan Budi Pekerti',
@@ -2287,14 +2286,45 @@ function viewDaftarNilaiBuiltIn() {
     });
     const mapelListFinal = gabunganMapel.length ? gabunganMapel : [mapel];
 
-    // Helper ambil predikat kokurikuler siswa dari hasil ceklis RPK atau 8 Dimensi
-    const getPredikatKokSiswa = (siswaId) => {
-      const kokAllL = (appState.identitas && appState.identitas.kokurikulerItems) ? appState.identitas.kokurikulerItems : [];
-      const poolL = kokAllL.filter(it => !Array.isArray(it.kelasTarget) || it.kelasTarget.includes(kelasLeger));
-      const listKeg = poolL.length ? poolL : kokAllL;
-      let totN = 0, cntN = 0;
+    if (modeRekap === 'per_mapel') {
+      const thPerMapel = '<th style="width:45px;background:#1e3a8a;color:#fff;">No</th>' +
+        '<th style="width:110px;background:#1e3a8a;color:#fff;">NIS/NISN</th>' +
+        '<th style="min-width:190px;text-align:left;background:#1e3a8a;color:#fff;">Nama Peserta Didik</th>' +
+        '<th style="width:80px;background:#0f4c81;color:#fff;">SAS</th>' +
+        '<th style="width:90px;background:#0f4c81;color:#fff;">Rata Sumatif</th>' +
+        '<th style="width:95px;background:#166534;color:#fff;">Nilai Rapor</th>' +
+        '<th style="min-width:260px;text-align:left;background:#1e3a8a;color:#fff;">Deskripsi Capaian Kompetensi</th>';
 
-      listKeg.forEach(it => {
+      const rowsPerMapel = db.siswa.length ? db.siswa.map(function(s, idx) {
+        const r = hitungRekapMapelDN(db, mapel, s.id);
+        return `<tr><td style="text-align:center;">${idx + 1}</td><td style="text-align:center;">${escapeHtml(s.nis || '-')}</td><td><strong>${escapeHtml(s.nama)}</strong></td><td style="text-align:center;">${r.nilaiSas}</td><td style="text-align:center;">${r.rataSumatif}</td><td style="text-align:center;font-weight:700;background:#f0fdf4;color:#166534;font-size:14px;">${r.nilaiAkhir}</td><td style="font-size:12px;">${escapeHtml(r.deskripsi)}</td></tr>`;
+      }).join('') : '<tr><td colspan="7" style="text-align:center;padding:18px;">Silakan isi data siswa terlebih dahulu.</td></tr>';
+
+      kontenTabel = `<div style="margin-bottom:8px;font-size:12.5px;color:#1e3a8a;"><b>Rekapitulasi Nilai Akhir &amp; Deskripsi Rapor — ${escapeHtml(mapel)}</b></div>` +
+        `<div class="table-wrap"><table><thead><tr>${thPerMapel}</tr></thead><tbody>${rowsPerMapel}</tbody></table></div>`;
+
+    } else if (modeRekap === 'kokurikuler_rekap') {
+      // REKAPAN NILAI KOKURIKULER: No | Nama Siswa | NISN | JK | Tema (Kegiatan 1, Kegiatan 2, ...) | Keterangan
+      const kokAllR = (appState.identitas && appState.identitas.kokurikulerItems) ? appState.identitas.kokurikulerItems : [];
+      const poolR = kokAllR.filter(it => !Array.isArray(it.kelasTarget) || it.kelasTarget.includes(kelasLeger));
+      const listKegR = poolR.length ? poolR : kokAllR;
+
+      // Kelompokkan kegiatan berdasarkan Tema dengan mempertahankan urutan
+      const grupTema = [];
+      listKegR.forEach(it => {
+        const namaTema = it.tema || 'Program Kokurikuler';
+        let g = grupTema.find(x => x.tema === namaTema);
+        if (!g) {
+          g = { tema: namaTema, items: [] };
+          grupTema.push(g);
+        }
+        g.items.push(it);
+      });
+
+      const listKegiatanUrut = [];
+      grupTema.forEach(g => g.items.forEach(it => listKegiatanUrut.push(it)));
+
+      const hitungNilaiKegiatan = (it, siswaId) => {
         const stIt = (db.kokurikulerRpk && db.kokurikulerRpk[it.id]) ? db.kokurikulerRpk[it.id] : {};
         const rec = stIt[siswaId] || {};
         const kegL = String(it.kegiatan || '').toLowerCase();
@@ -2321,98 +2351,79 @@ function viewDaftarNilaiBuiltIn() {
         } else {
           for (let i = 1; i <= jmlItemL; i++) { if (rec['s' + i]) { ada = true; capaian += 1; } }
         }
-        if (ada) {
-          totN += Math.round((capaian / Math.max(1, jmlItemL)) * 100);
-          cntN++;
+        return ada ? Math.round((capaian / Math.max(1, jmlItemL)) * 100) : null;
+      };
+
+      const getPredLabel = (n) => {
+        if (n >= 88) return { kode: 'SB', ket: 'Sangat Berkembang (SB)', warna: '#15803d', bg: '#dcfce7' };
+        if (n >= 75) return { kode: 'BSH', ket: 'Berkembang Sesuai Harapan (BSH)', warna: '#1d4ed8', bg: '#dbeafe' };
+        if (n >= 60) return { kode: 'MB', ket: 'Mulai Berkembang (MB)', warna: '#b45309', bg: '#fef3c7' };
+        return { kode: 'BB', ket: 'Belum Berkembang (BB)', warna: '#b91c1c', bg: '#fee2e2' };
+      };
+
+      const thTemaRow1 = grupTema.map(g => `<th colspan="${g.items.length}" style="text-align:center;background:#15803d;color:#fff;font-size:11.5px;border-left:1px solid #86efac;">Tema: ${escapeHtml(g.tema)}</th>`).join('');
+      const thKegRow2 = listKegiatanUrut.map((it, ki) => `<th style="min-width:115px;text-align:center;background:#166534;color:#fff;font-size:11px;">Kegiatan ${ki + 1}:<br>${escapeHtml(it.kegiatan)}</th>`).join('');
+
+      const rowsKokRekap = db.siswa.length ? db.siswa.map((s, idx) => {
+        let totN = 0, cntN = 0;
+        const selKegCells = listKegiatanUrut.map(it => {
+          const nil = hitungNilaiKegiatan(it, s.id);
+          if (nil !== null) {
+            totN += nil;
+            cntN++;
+            const p = getPredLabel(nil);
+            return `<td style="text-align:center;font-weight:700;">${nil} <span style="font-size:10px;color:${p.warna};">(${p.kode})</span></td>`;
+          }
+          return '<td style="text-align:center;color:#94a3b8;">-</td>';
+        }).join('');
+
+        let ketHtml = '<span style="color:#94a3b8;">Belum dinilai</span>';
+        if (cntN > 0) {
+          const rataK = Math.round(totN / cntN);
+          const pk = getPredLabel(rataK);
+          ketHtml = `<span style="background:${pk.bg};color:${pk.warna};padding:3px 8px;border-radius:6px;font-weight:800;font-size:11px;">${pk.ket}</span>`;
         }
-      });
 
-      if (cntN > 0) {
-        const rataK = Math.round(totN / cntN);
-        if (rataK >= 88) return { kode: 'SB', warna: '#15803d', bg: '#dcfce7' };
-        if (rataK >= 75) return { kode: 'BSH', warna: '#1d4ed8', bg: '#dbeafe' };
-        if (rataK >= 60) return { kode: 'MB', warna: '#b45309', bg: '#fef3c7' };
-        return { kode: 'BB', warna: '#b91c1c', bg: '#fee2e2' };
-      }
+        return `<tr>` +
+          `<td style="text-align:center;">${idx + 1}</td>` +
+          `<td><strong>${escapeHtml(s.nama)}</strong></td>` +
+          `<td style="text-align:center;">${escapeHtml(s.nis || '-')}</td>` +
+          `<td style="text-align:center;">${escapeHtml(s.jk || 'L')}</td>` +
+          selKegCells +
+          `<td style="text-align:center;">${ketHtml}</td>` +
+          `</tr>`;
+      }).join('') : `<tr><td colspan="${listKegiatanUrut.length + 5}" style="text-align:center;padding:18px;">Silakan isi data siswa terlebih dahulu.</td></tr>`;
 
-      // Fallback ke data 8 Dimensi lama jika ada
-      const ks = (db.kokurikuler && db.kokurikuler[siswaId]) ? db.kokurikuler[siswaId] : {};
-      const vals = Object.values(ks).filter(Boolean);
-      if (vals.length) {
-        const skorMap = { SB: 4, BSH: 3, MB: 2, BB: 1 };
-        const avgD = vals.reduce((a, b) => a + (skorMap[b] || 0), 0) / vals.length;
-        if (avgD >= 3.5) return { kode: 'SB', warna: '#15803d', bg: '#dcfce7' };
-        if (avgD >= 2.5) return { kode: 'BSH', warna: '#1d4ed8', bg: '#dbeafe' };
-        if (avgD >= 1.5) return { kode: 'MB', warna: '#b45309', bg: '#fef3c7' };
-        return { kode: 'BB', warna: '#b91c1c', bg: '#fee2e2' };
-      }
-      return null;
-    };
+      kontenTabel = `<div style="margin-bottom:8px;font-size:12.5px;color:#14532d;"><b>Rekapan Nilai Kokurikuler Peserta Didik (Kelas ${escapeHtml(kelasLeger)} Semester ${escapeHtml(appState.context.semester)})</b></div>` +
+        `<div class="table-wrap"><table style="font-size:12px;"><thead>` +
+        `<tr><th rowspan="2" style="width:40px;background:#1e3a8a;color:#fff;text-align:center;">No</th>` +
+        `<th rowspan="2" style="min-width:185px;text-align:left;background:#1e3a8a;color:#fff;">Nama Siswa</th>` +
+        `<th rowspan="2" style="width:105px;background:#1e3a8a;color:#fff;text-align:center;">NISN</th>` +
+        `<th rowspan="2" style="width:65px;background:#1e3a8a;color:#fff;text-align:center;">Jenis Kelamin</th>` +
+        `${thTemaRow1}` +
+        `<th rowspan="2" style="min-width:190px;background:#0f4c81;color:#fff;text-align:center;">Keterangan</th></tr>` +
+        `<tr>${thKegRow2}</tr>` +
+        `</thead><tbody>${rowsKokRekap}</tbody></table></div>`;
 
-    if (modeRekap === 'per_mapel') {
-      const thPerMapel = '<th style="width:45px;background:#1e3a8a;color:#fff;">No</th>' +
-        '<th style="width:110px;background:#1e3a8a;color:#fff;">NIS/NISN</th>' +
-        '<th style="min-width:190px;text-align:left;background:#1e3a8a;color:#fff;">Nama Peserta Didik</th>' +
-        '<th style="width:80px;background:#0f4c81;color:#fff;">SAS</th>' +
-        '<th style="width:90px;background:#0f4c81;color:#fff;">Rata Sumatif</th>' +
-        '<th style="width:95px;background:#166534;color:#fff;">Nilai Rapor</th>' +
-        '<th style="min-width:260px;text-align:left;background:#1e3a8a;color:#fff;">Deskripsi Capaian Kompetensi</th>';
-
-      const rowsPerMapel = db.siswa.length ? db.siswa.map(function(s, idx) {
-        const r = hitungRekapMapelDN(db, mapel, s.id);
-        return `<tr><td style="text-align:center;">${idx + 1}</td><td style="text-align:center;">${escapeHtml(s.nis || '-')}</td><td><strong>${escapeHtml(s.nama)}</strong></td><td style="text-align:center;">${r.nilaiSas}</td><td style="text-align:center;">${r.rataSumatif}</td><td style="text-align:center;font-weight:700;background:#f0fdf4;color:#166534;font-size:14px;">${r.nilaiAkhir}</td><td style="font-size:12px;">${escapeHtml(r.deskripsi)}</td></tr>`;
-      }).join('') : '<tr><td colspan="7" style="text-align:center;padding:18px;">Silakan isi data siswa terlebih dahulu.</td></tr>';
-
-      kontenTabel = `<div style="margin-bottom:8px;font-size:12.5px;color:#1e3a8a;"><b>Rekapitulasi Nilai Akhir &amp; Deskripsi Rapor — ${escapeHtml(mapel)}</b></div>` +
-        `<div class="table-wrap"><table><thead><tr>${thPerMapel}</tr></thead><tbody>${rowsPerMapel}</tbody></table></div>`;
     } else {
+      // LEGER NILAI AKHIR SEMUA MATA PELAJARAN (Tanpa Kokurikuler + Ranking + Absensi S/I/A)
+      if (!db.absensiLeger) db.absensiLeger = {};
       const statPerMapel = mapelListFinal.map(() => []);
       const statJumlah = [];
       const statRata = [];
 
-      const rowsLegerSemua = db.siswa.length ? db.siswa.map(function(s, idx) {
+      // Hitung total & rata-rata tiap siswa terlebih dahulu untuk menentukan Ranking otomatis
+      const dataHitungSiswa = db.siswa.map((s) => {
         let totalSkor = 0, jmlTerisi = 0;
-        const kolomMapel = mapelListFinal.map(function(m, mi) {
+        const nilaiPerM = mapelListFinal.map((m, mi) => {
           const r = hitungRekapMapelDN(db, m, s.id);
           if (typeof r.nilaiAkhir === 'number') {
             totalSkor += r.nilaiAkhir;
             jmlTerisi++;
             statPerMapel[mi].push(r.nilaiAkhir);
           }
-          return `<td style="text-align:center;font-weight:600;">${r.nilaiAkhir}</td>`;
-        }).join('');
-
-        const rataSemua = jmlTerisi ? (totalSkor / jmlTerisi).toFixed(1) : '-';
-        if (jmlTerisi) {
-          statJumlah.push(totalSkor);
-          statRata.push(Number(rataSemua));
-        }
-
-        const predKok = getPredikatKokSiswa(s.id);
-        const selKokLeger = predKok
-          ? `<span style="background:${predKok.bg};color:${predKok.warna};padding:2px 8px;border-radius:6px;font-weight:800;font-size:11px;">${predKok.kode}</span>`
-          : '-';
-
-        return `<tr><td style="text-align:center;">${idx + 1}</td><td><strong>${escapeHtml(s.nama)}</strong></td>${kolomMapel}<td style="text-align:center;font-weight:700;background:#fef3c7;">${jmlTerisi ? totalSkor : '-'}</td><td style="text-align:center;font-weight:700;background:#f0fdf4;color:#166534;">${rataSemua}</td><td style="text-align:center;">${selKokLeger}</td></tr>`;
-      }).join('') : `<tr><td colspan="${mapelListFinal.length + 5}" style="text-align:center;padding:18px;">Silakan isi data siswa terlebih dahulu.</td></tr>`;
-
-      const buatBarisStat = (label, bg, fnHitung) => {
-        if (!db.siswa.length) return '';
-        const tdsMapel = statPerMapel.map(arr => `<td style="text-align:center;font-weight:700;">${arr.length ? fnHitung(arr) : '-'}</td>`).join('');
-        const tdJml = statJumlah.length ? fnHitung(statJumlah) : '-';
-        const tdRata = statRata.length ? fnHitung(statRata) : '-';
-        return `<tr style="background:${bg};font-weight:700;"><td colspan="2" style="text-align:right;">${label}</td>${tdsMapel}<td style="text-align:center;">${tdJml}</td><td style="text-align:center;">${tdRata}</td><td style="text-align:center;">-</td></tr>`;
-      };
-
-      const barisRekapBawah =
-        buatBarisStat('Rata-Rata Kelas', '#f1f5f9', arr => (arr.reduce((a, b) => a + b, 0) / arr.length).toFixed(1)) +
-        buatBarisStat('Nilai Tertinggi', '#ecfdf5', arr => Math.max(...arr)) +
-        buatBarisStat('Nilai Terendah', '#fef2f2', arr => Math.min(...arr));
-
-      const thMapelSemua = mapelListFinal.map(m => `<th style="min-width:95px;text-align:center;background:#0f4c81;color:#fff;font-size:11.5px;">${escapeHtml(m)}</th>`).join('');
-      kontenTabel = `<div style="margin-bottom:8px;font-size:12.5px;color:#1e3a8a;"><b>Leger Nilai Akhir Rapor Semua Mata Pelajaran &amp; Kokurikuler (Kelas ${escapeHtml(kelasLeger)} Semester ${escapeHtml(appState.context.semester)})</b></div>` +
-        `<div class="table-wrap"><table><thead><tr><th style="width:45px;background:#1e3a8a;color:#fff;">No</th><th style="min-width:190px;text-align:left;background:#1e3a8a;color:#fff;">Nama Peserta Didik</th>${thMapelSemua}<th style="width:85px;background:#b45309;color:#fff;">Jumlah</th><th style="width:85px;background:#166534;color:#fff;">Rata-rata</th><th style="width:95px;background:#15803d;color:#fff;">Kokurikuler</th></tr></thead><tbody>${rowsLegerSemua}${barisRekapBawah}</tbody></table></div>`;
-    }
+          return r.nilaiAkhir;
+        });
 
         } else if (menuUtama === 'sas') {
 
@@ -2580,9 +2591,10 @@ function viewDaftarNilaiBuiltIn() {
     ['<','div style="margin-top:10px;">'].join('') +
       ['<','label style="display:block;font-size:12px;font-weight:700;color:#166534;margin-bottom:4px;">📑 Jenis Rekapan:<','/label>'].join('') +
       ['<','select style="width:100%;padding:8px 10px;border-radius:7px;border:1.5px solid #16a34a;font-size:13px;font-weight:600;" onchange="window._dnModeRekap=this.value;renderCurrentMenu();">'].join('') +
-        ['<','option value="per_mapel"'].join('') + ((window._dnModeRekap || 'per_mapel') === 'per_mapel' ? ' selected' : '') + ['>Rekap & Deskripsi Per Mata Pelajaran<','/option>'].join('') +
-        ['<','option value="semua_mapel"'].join('') + (window._dnModeRekap === 'semua_mapel' ? ' selected' : '') + ['>Leger Nilai Akhir Semua Mata Pelajaran<','/option>'].join('') +
-      ['<','/select>'].join('') +
+          `<option value="per_mapel" ${(window._dnModeRekap || 'per_mapel') === 'per_mapel' ? 'selected' : ''}>Rekap &amp; Deskripsi Per Mata Pelajaran</option>` +
+    `<option value="semua_mapel" ${window._dnModeRekap === 'semua_mapel' ? 'selected' : ''}>Leger Nilai Akhir Semua Mata Pelajaran</option>` +
+    `<option value="kokurikuler_rekap" ${window._dnModeRekap === 'kokurikuler_rekap' ? 'selected' : ''}>Rekapan Nilai Kokurikuler</option>` +
+    '</select>' +
     ['<','/div>'].join('')
   ) : '';
 
