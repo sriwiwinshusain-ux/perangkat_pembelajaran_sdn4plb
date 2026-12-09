@@ -6435,8 +6435,11 @@ window.susunMateriAjarDenganGemini = async function() {
       return `
         <div class="card">
           <div class="card-header no-print">
-            <div class="card-title">${titleDoc}</div>
-            <button type="button" class="btn btn-yellow" onclick="window.print()">Cetak Kisi-Kisi, Soal & Kunci Jawaban</button>
+                   <div class="card-title">${titleDoc}</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-sm" style="background:#0284c7;color:#fff;font-weight:700;" onclick="window._forceRebuildAsesmen=true; renderCurrentMenu(); window._forceRebuildAsesmen=false;">🔄 Buat Ulang Soal</button>
+          <button type="button" class="btn btn-yellow" onclick="window.print()">Cetak Kisi-Kisi, Soal &amp; Kunci Jawaban</button>
+        </div>
           </div>
 
           <div class="no-print" style="background:#f0fdf4;padding:16px;border-radius:14px;border:1.5px solid #16a34a;margin-bottom:18px;">
@@ -6651,12 +6654,21 @@ window.susunMateriAjarDenganGemini = async function() {
     }
 
     function buildAsesmenPackage(mode, chosenAtps, cfg) {
-      const pool = chosenAtps.length ? chosenAtps : [{
-        kodeTp: `TP.${appState.context.kelas}.${appState.context.semester}.1`,
-        elemen: 'Konsep Dasar',
-        lingkupMateri: appState.context.mapel,
-        tujuanPembelajaran: `Peserta didik mampu memahami dan menerapkan konsep ${appState.context.mapel}.`
-      }];
+       const tpIdsSig = (chosenAtps || []).map(a => a.id).join('_');
+  const bentukSig = `${cfg.pg||0}_${cfg.pgkMcma||0}_${cfg.pgkKategori||0}_${cfg.isian||0}_${cfg.uraian||0}_${cfg.kesulitan||'sedang'}`;
+  const asesmenCacheKey = `${appState.context.kelas}_${appState.context.semester}_${appState.context.mapel}_${mode}_${tpIdsSig}_${bentukSig}`;
+  if (!appState.savedAsesmenMap) appState.savedAsesmenMap = {};
+  if (!window._forceRebuildAsesmen && appState.savedAsesmenMap[asesmenCacheKey]) {
+    return appState.savedAsesmenMap[asesmenCacheKey];
+  }
+
+  const pool = chosenAtps.length ? chosenAtps : [{
+    kodeTp: `TP.${appState.context.kelas}.${appState.context.semester}.1`,
+    elemen: 'Konsep Dasar',
+    lingkupMateri: appState.context.mapel,
+    tujuanPembelajaran: `Peserta didik mampu memahami dan menerapkan konsep ${appState.context.mapel}.`
+  }];
+  
   const cleanPool = pool.map(item => {
     const tpAsli = String(item.tujuanPembelajaran || '').replace(/\s*\([^)]*Kelas\s*\d+[^)]*\)\s*/gi, '').trim();
     const intiTp = tpAsli.replace(/^Peserta didik\s+(mampu|dapat)\s+/i, '').replace(/\.$/, '').trim();
@@ -6916,7 +6928,11 @@ window.susunMateriAjarDenganGemini = async function() {
         }
       }
 
-      return { kisiRows, naskahHtml, kunciRows, totalSkorMaks };
+        const hasilPaket = { kisiRows, naskahHtml, kunciRows, totalSkorMaks };
+  appState.savedAsesmenMap[asesmenCacheKey] = hasilPaket;
+  if (typeof saveState === 'function') saveState();
+  return hasilPaket;
+
     }
 
     /* --------------------------------------------------------------------------
