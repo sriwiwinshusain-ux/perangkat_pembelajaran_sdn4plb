@@ -5363,62 +5363,91 @@ function viewProsem() {
     </div>
 
 
-    <!-- LAMPIRAN RPK: RUBRIK & LEMBAR OBSERVASI -->
-    <div class="card page-break">
-      ${renderKopSurat(`LAMPIRAN RPK: RUBRIK PENILAIAN & LEMBAR OBSERVASI KOKURIKULER`, `Tema: ${currentKok.tema} • Kelas ${kelas}`)}
-      <div class="doc-section-title">A. Rubrik Penilaian Kokurikuler</div>
-      <div class="table-wrap" style="margin-bottom:18px;">
-        <table>
-          <thead>
-            <tr>
-              <th>Aspek Yang Dinilai</th>
-              <th>Skor 4 (Sangat Berkembang)</th>
-                  <th>Skor 3 (Berkembang Sesuai Harapan)</th>
-                  <th>Skor 2 (Sedang Berkembang)</th>
-                  <th>Skor 1 (Mulai Berkembang)</th>
-                  <th>Ket.</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td><strong>Partisipasi & Gotong Royong</strong></td>
-                  <td>Selalu aktif berinisiatif membantu teman dan menyelesaikan tugas kelompok.</td>
-                  <td>Aktif bekerja sama dalam seluruh tahapan kegiatan.</td>
-                  <td>Bekerja sama jika diingatkan oleh guru/teman.</td>
-                  <td>Cenderung pasif dan perlu bimbingan khusus.</td>
-                  <td>Karakter</td>
-                </tr>
-                <tr>
-                  <td><strong>Keterampilan Praktik Kokurikuler</strong></td>
-                  <td>Melaksanakan seluruh tahapan kegiatan dengan sangat terampil, rapi, dan kreatif.</td>
-                  <td>Melaksanakan kegiatan sesuai langkah dengan hasil baik.</td>
-                  <td>Melaksanakan sebagian tahapan kegiatan dengan pendampingan.</td>
-                  <td>Belum mampu menyelesaikan tahapan kegiatan secara mandiri.</td>
-                  <td>Praktik</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
+       <!-- LAMPIRAN RPK: RUBRIK & LEMBAR OBSERVASI -->
+    ${(function() {
+      const daftarSiswaKelas = (appState.siswaList || appState.students || [])
+        .filter(s => String(s.kelas || kelas) === String(kelas))
+        .map(s => s.nama || s.namaSiswa || '');
+      const listNamaTampil = daftarSiswaKelas.length ? daftarSiswaKelas : ['', '', '', '', '', '', '', '', '', ''];
 
-          <div class="doc-section-title">B. Lembar Observasi Peserta Didik</div>
+      const isHafalanSurat = /surat/i.test(kegiatanTampil) || /tahfizh/i.test(kegiatanTampil);
+      const daftar13Surat = [
+        '1. Al-Fatihah', '2. An-Nas', '3. Al-Falaq', '4. Al-Ikhlas', '5. Al-Lahab',
+        '6. An-Nasr', '7. Al-Kafirun', '8. Al-Kautsar', '9. Al-Ma\'un', '10. Quraisy',
+        '11. Al-Fil', '12. Al-Humazah', '13. Al-\'Asr'
+      ];
+
+      const rubrikRowsHtml = isHafalanSurat
+        ? `
+          <tr>
+            <td><strong>Kelancaran Hafalan (13 Surat Pendek)</strong></td>
+            <td>Hafal seluruh target surat dengan sangat lancar, urut ayatnya, dan tanpa bantuan/pengulangan.</td>
+            <td>Hafal sebagian besar target surat dengan lancar, hanya sesekali ragu namun mampu melanjutkan sendiri.</td>
+            <td>Hafal sebagian surat namun masih sering terhenti dan membutuhkan pancingan awal ayat dari guru.</td>
+            <td>Belum mampu melafalkan hafalan surat secara mandiri dan memerlukan bimbingan intensif.</td>
+            <td>Tahfizh</td>
+          </tr>
+          <tr>
+            <td><strong>Ketepatan Tajwid &amp; Makharijul Huruf</strong></td>
+            <td>Melafalkan seluruh huruf hijaiyah, harakat, dan panjang-pendek (mad) dengan sangat fasih dan tepat.</td>
+            <td>Pelafalan huruf dan panjang-pendek sudah baik dan jelas, hanya terdapat sedikit kekeliruan kecil.</td>
+            <td>Pelafalan cukup jelas namun masih terdapat beberapa kesalahan makhraj dan panjang-pendek bacaan.</td>
+            <td>Pelafalan huruf dan harakat masih banyak keliru sehingga perlu latihan talaqqi khusus.</td>
+            <td>Tajwid</td>
+          </tr>
+          <tr>
+            <td><strong>Adab &amp; Sikap Saat Melafalkan</strong></td>
+            <td>Menunjukkan sikap khusyuk, duduk/berdiri tertib, suara lantang jelas, dan percaya diri penuh.</td>
+            <td>Bersikap tertib, sopan, dan percaya diri saat menyetorkan hafalan di hadapan guru/teman.</td>
+            <td>Cukup tertib namun suara masih pelan atau terlihat kurang percaya diri saat menyetor hafalan.</td>
+            <td>Kurang fokus/tertib saat kegiatan halaqah dan perlu motivasi untuk berani melafalkan.</td>
+            <td>Karakter</td>
+          </tr>
+        `
+        : `
+          <tr>
+            <td><strong>Ketercapaian Tujuan Pembelajaran (${escapeHtml(kegiatanTampil)})</strong></td>
+            <td>Mampu mempraktikkan seluruh indikator pada tujuan: <em>"${escapeHtml(tujuanKok)}"</em> secara mandiri, tepat, dan konsisten.</td>
+            <td>Mampu mempraktikkan sebagian besar indikator tujuan pembelajaran dengan baik dan benar.</td>
+            <td>Mampu mempraktikkan sebagian kegiatan namun masih memerlukan arahan dan pendampingan guru.</td>
+            <td>Belum mampu menunjukkan ketercapaian tujuan pembelajaran dan perlu bimbingan khusus.</td>
+            <td>Capaian TP</td>
+          </tr>
+          <tr>
+            <td><strong>Partisipasi, Kolaborasi &amp; Kemandirian</strong></td>
+            <td>Selalu aktif berinisiatif, bekerja sama dengan sangat baik, dan bertanggung jawab penuh menyelesaikan tugas.</td>
+            <td>Aktif berpartisipasi dan bekerja sama dalam seluruh tahapan kegiatan kokurikuler.</td>
+            <td>Berpartisipasi jika diingatkan oleh guru atau teman kelompoknya.</td>
+            <td>Cenderung pasif dan memerlukan pendampingan khusus selama kegiatan berlangsung.</td>
+            <td>Karakter</td>
+          </tr>
+        `;
+
+      const tabelObservasiHtml = isHafalanSurat
+        ? `
+          <div class="doc-section-title">B. Lembar Observasi Hafalan 13 Surat Pendek Peserta Didik</div>
+          <p style="font-size:11.5px;margin-bottom:8px;font-style:italic;">Petunjuk Pengisian: Beri tanda centang (✔) atau skor (1–4) pada kolom surat yang telah dikuasai peserta didik sesuai rubrik di atas.</p>
           <div class="table-wrap">
-            <table>
+            <table style="font-size:11px;">
               <thead>
                 <tr>
-                  <th style="width:45px;">No</th>
-                  <th>Nama Siswa</th>
-                  <th>Aspek yang Dinilai</th>
-                  <th style="width:130px;">Skor Diperoleh</th>
-                  <th style="width:90px;">Nilai</th>
-                  <th style="width:120px;">Ket.</th>
+                  <th rowspan="2" style="width:32px;text-align:center;">No</th>
+                  <th rowspan="2" style="min-width:140px;">Nama Peserta Didik</th>
+                  <th colspan="13" style="text-align:center;">Daftar 13 Surat Pendek Target Hafalan</th>
+                  <th rowspan="2" style="width:48px;text-align:center;">Jml Hafal</th>
+                  <th rowspan="2" style="width:48px;text-align:center;">Nilai</th>
+                  <th rowspan="2" style="width:75px;text-align:center;">Ket.</th>
+                </tr>
+                <tr>
+                  ${daftar13Surat.map(sr => `<th style="writing-mode:vertical-rl;transform:rotate(180deg);height:78px;padding:4px 2px;text-align:left;font-size:10px;">${sr}</th>`).join('')}
                 </tr>
               </thead>
               <tbody>
-                ${[1,2,3,4,5,6].map(n => `
+                ${listNamaTampil.map((nm, i) => `
                   <tr>
-                    <td>${n}</td>
-                    <td style="height:32px;"></td>
-                    <td>Partisipasi, Gotong Royong & Praktik Kokurikuler</td>
+                    <td style="text-align:center;">${i + 1}</td>
+                    <td style="height:26px;font-weight:600;">${escapeHtml(nm)}</td>
+                    ${daftar13Surat.map(() => `<td style="text-align:center;"></td>`).join('')}
                     <td></td>
                     <td></td>
                     <td></td>
@@ -5427,9 +5456,67 @@ function viewProsem() {
               </tbody>
             </table>
           </div>
+        `
+        : `
+          <div class="doc-section-title">B. Lembar Observasi Peserta Didik</div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:45px;text-align:center;">No</th>
+                  <th>Nama Peserta Didik</th>
+                  <th>Aspek yang Dinilai (Selaras TP)</th>
+                  <th style="width:120px;text-align:center;">Skor Diperoleh</th>
+                  <th style="width:80px;text-align:center;">Nilai</th>
+                  <th style="width:110px;text-align:center;">Ket.</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${listNamaTampil.map((nm, i) => `
+                  <tr>
+                    <td style="text-align:center;">${i + 1}</td>
+                    <td style="height:28px;font-weight:600;">${escapeHtml(nm)}</td>
+                    <td>Ketercapaian TP (${escapeHtml(kegiatanTampil)}) &amp; Karakter</td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+
+      return `
+        <div class="card page-break">
+          ${renderKopSurat(`LAMPIRAN RPK: RUBRIK PENILAIAN & LEMBAR OBSERVASI KOKURIKULER`, `Tema: ${temaAktif} • Kegiatan: ${kegiatanTampil} • Kelas ${kelas}`)}
+          <div style="background:#f8fafc;border:1px solid #cbd5e1;border-left:4px solid #16a34a;padding:8px 12px;border-radius:6px;margin-bottom:12px;font-size:12.5px;">
+            <strong>Acuan Tujuan Pembelajaran:</strong> ${escapeHtml(tujuanKok)}
+          </div>
+          <div class="doc-section-title">A. Rubrik Penilaian Kokurikuler</div>
+          <div class="table-wrap" style="margin-bottom:16px;">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:18%;">Aspek Yang Dinilai</th>
+                  <th>Skor 4 (Sangat Berkembang)</th>
+                  <th>Skor 3 (Berkembang Sesuai Harapan)</th>
+                  <th>Skor 2 (Sedang Berkembang)</th>
+                  <th>Skor 1 (Mulai Berkembang)</th>
+                  <th style="width:75px;">Ket.</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${rubrikRowsHtml}
+              </tbody>
+            </table>
+          </div>
+          ${tabelObservasiHtml}
           ${renderTandaTangan()}
         </div>
       `;
+    })()}
+  `;
     }
 
     /* --------------------------------------------------------------------------
