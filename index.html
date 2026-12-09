@@ -5499,32 +5499,61 @@ function viewProsem() {
           : `eksplorasi materi ${materiBersih}`;
 
         const tpBersih = String(currentAtp.tujuanPembelajaran || `memahami dan menerapkan konsep ${materiBersih}`).replace(/^(peserta didik|siswa)\s+(mampu|dapat)\s+/i, '');
-        const paketStimulusKelompok = [
+              const matLower = String(materiBersih || '').toLowerCase();
+        const isWilayah = matLower.includes('wilayah') || matLower.includes('geografis') || matLower.includes('peta') || matLower.includes('daerah') || matLower.includes('provinsi');
+
+        const paketStimulusKelompok = isWilayah ? [
           {
-            label: '📖 Kartu Fakta & Peta Konsep Dasar (Bahan Bacaan Kelompok 1)',
+            label: '📖 Kartu Fakta Wilayah Kabupaten Gorontalo & Provinsi Gorontalo (Kelompok 1)',
             warnaBorder: '#0284c7',
             warnaBg: '#f0f9ff',
-            teks: `Dalam mempelajari <strong>${escapeHtml(materiBersih)}</strong> pada mata pelajaran ${escapeHtml(mapel)}, hal mendasar yang perlu dikuasai adalah bagaimana peserta didik mampu ${escapeHtml(tpBersih)}. Setiap unsur pada materi ini memiliki ciri khas, fungsi, dan aturan penerapan yang saling berkaitan dalam kehidupan sehari-hari.`
+            teks: `<strong>Bacaan Singkat:</strong> Provinsi Gorontalo memiliki bentuk wilayah yang beragam. Di <strong>Kecamatan Pulubala</strong>, banyak wilayah berupa daratan dan perbukitan yang cocok untuk kebun jagung dan kelapa. Sementara itu, di wilayah pesisir selatan (seperti Teluk Tomini) terdapat pantai dan laut yang kaya ikan, serta di tengah provinsi terdapat <strong>Danau Limboto</strong> sebagai perairan darat yang luas. Perbedaan kenampakan alam ini memengaruhi cara hidup masyarakat setempat.`
           },
           {
-            label: '🏘️ Cerita Studi Kasus Nyata (Konteks Kabupaten Gorontalo — Kelompok 2)',
+            label: '🏘️ Cerita Studi Kasus: Perjalanan Rafi dan Siti (Kelompok 2)',
             warnaBorder: '#d97706',
             warnaBg: '#fffbeb',
-            teks: `<strong>Kasus Pengamatan:</strong> Di lingkungan sekitar SDN 4 Pulubala, Kabupaten Gorontalo, siswa kelas ${kelas} mengamati langsung peristiwa sehari-hari yang berkaitan dengan <em>${escapeHtml(materiBersih)}</em>. Sebagian warga dan teman sebaya sudah menerapkannya dengan baik, namun masih ditemukan beberapa contoh di lapangan yang kurang tepat sehingga memengaruhi lingkungan sekitar. Analisislah perbedaan kondisi nyata tersebut berdasarkan konsep yang telah dipelajari!`
+            teks: `<strong>Cerita Kasus:</strong> Pada hari Minggu, Rafi yang tinggal di dekat perkebunan jagung di Pulubala berkunjung ke rumah sepupunya, Siti, yang tinggal di dekat pesisir pantai Gorontalo. Rafi melihat ayah Siti berangkat melaut mencari ikan cakalang, sedangkan ayah Rafi sehari-hari berkebun jagung di ladang. Udara di rumah Siti juga terasa lebih hangat dibanding udara pagi di Pulubala. <em>Mengapa pekerjaan dan suasana lingkungan di kedua tempat tersebut bisa berbeda meskipun masih dalam satu provinsi?</em>`
           },
           {
-            label: '🧩 Skenario Permasalahan & Tantangan Solusi (Kelompok 3)',
+            label: '🧩 Skenario Masalah: Menjaga Lingkungan Wilayah Kita (Kelompok 3)',
             warnaBorder: '#dc2626',
             warnaBg: '#fef2f2',
-            teks: `<strong>Skenario Masalah:</strong> Bayangkan dalam sebuah kegiatan di sekolah atau rumah, muncul hambatan nyata ketika menerapkan prinsip <em>${escapeHtml(materiBersih)}</em> (misalnya kurangnya ketelitian, perbedaan kebiasaan antarindividu, atau keterbatasan sumber daya). Jika dibiarkan, hal ini dapat menimbulkan dampak negatif bagi kebersamaan dan hasil belajar. Tugas kelompok kalian adalah menemukan penyebab utama masalah tersebut dan merumuskan solusi praktisnya!`
+            teks: `<strong>Cerita Masalah:</strong> Saat musim hujan tiba di Kabupaten Gorontalo, saluran air di sekitar pemukiman dan sungai yang mengalir menuju Danau Limboto tersumbat sampah plastik serta tanah dari lahan gundul di perbukitan. Akibatnya, air meluap ke jalan dan merusak tanaman warga. <em>Menurut kelompok kalian, apa penyebab utama masalah wilayah tersebut dan bagaimana cara warga serta siswa SD ikut menjaganya?</em>`
           },
           {
-            label: '🚀 Tantangan Simulasi & Rencana Aksi Nyata (Kelompok 4)',
+            label: '🚀 Tantangan Proyek: Pemandu Wisata Cilik Gorontalo (Kelompok 4)',
             warnaBorder: '#7c3aed',
             warnaBg: '#f5f3ff',
-            teks: `<strong>Tantangan Proyek Kelompok:</strong> Kelompok kalian ditugaskan menjadi tim pelopor kelas ${kelas} untuk menyusun rencana aksi atau simulasi penerapan <em>${escapeHtml(materiBersih)}</em> yang mudah dipraktikkan oleh seluruh teman di sekolah. Rancanglah langkah-langkah penerapan yang runtut, menarik, dan bermanfaat bagi warga sekolah!`
+            teks: `<strong>Tantangan Kelompok:</strong> Bayangkan kelompok kalian menjadi <em>Pemandu Wisata Cilik SDN 4 Pulubala</em> yang kedatangan tamu pelajar dari luar Provinsi Gorontalo. Kalian diminta memperkenalkan ciri khas wilayah Kabupaten/Provinsi Gorontalo (batas wilayah, kenampakan alam terkenal, dan hasil alam unggulannya) agar tamu tersebut mengenal daerah kita dengan bangga!`
+          }
+        ] : [
+          {
+            label: '📖 Kartu Fakta & Bacaan Utama (Kelompok 1)',
+            warnaBorder: '#0284c7',
+            warnaBg: '#f0f9ff',
+            teks: `<strong>Bacaan Singkat:</strong> Dalam pelajaran ${escapeHtml(mapel)} tentang <strong>${escapeHtml(materiBersih)}</strong>, kita belajar untuk ${escapeHtml(tpBersih)}. Coba perhatikan lingkungan sekitar kita di sekolah maupun di rumah: setiap bagian memiliki ciri khas dan aturan yang harus dipahami agar semua kegiatan berjalan baik.`
+          },
+          {
+            label: '🏘️ Cerita Studi Kasus: Pengalaman Siswa Kelas 5 (Kelompok 2)',
+            warnaBorder: '#d97706',
+            warnaBg: '#fffbeb',
+            teks: `<strong>Cerita Kasus:</strong> Di kelas 5 SDN 4 Pulubala, Siti dan Edo sedang mengamati contoh nyata tentang <em>${escapeHtml(materiBersih)}</em> di lingkungan sekitar mereka. Siti menemukan contoh yang sudah dilakukan dengan tepat oleh warga, sedangkan Edo melihat masih ada teman yang keliru mempraktikkannya. <em>Coba kelompok kalian bandingkan kedua kejadian tersebut!</em>`
+          },
+          {
+            label: '🧩 Skenario Masalah Sehari-hari (Kelompok 3)',
+            warnaBorder: '#dc2626',
+            warnaBg: '#fef2f2',
+            teks: `<strong>Cerita Masalah:</strong> Suatu hari di sekolah, muncul masalah karena beberapa anak belum memahami aturan dan cara menerapkan <em>${escapeHtml(materiBersih)}</em> dengan benar. Akibatnya, pekerjaan kelompok menjadi terhambat dan kurang rapi. <em>Menurut kelompok kalian, apa penyebab masalah itu dan bagaimana solusi terbaik untuk memperbaikinya?</em>`
+          },
+          {
+            label: '🚀 Tantangan Aksi Nyata Kelas 5 (Kelompok 4)',
+            warnaBorder: '#7c3aed',
+            warnaBg: '#f5f3ff',
+            teks: `<strong>Tantangan Kelompok:</strong> Kelompok kalian diminta membuat panduan langkah sederhana atau ajakan positif tentang <em>${escapeHtml(materiBersih)}</em> yang mudah ditiru oleh teman-teman kelas 1 sampai kelas 6 di SDN 4 Pulubala!`
           }
         ];
+
 
         const stimKel = paketStimulusKelompok[idxK % paketStimulusKelompok.length];
         const stimulusBoxHtml = `
