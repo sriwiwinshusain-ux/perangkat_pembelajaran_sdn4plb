@@ -5161,7 +5161,8 @@ function viewProsem() {
   const aiData = (appState.geminiRpkMap && appState.geminiRpkMap[rpkKey]) ? appState.geminiRpkMap[rpkKey] : null;
 
   const dimensiProfil = (aiData && aiData.dimensi) || 'Keimanan & Ketakwaan terhadap Tuhan YME, Kewargaan, Kolaborasi, Kemandirian, Komunikasi';
-  const tujuanKok = (aiData && aiData.tujuan) || tujuanInputTampil || `Melalui kegiatan ${kegiatanTampil} pada tema ${temaAktif}, peserta didik mampu menumbuhkan karakter positif dan menerapkan nilai-nilai Profil Lulusan dalam kehidupan sehari-hari.`;
+    const jpTampil = currentKok.jp ? `${currentKok.jp} JP` : '2 JP / Pertemuan (Sesuai Jadwal Kokurikuler)';
+  const tujuanKok = tujuanInputTampil || (aiData && aiData.tujuan) || `Melalui kegiatan ${kegiatanTampil} pada tema ${temaAktif}, peserta didik mampu menumbuhkan karakter positif sesuai Profil Lulusan.`;
   const kemitraanKok = (aiData && aiData.kemitraan) || 'Kolaborasi guru kelas, orang tua peserta didik, tokoh masyarakat/adat Desa Toyidito Kec. Pulubala, serta pemanfaatan lingkungan sekolah sebagai sumber belajar nyata.';
 
   const listPendahuluan = (aiData && aiData.pendahuluan && aiData.pendahuluan.length) ? aiData.pendahuluan : [
@@ -5238,6 +5239,7 @@ function viewProsem() {
             <tr><td class="label-col">Kelas / Fase / Semester</td><td>Kelas ${kelas} / ${kelasToFase(kelas)} / Semester ${semester}</td></tr>
             <tr><td class="label-col">Tema Kokurikuler</td><td><strong>${escapeHtml(temaAktif)}</strong></td></tr>
             <tr><td class="label-col">Kegiatan Kokurikuler</td><td>${escapeHtml(kegiatanTampil || '-')}</td></tr>
+            <tr><td class="label-col">Alokasi Waktu</td><td><strong>${escapeHtml(jpTampil)}</strong></td></tr>
           </tbody>
         </table>
       </div>
