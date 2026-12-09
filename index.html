@@ -2025,7 +2025,7 @@ function viewDaftarNilaiBuiltIn() {
       ['<','/tbody><','/table><','/div>'].join('');
   } else if (menuUtama === 'kokurikuler') {
     const dimP5 = ['Keimanan & Ketakwaan', 'Kewargaan', 'Penalaran Kritis', 'Kreativitas', 'Kolaborasi', 'Kemandirian', 'Kesehatan', 'Komunikasi'];
-       kontenTabel = (function() {
+          kontenTabel = (function() {
       const modeKok = window._dnModeKok || 'observasi_rpk';
       const kelasAktif = String((appState.context && appState.context.kelas) || '5');
       const kokAll = (appState.identitas && appState.identitas.kokurikulerItems) ? appState.identitas.kokurikulerItems : [];
@@ -2039,127 +2039,163 @@ function viewDaftarNilaiBuiltIn() {
         tujuanPembelajaran: 'Peserta didik mampu menghafal 13 surat pendek dengan lancar dan tartil.'
       };
 
-      const toolbarModeHtml = `
-        <div class="no-print" style="background:#f0fdf4;border:1.5px solid #16a34a;border-radius:10px;padding:12px;margin-bottom:12px;display:grid;gap:10px;">
-          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-            <span style="font-size:12.5px;font-weight:800;color:#14532d;">Mode Penilaian Kokurikuler:</span>
-            <button type="button" class="btn btn-sm" style="background:${modeKok === 'observasi_rpk' ? '#16a34a' : '#e2e8f0'};color:${modeKok === 'observasi_rpk' ? '#fff' : '#1e293b'};font-weight:700;" onclick="window._dnModeKok='observasi_rpk'; renderCurrentMenu();">📋 Penilaian Per Kegiatan (Sesuai Lembar Observasi RPK)</button>
-            <button type="button" class="btn btn-sm" style="background:${modeKok === 'dimensi_8' ? '#16a34a' : '#e2e8f0'};color:${modeKok === 'dimensi_8' ? '#fff' : '#1e293b'};font-weight:700;" onclick="window._dnModeKok='dimensi_8'; renderCurrentMenu();">🏅 Rekap 8 Dimensi Profil Lulusan (Rapor)</button>
-          </div>
-          ${modeKok === 'observasi_rpk' && pool.length ? `
-            <div>
-              <label style="font-size:12px;font-weight:700;color:#166534;display:block;margin-bottom:4px;">Pilih Tema &amp; Kegiatan Kokurikuler (Selaras RPK Menu 11):</label>
-              <select class="form-control" onchange="window._dnSelKokId=this.value; renderCurrentMenu();">
-                ${pool.map(it => `<option value="${it.id}" ${it.id === curKok.id ? 'selected' : ''}>${escapeHtml(it.tema)} — ${escapeHtml(it.kegiatan)}</option>`).join('')}
-              </select>
-              <div style="font-size:11.5px;color:#334155;margin-top:5px;"><strong>Acuan TP:</strong> ${escapeHtml(curKok.tujuanPembelajaran || '-')}</div>
-            </div>
-          ` : ''}
-        </div>
-      `;
-
-      // MODE 2: REKAP 8 DIMENSI PROFIL LULUSAN (DATA LAMA TETAP UTUH 100%)
-      if (modeKok === 'dimensi_8') {
-        return toolbarModeHtml +
-          '<div style="margin-bottom:8px;font-size:12.5px;color:#4b5563;">Penilaian Dimensi Profil Lulusan / Kokurikuler (<b>BB</b>, <b>MB</b>, <b>BSH</b>, <b>SB</b>).</div>' +
-          '<div class="table-wrap"><table><thead><tr><th style="width:40px;">No</th><th style="min-width:180px;text-align:left;">Nama Siswa</th><th>JK</th><th>NISN</th>' +
-          dimP5.map(d => `<th style="min-width:85px;font-size:11px;">${d}</th>`).join('') +
-          '</tr></thead><tbody>' +
-          (db.siswa.length ? db.siswa.map((s, idx) => {
-            const ks = db.kokurikuler[s.id] || {};
-            return `<tr><td style="text-align:center;">${idx + 1}</td><td><strong>${escapeHtml(s.nama)}</strong></td><td style="text-align:center;">${escapeHtml(s.jk || 'L')}</td><td style="text-align:center;">${escapeHtml(s.nis || '-')}</td>` +
-              dimP5.map(d => `<td style="text-align:center;padding:3px;"><select style="padding:4px;border-radius:4px;border:1px solid #d1d5db;" onchange="dnSetKokurikuler('${s.id}','${d}',this.value)"><option value="">-</option>${['BB','MB','BSH','SB'].map(k => `<option value="${k}" ${ks[d] === k ? 'selected' : ''}>${k}</option>`).join('')}</select></td>`).join('') +
-              '</tr>';
-          }).join('') : '<tr><td colspan="12" style="text-align:center;padding:18px;">Belum ada data siswa.</td></tr>') +
-          '</tbody></table></div>';
-      }
-
-      // MODE 1: PENILAIAN PER KEGIATAN KOKURIKULER (SELARAS LEMBAR OBSERVASI RPK)
-      const rpkStore = (db.kokurikulerRpk && db.kokurikulerRpk[curKok.id]) ? db.kokurikulerRpk[curKok.id] : {};
-      const isSurat13 = /surat/i.test(curKok.kegiatan || '') || /tahfizh/i.test(curKok.kegiatan || '');
-      const hitungPredikat = (nilai) => {
-        if (nilai >= 88) return { kode: 'SB', warna: '#15803d', bg: '#dcfce7' };
-        if (nilai >= 75) return { kode: 'BSH', warna: '#1d4ed8', bg: '#dbeafe' };
-        if (nilai >= 60) return { kode: 'MB', warna: '#b45309', bg: '#fef3c7' };
-        return { kode: 'BB', warna: '#b91c1c', bg: '#fee2e2' };
+      const getDaftarItemCeklis = (kokItem) => {
+        if (appState.kokCustomChecklist && Array.isArray(appState.kokCustomChecklist[kokItem.id]) && appState.kokCustomChecklist[kokItem.id].length) {
+          return appState.kokCustomChecklist[kokItem.id];
+        }
+        const keg = String(kokItem.kegiatan || '').toLowerCase();
+        if (keg.includes('surat') || keg.includes('tahfizh')) {
+          return [
+            'Al-Fatihah', 'An-Nas', 'Al-Falaq', 'Al-Ikhlas', 'Al-Lahab',
+            'An-Nasr', 'Al-Kafirun', 'Al-Kautsar', 'Al-Ma\'un', 'Quraisy',
+            'Al-Fil', 'Al-Humazah', 'Al-\'Asr'
+          ];
+        }
+        if (keg.includes('sholat') || keg.includes('salat') || keg.includes('doa')) {
+          return [
+            'Niat Sholat', 'Takbiratul Ihram & Iftitah', 'Al-Fatihah',
+            'Bacaan Rukuk', 'Bacaan I\'tidal', 'Bacaan Sujud',
+            'Duduk Antara 2 Sujud', 'Tasyahud Awal', 'Tasyahud Akhir', 'Salam & Doa Sesudah Sholat'
+          ];
+        }
+        if (keg.includes('poster') || keg.includes('gambar') || keg.includes('karya')) {
+          return [
+            'Kesesuaian Isi & Tema', 'Kejelasan Pesan Informasi', 'Kreativitas & Komposisi Warna',
+            'Kerapian & Kebersihan Karya', 'Pemanfaatan Bahan Daur Ulang', 'Percaya Diri Saat Presentasi'
+          ];
+        }
+        return [
+          'Kesiapan & Kemandirian Awal', 'Ketepatan Langkah Pelaksanaan',
+          'Kerja Sama & Kolaborasi', 'Ketercapaian Tujuan Pembelajaran', 'Sikap & Tanggung Jawab'
+        ];
       };
 
-      if (isSurat13) {
-        const list13Surat = [
-          'Al-Fatihah', 'An-Nas', 'Al-Falaq', 'Al-Ikhlas', 'Al-Lahab',
-          'An-Nasr', 'Al-Kafirun', 'Al-Kautsar', 'Al-Ma\'un', 'Quraisy',
-          'Al-Fil', 'Al-Humazah', 'Al-\'Asr'
+      const hitungPredikat = (nilai) => {
+        if (nilai >= 88) return { kode: 'SB', label: 'Sangat Berkembang', warna: '#15803d', bg: '#dcfce7' };
+        if (nilai >= 75) return { kode: 'BSH', label: 'Berkembang Sesuai Harapan', warna: '#1d4ed8', bg: '#dbeafe' };
+        if (nilai >= 60) return { kode: 'MB', label: 'Mulai Berkembang', warna: '#b45309', bg: '#fef3c7' };
+        return { kode: 'BB', label: 'Belum Berkembang', warna: '#b91c1c', bg: '#fee2e2' };
+      };
+
+      const buatRingkasanKategori = (daftarHasil) => {
+        const grup = { SB: [], BSH: [], MB: [], BB: [] };
+        daftarHasil.forEach(item => {
+          if (item.sudahDinilai && grup[item.kode]) grup[item.kode].push(item.nama);
+        });
+        const kartu = [
+          { kode: 'SB', judul: 'Sangat Berkembang (SB)', warna: '#15803d', bg: '#f0fdf4', border: '#86efac' },
+          { kode: 'BSH', judul: 'Berkembang Sesuai Harapan (BSH)', warna: '#1d4ed8', bg: '#eff6ff', border: '#93c5fd' },
+          { kode: 'MB', judul: 'Mulai Berkembang (MB)', warna: '#b45309', bg: '#fffbeb', border: '#fcd34d' },
+          { kode: 'BB', judul: 'Belum Berkembang (BB)', warna: '#b91c1c', bg: '#fef2f2', border: '#fca5a5' }
         ];
+        return '<div style="margin-top:16px;border:1.5px solid #cbd5e1;border-radius:10px;padding:14px;background:#f8fafc;">' +
+          '<div style="font-size:13px;font-weight:800;color:#0f172a;margin-bottom:10px;">📊 Ringkasan Capaian Peserta Didik (Berdasarkan Hasil Nilai di Atas)</div>' +
+          '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;">' +
+          kartu.map(k => {
+            const listNama = grup[k.kode];
+            const isiNama = listNama.length ? listNama.map((nm, i) => (i + 1) + '. ' + escapeHtml(nm)).join('<br>') : '<em>Belum ada siswa pada kategori ini</em>';
+            return `<div style="background:${k.bg};border:1px solid ${k.border};border-radius:8px;padding:10px;"><div style="font-size:12px;font-weight:800;color:${k.warna};margin-bottom:4px;">${k.judul}: ${listNama.length} Siswa</div><div style="font-size:11.5px;color:#334155;line-height:1.45;">${isiNama}</div></div>`;
+          }).join('') +
+          '</div></div>';
+      };
+
+      const itemsAktif = getDaftarItemCeklis(curKok);
+
+      const toolbarModeHtml = '<div class="no-print" style="background:#f0fdf4;border:1.5px solid #16a34a;border-radius:10px;padding:12px;margin-bottom:12px;display:grid;gap:10px;">' +
+        '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">' +
+        '<span style="font-size:12.5px;font-weight:800;color:#14532d;">Mode Penilaian Kokurikuler:</span>' +
+        `<button type="button" class="btn btn-sm" style="background:${modeKok === 'observasi_rpk' ? '#16a34a' : '#e2e8f0'};color:${modeKok === 'observasi_rpk' ? '#fff' : '#1e293b'};font-weight:700;" onclick="window._dnModeKok='observasi_rpk'; renderCurrentMenu();">📋 Ceklis Observasi Per Kegiatan</button>` +
+        `<button type="button" class="btn btn-sm" style="background:${modeKok === 'rekap_akhir' ? '#16a34a' : '#e2e8f0'};color:${modeKok === 'rekap_akhir' ? '#fff' : '#1e293b'};font-weight:700;" onclick="window._dnModeKok='rekap_akhir'; renderCurrentMenu();">📊 Rekap Akhir Semua Kegiatan</button>` +
+        `<button type="button" class="btn btn-sm" style="background:${modeKok === 'dimensi_8' ? '#16a34a' : '#e2e8f0'};color:${modeKok === 'dimensi_8' ? '#fff' : '#1e293b'};font-weight:700;" onclick="window._dnModeKok='dimensi_8'; renderCurrentMenu();">🏅 Rekap 8 Dimensi (Rapor)</button>` +
+        '</div>' +
+        (modeKok === 'observasi_rpk' && pool.length ? (
+          '<div style="display:grid;gap:8px;">' +
+          '<div><label style="font-size:12px;font-weight:700;color:#166534;display:block;margin-bottom:4px;">Pilih Tema &amp; Kegiatan Kokurikuler (Otomatis Mengubah Kolom Ceklis):</label>' +
+          `<select class="form-control" onchange="window._dnSelKokId=this.value; renderCurrentMenu();">${pool.map(it => `<option value="${it.id}" ${it.id === curKok.id ? 'selected' : ''}>${escapeHtml(it.tema)} — ${escapeHtml(it.kegiatan)}</option>`).join('')}</select>` +
+          `<div style="font-size:11.5px;color:#334155;margin-top:4px;"><strong>Acuan TP:</strong> ${escapeHtml(curKok.tujuanPembelajaran || '-')}</div></div>` +
+          '<div><label style="font-size:11.5px;font-weight:700;color:#166534;display:block;margin-bottom:3px;">Daftar Indikator / Item Ceklis untuk Kegiatan Ini (Pisahkan dengan koma jika ingin mengubah/menambah):</label>' +
+          `<input type="text" class="form-control" style="font-size:12px;" value="${escapeHtml(itemsAktif.join(', '))}" onchange="if(!appState.kokCustomChecklist)appState.kokCustomChecklist={}; appState.kokCustomChecklist['${curKok.id}']=this.value.split(',').map(x=>x.trim()).filter(Boolean); saveState(); renderCurrentMenu();"></div>` +
+          '</div>'
+        ) : '') +
+        '</div>';
+
+      if (modeKok === 'dimensi_8') {
+        const thDim = dimP5.map(d => `<th style="min-width:85px;font-size:11px;">${d}</th>`).join('');
+        const rowsDim = db.siswa.length ? db.siswa.map((s, idx) => {
+          const ks = db.kokurikuler[s.id] || {};
+          const selCells = dimP5.map(d => `<td style="text-align:center;padding:3px;"><select style="padding:4px;border-radius:4px;border:1px solid #d1d5db;" onchange="dnSetKokurikuler('${s.id}','${d}',this.value)"><option value="">-</option>${['BB','MB','BSH','SB'].map(k => `<option value="${k}" ${ks[d] === k ? 'selected' : ''}>${k}</option>`).join('')}</select></td>`).join('');
+          return `<tr><td style="text-align:center;">${idx + 1}</td><td><strong>${escapeHtml(s.nama)}</strong></td><td style="text-align:center;">${escapeHtml(s.jk || 'L')}</td><td style="text-align:center;">${escapeHtml(s.nis || '-')}</td>${selCells}</tr>`;
+        }).join('') : '<tr><td colspan="12" style="text-align:center;padding:18px;">Belum ada data siswa.</td></tr>';
         return toolbarModeHtml +
-          '<div style="margin-bottom:8px;font-size:12.5px;color:#14532d;font-weight:700;">Lembar Penilaian Observasi Hafalan 13 Surat Pendek (Centang surat yang sudah dikuasai siswa)</div>' +
-          '<div class="table-wrap"><table style="font-size:11.5px;"><thead><tr>' +
-          '<th rowspan="2" style="width:36px;text-align:center;">No</th>' +
-          '<th rowspan="2" style="min-width:170px;text-align:left;">Nama Siswa</th>' +
-          '<th colspan="13" style="text-align:center;">Daftar 13 Surat Pendek Target Hafalan</th>' +
-          '<th rowspan="2" style="width:55px;text-align:center;">Hafal</th>' +
-          '<th rowspan="2" style="width:55px;text-align:center;">Nilai</th>' +
-          '<th rowspan="2" style="width:65px;text-align:center;">Predikat</th>' +
-          '</tr><tr>' +
-          list13Surat.map((sr, i) => `<th style="writing-mode:vertical-rl;transform:rotate(180deg);height:82px;padding:4px 2px;text-align:left;font-size:10.5px;">${i + 1}. ${sr}</th>`).join('') +
-          '</tr></thead><tbody>' +
-          (db.siswa.length ? db.siswa.map((s, idx) => {
-            const rec = rpkStore[s.id] || {};
-            let jmlHafal = 0;
-            const cekCells = list13Surat.map((_, si) => {
-              const k = 's' + (si + 1);
-              const ok = !!rec[k];
-              if (ok) jmlHafal++;
-              return `<td style="text-align:center;padding:3px;"><input type="checkbox" style="width:16px;height:16px;cursor:pointer;accent-color:#16a34a;" ${ok ? 'checked' : ''} onchange="dnSetKokurikulerRpk('${s.id}','${curKok.id}','${k}',this.checked)"></td>`;
-            }).join('');
-            const nilaiAkhir = Math.round((jmlHafal / 13) * 100);
-            const pred = hitungPredikat(nilaiAkhir);
-            return `<tr>` +
-              `<td style="text-align:center;">${idx + 1}</td>` +
-              `<td><strong>${escapeHtml(s.nama)}</strong></td>` +
-              cekCells +
-              `<td style="text-align:center;font-weight:800;">${jmlHafal}/13</td>` +
-              `<td style="text-align:center;font-weight:800;">${nilaiAkhir}</td>` +
-              `<td style="text-align:center;"><span style="background:${pred.bg};color:${pred.warna};padding:2px 7px;border-radius:6px;font-weight:800;font-size:11px;">${pred.kode}</span></td>` +
-              `</tr>`;
-          }).join('') : '<tr><td colspan="18" style="text-align:center;padding:18px;">Belum ada data siswa.</td></tr>') +
-          '</tbody></table></div>';
+          '<div style="margin-bottom:8px;font-size:12.5px;color:#4b5563;">Penilaian Dimensi Profil Lulusan / Kokurikuler (<b>BB</b>, <b>MB</b>, <b>BSH</b>, <b>SB</b>).</div>' +
+          `<div class="table-wrap"><table><thead><tr><th style="width:40px;">No</th><th style="min-width:180px;text-align:left;">Nama Siswa</th><th>JK</th><th>NISN</th>${thDim}</tr></thead><tbody>${rowsDim}</tbody></table></div>`;
       }
 
-      // Kegiatan Kokurikuler Non-Hafalan Surat (3 Aspek Rubrik RPK: Skor 1-4)
+      if (modeKok === 'rekap_akhir') {
+        const hasilAkhirSiswa = [];
+        const rowsRekap = db.siswa.length ? db.siswa.map((s, idx) => {
+          let totalNilaiSemua = 0;
+          let jmlKegiatanDinilai = 0;
+          const kolomKegiatan = pool.map(it => {
+            const storeIt = (db.kokurikulerRpk && db.kokurikulerRpk[it.id]) ? db.kokurikulerRpk[it.id] : {};
+            const rec = storeIt[s.id] || {};
+            const listIt = getDaftarItemCeklis(it);
+            let h = 0;
+            for (let si = 1; si <= listIt.length; si++) { if (rec['s' + si]) h++; }
+            if (h > 0) {
+              const nil = Math.round((h / listIt.length) * 100);
+              totalNilaiSemua += nil;
+              jmlKegiatanDinilai++;
+              const p = hitungPredikat(nil);
+              return `<td style="text-align:center;"><strong>${nil}</strong> <span style="font-size:10px;color:${p.warna};font-weight:800;">(${p.kode})</span></td>`;
+            }
+            return '<td style="text-align:center;color:#94a3b8;">-</td>';
+          }).join('');
+
+          const rataAkhir = jmlKegiatanDinilai > 0 ? Math.round(totalNilaiSemua / jmlKegiatanDinilai) : 0;
+                    const predAkhir = hitungPredikat(rataAkhir);
+          hasilAkhirSiswa.push({ nama: s.nama, sudahDinilai: jmlKegiatanDinilai > 0, kode: predAkhir.kode });
+          const badgeAkhir = jmlKegiatanDinilai > 0 ? `<span style="background:${predAkhir.bg};color:${predAkhir.warna};padding:3px 8px;border-radius:6px;font-weight:800;font-size:11px;">${predAkhir.kode} (${predAkhir.label})</span>` : '-';
+
+          return `<tr><td style="text-align:center;">${idx + 1}</td><td><strong>${escapeHtml(s.nama)}</strong></td>${kolomKegiatan}<td style="text-align:center;font-weight:800;background:#f8fafc;">${jmlKegiatanDinilai > 0 ? rataAkhir : '-'}</td><td style="text-align:center;">${badgeAkhir}</td></tr>`;
+        }).join('') : `<tr><td colspan="${pool.length + 4}" style="text-align:center;padding:18px;">Belum ada data siswa.</td></tr>`;
+
+        const thKeg = pool.map(it => `<th style="min-width:110px;font-size:11px;">${escapeHtml(it.kegiatan || it.tema)}</th>`).join('');
+        return toolbarModeHtml +
+          '<div style="margin-bottom:8px;font-size:12.5px;color:#14532d;font-weight:700;">Rekapitulasi Nilai Akhir &amp; Capaian Perkembangan Siswa Seluruh Kegiatan Kokurikuler</div>' +
+          `<div class="table-wrap"><table style="font-size:12px;"><thead><tr><th style="width:40px;text-align:center;">No</th><th style="min-width:170px;text-align:left;">Nama Siswa</th>${thKeg}<th style="width:75px;text-align:center;">Rata-Rata</th><th style="min-width:175px;text-align:center;">Capaian Akhir</th></tr></thead><tbody>${rowsRekap}</tbody></table></div>` +
+          buatRingkasanKategori(hasilAkhirSiswa);
+      }
+
+      const rpkStore = (db.kokurikulerRpk && db.kokurikulerRpk[curKok.id]) ? db.kokurikulerRpk[curKok.id] : {};
+      const hasilKegiatanIni = [];
+      const jmlItem = itemsAktif.length;
+      const pakaiHeaderVertikal = jmlItem > 7;
+
+      const rowsCeklis = db.siswa.length ? db.siswa.map((s, idx) => {
+        const rec = rpkStore[s.id] || {};
+        let jmlTercapai = 0;
+        const cekCells = itemsAktif.map((_, si) => {
+          const k = 's' + (si + 1);
+          const ok = !!rec[k];
+          if (ok) jmlTercapai++;
+          return `<td style="text-align:center;padding:4px;"><input type="checkbox" style="width:16px;height:16px;cursor:pointer;accent-color:#16a34a;" ${ok ? 'checked' : ''} onchange="dnSetKokurikulerRpk('${s.id}','${curKok.id}','${k}',this.checked)"></td>`;
+        }).join('');
+        const nilaiAkhir = Math.round((jmlTercapai / Math.max(1, jmlItem)) * 100);
+        const pred = hitungPredikat(nilaiAkhir);
+        hasilKegiatanIni.push({ nama: s.nama, sudahDinilai: jmlTercapai > 0, kode: pred.kode });
+        const badgePred = jmlTercapai > 0 ? `<span style="background:${pred.bg};color:${pred.warna};padding:2px 7px;border-radius:6px;font-weight:800;font-size:11px;">${pred.kode}</span>` : '-';
+        return `<tr><td style="text-align:center;">${idx + 1}</td><td><strong>${escapeHtml(s.nama)}</strong></td>${cekCells}<td style="text-align:center;font-weight:800;">${jmlTercapai}/${jmlItem}</td><td style="text-align:center;font-weight:800;">${nilaiAkhir}</td><td style="text-align:center;">${badgePred}</td></tr>`;
+      }).join('') : `<tr><td colspan="${jmlItem + 5}" style="text-align:center;padding:18px;">Belum ada data siswa.</td></tr>`;
+
+      const headerItemsHtml = pakaiHeaderVertikal
+        ? itemsAktif.map((sr, i) => `<th style="writing-mode:vertical-rl;transform:rotate(180deg);height:86px;padding:4px 2px;text-align:left;font-size:10.5px;">${i + 1}. ${escapeHtml(sr)}</th>`).join('')
+        : itemsAktif.map((sr, i) => `<th style="min-width:95px;padding:6px;text-align:center;font-size:11px;">${i + 1}. ${escapeHtml(sr)}</th>`).join('');
+
       return toolbarModeHtml +
-        '<div style="margin-bottom:8px;font-size:12.5px;color:#14532d;font-weight:700;">Penilaian Observasi Kegiatan Kokurikuler (Skala Rubrik RPK: 1 = Mulai Berkembang s.d. 4 = Sangat Berkembang)</div>' +
-        '<div class="table-wrap"><table><thead><tr>' +
-        '<th style="width:40px;text-align:center;">No</th>' +
-        '<th style="min-width:180px;text-align:left;">Nama Siswa</th>' +
-        '<th style="text-align:center;">Aspek 1: Ketercapaian TP (1-4)</th>' +
-        '<th style="text-align:center;">Aspek 2: Kolaborasi &amp; Gotong Royong (1-4)</th>' +
-        '<th style="text-align:center;">Aspek 3: Kemandirian &amp; Sikap (1-4)</th>' +
-        '<th style="width:70px;text-align:center;">Skor</th>' +
-        '<th style="width:70px;text-align:center;">Nilai</th>' +
-        '<th style="width:80px;text-align:center;">Predikat</th>' +
-        '</tr></thead><tbody>' +
-        (db.siswa.length ? db.siswa.map((s, idx) => {
-          const rec = rpkStore[s.id] || {};
-          const a1 = Number(rec.a1 || 0);
-          const a2 = Number(rec.a2 || 0);
-          const a3 = Number(rec.a3 || 0);
-          const tot = a1 + a2 + a3;
-          const nil = tot > 0 ? Math.round((tot / 12) * 100) : 0;
-          const pred = hitungPredikat(nil);
-          const selSkor = (field, val) => `<select style="padding:4px 8px;border-radius:6px;border:1px solid #cbd5e1;" onchange="dnSetKokurikulerRpk('${s.id}','${curKok.id}','${field}',Number(this.value))"><option value="0">-</option>${[1,2,3,4].map(n => `<option value="${n}" ${val === n ? 'selected' : ''}>${n}</option>`).join('')}</select>`;
-          const badgePred = tot > 0 ? `<span style="background:${pred.bg};color:${pred.warna};padding:2px 8px;border-radius:6px;font-weight:800;font-size:11px;">${pred.kode}</span>` : '-';
-          return `<tr>` +
-            `<td style="text-align:center;">${idx + 1}</td>` +
-            `<td><strong>${escapeHtml(s.nama)}</strong></td>` +
-            `<td style="text-align:center;">${selSkor('a1', a1)}</td>` +
-            `<td style="text-align:center;">${selSkor('a2', a2)}</td>` +
-            `<td style="text-align:center;">${selSkor('a3', a3)}</td>` +
-            `<td style="text-align:center;font-weight:800;">${tot}/12</td>` +
-                        `<td style="text-align:center;font-weight:800;">${nil}</td>` +
-            `<td style="text-align:center;">${badgePred}</td>` +
-            `</tr>`;
-        }).join('') : '<tr><td colspan="8" style="text-align:center;padding:18px;">Belum ada data siswa.</td></tr>') +
-        '</tbody></table></div>';
+        `<div style="margin-bottom:8px;font-size:12.5px;color:#14532d;font-weight:700;">Lembar Ceklis Observasi: ${escapeHtml(curKok.kegiatan)} (Centang indikator yang sudah dikuasai siswa)</div>` +
+        `<div class="table-wrap"><table style="font-size:11.5px;"><thead><tr><th rowspan="2" style="width:36px;text-align:center;">No</th><th rowspan="2" style="min-width:170px;text-align:left;">Nama Siswa</th><th colspan="${jmlItem}" style="text-align:center;">Indikator Capaian (${escapeHtml(curKok.kegiatan)})</th><th rowspan="2" style="width:58px;text-align:center;">Capaian</th><th rowspan="2" style="width:55px;text-align:center;">Nilai</th><th rowspan="2" style="width:65px;text-align:center;">Predikat</th></tr><tr>${headerItemsHtml}</tr></thead><tbody>${rowsCeklis}</tbody></table></div>` +
+        buatRingkasanKategori(hasilKegiatanIni);
     })();
 
    } else if (menuUtama === 'rekapan') {
