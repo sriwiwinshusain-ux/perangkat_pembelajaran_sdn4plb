@@ -5353,16 +5353,40 @@ function viewProsem() {
             </tr>
             <tr>
               <td class="label-col">Kegiatan Inti</td>
-              <td>
-                ${(() => {
-                  const aiObj = appState.geminiRpmFullMap && appState.geminiRpmFullMap[rpmAiKey];
-                  const intiSteps = (aiObj && Array.isArray(aiObj.inti) && aiObj.inti.length) ? aiObj.inti : langkahInti;
-                  return intiSteps.map((step, i) => {
-                    const formatted = escapeHtml(step).replace(/(\([^()]+\))(\.?)\s*$/, '<strong>$1</strong>$2');
-                    return `${i + 1}. ${formatted}`;
-                  }).join('<br>');
-                })()}
-              </td>
+                          <td>
+              ${(() => {
+                const aiObj = appState.geminiRpmFullMap && appState.geminiRpmFullMap[rpmAiKey];
+                const intiSteps = (aiObj && Array.isArray(aiObj.inti) && aiObj.inti.length) ? aiObj.inti : langkahInti;
+                const jmlKelInti = Math.max(1, Math.min(10, Number(window._rpmJmlKelompok || 3)));
+                const peranDef = [
+                  'Eksplorasi Konsep & Karakteristik Dasar',
+                  'Studi Kasus & Contoh Nyata di Lingkungan Sekitar',
+                  'Analisis Masalah, Dampak & Solusi Kreatif',
+                  'Simulasi Praktik, Evaluasi & Rencana Aksi',
+                  'Keterkaitan Antar-Konsep & Pengembangan Ide',
+                  'Pengamatan Mendalam & Pembuktian Fakta'
+                ];
+                const keyTopikInti = `${kelas}_${semester}_${mapel}_${currentAtp.id || materiBersih}`;
+                const customArrInti = (appState.rpmTopikKelompokMap && Array.isArray(appState.rpmTopikKelompokMap[keyTopikInti]))
+                  ? appState.rpmTopikKelompokMap[keyTopikInti]
+                  : [];
+
+                const daftarPembagianKelompok = Array.from({ length: jmlKelInti }, (_, idxK) => {
+                  const fokusK = (customArrInti[idxK] && customArrInti[idxK].trim())
+                    ? customArrInti[idxK].trim()
+                    : peranDef[idxK % peranDef.length];
+                  return `• <strong>Kelompok ${idxK + 1}:</strong> Fokus mengkaji <em>${escapeHtml(fokusK)}</em> pada LKPD Kelompok ${idxK + 1}.`;
+                }).join('<br>');
+
+                const langkahHtml = intiSteps.map((step, i) => {
+                  const formatted = escapeHtml(step).replace(/(\([^()]+\))(\.?)\s*$/, '<strong>$1</strong>$2');
+                  return `${i + 1}. ${formatted}`;
+                }).join('<br>');
+
+                return `${langkahHtml}<div style="margin-top:8px;padding:8px 12px;background:#f0fdf4;border-left:3.5px solid #16a34a;border-radius:6px;font-size:12px;line-height:1.5;"><strong>Pembagian Tugas Kelompok (Sintak ${escapeHtml(modelPedagogis)} — ${jmlKelInti} Kelompok):</strong><br>${daftarPembagianKelompok}</div>`;
+              })()}
+            </td>
+
             </tr>
             <tr>
               <td class="label-col">Kegiatan Penutup<br><span style="font-weight:500;font-size:11.5px;">(Merefleksi &amp; Bermakna)</span></td>
