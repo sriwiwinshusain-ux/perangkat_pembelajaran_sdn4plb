@@ -2657,33 +2657,77 @@ function dnExportCSV() {
                   <th style="width:45px;">No</th>
                   <th style="width:120px;">Kelas</th>
                   <th style="width:210px;">Tema</th>
-                  <th>Kegiatan</th>
-                  <th>Tujuan Pembelajaran (Diisi Guru)</th>
-                  <th class="no-print" style="width:130px;">Aksi</th>
+                            <th>Kegiatan</th>
+            <th>Tujuan Pembelajaran (Diisi Guru)</th>
+            <th style="width:95px;text-align:center;">Alokasi Waktu (JP)</th>
+            <th class="no-print" style="width:130px;">Aksi</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${(function() {
+            if (!kokItems.length) {
+              return `<tr><td colspan="7" style="text-align:center;">Belum ada pemetaan tujuan pembelajaran kokurikuler. Klik "+ Tambah Pemetaan TP Kokurikuler".</td></tr>`;
+            }
+            // Hitung JP Kokurikuler otomatis dari jadwal Prosem / struktur kurikulum SD tanpa mengubah data isian
+            const jadwalProsemObj = appState.prosemJadwal || {};
+            const kunciJadwalKelas = Object.keys(jadwalProsemObj).filter(k => k.startsWith(`${activeKelas}_`));
+            const jmlMingguEfektif = 18;
+            const jpKokPerMinggu = (activeKelas === '1' || activeKelas === '2') ? 3 : 4;
+            const totalJpKokSemester = kunciJadwalKelas.length ? (jmlMingguEfektif * jpKokPerMinggu) : (jmlMingguEfektif * jpKokPerMinggu);
+
+            const itemAktifKelas = kokItems.filter(it => {
+              const kl = Array.isArray(it.kelasTarget) ? it.kelasTarget : ['1','2','3','4','5','6'];
+              return kl.includes(activeKelas);
+            });
+            const pembagi = Math.max(1, itemAktifKelas.length);
+            const jpDasar = Math.floor(totalJpKokSemester / pembagi);
+            const sisaJp = totalJpKokSemester % pembagi;
+
+            let idxAktif = 0;
+            let totalJpTampil = 0;
+
+            const rowsHtml = kokItems.map((item, idx) => {
+              const kList = Array.isArray(item.kelasTarget) ? item.kelasTarget : ['1','2','3','4','5','6'];
+              const isForActive = kList.includes(activeKelas);
+              let jpItem = 0;
+              if (item.jp && Number(item.jp) > 0) {
+                jpItem = Number(item.jp);
+              } else if (isForActive) {
+                jpItem = jpDasar + (idxAktif < sisaJp ? 1 : 0);
+                idxAktif++;
+              } else {
+                jpItem = jpDasar;
+              }
+              if (isForActive) totalJpTampil += jpItem;
+
+              return `
+                <tr style="${isForActive ? '' : 'opacity:0.75;'}">
+                  <td>${idx + 1}</td>
+                  <td>
+                    ${kList.map(k => `<span class="badge ${k === activeKelas ? 'badge-green' : 'badge-yellow'}" style="margin:1px;">Kelas ${k}</span>`).join(' ')}
+                  </td>
+                  <td><strong>${escapeHtml(item.tema)}</strong></td>
+                  <td>${escapeHtml(item.kegiatan)}</td>
+                  <td>${escapeHtml(item.tujuanPembelajaran || '')}</td>
+                  <td style="text-align:center;font-weight:800;color:#14532d;background:#f0fdf4;">${jpItem} JP</td>
+                  <td class="no-print">
+                    <button type="button" class="btn btn-yellow btn-sm" onclick="openKokurikulerBankModal('${item.id}')">Edit</button>
+                    <button type="button" class="btn btn-pink btn-sm" onclick="deleteKokurikulerBank('${item.id}')">Hapus</button>
+                  </td>
                 </tr>
-              </thead>
-              <tbody>
-                ${kokItems.length ? kokItems.map((item, idx) => {
-                  const kList = Array.isArray(item.kelasTarget) ? item.kelasTarget : ['1','2','3','4','5','6'];
-                  const isForActive = kList.includes(activeKelas);
-                  return `
-                    <tr style="${isForActive ? '' : 'opacity:0.75;'}">
-                      <td>${idx + 1}</td>
-                      <td>
-                        ${kList.map(k => `<span class="badge ${k === activeKelas ? 'badge-green' : 'badge-yellow'}" style="margin:1px;">Kelas ${k}</span>`).join(' ')}
-                      </td>
-                      <td><strong>${escapeHtml(item.tema)}</strong></td>
-                      <td>${escapeHtml(item.kegiatan)}</td>
-                      <td>${escapeHtml(item.tujuanPembelajaran || '')}</td>
-                      <td class="no-print">
-                        <button type="button" class="btn btn-yellow btn-sm" onclick="openKokurikulerBankModal('${item.id}')">Edit</button>
-                        <button type="button" class="btn btn-pink btn-sm" onclick="deleteKokurikulerBank('${item.id}')">Hapus</button>
-                      </td>
-                    </tr>
-                  `;
-                }).join('') : `<tr><td colspan="6" style="text-align:center;">Belum ada pemetaan tujuan pembelajaran kokurikuler. Klik "+ Tambah Pemetaan TP Kokurikuler".</td></tr>`}
-              </tbody>
-            </table>
+              `;
+            }).join('');
+
+            return rowsHtml + `
+              <tr style="background:#fef9c3;font-weight:900;">
+                <td colspan="5" style="text-align:right;">TOTAL ALOKASI WAKTU KOKURIKULER KELAS ${activeKelas} (SEMESTER ${appState.context.semester || '1'})</td>
+                <td style="text-align:center;color:#14532d;">${totalJpTampil} JP</td>
+                <td class="no-print"></td>
+              </tr>
+            `;
+          })()}
+        </tbody>
+      </table>
           </div>
           ${renderTandaTangan()}
         </div>
@@ -5161,7 +5205,12 @@ function viewProsem() {
   const aiData = (appState.geminiRpkMap && appState.geminiRpkMap[rpkKey]) ? appState.geminiRpkMap[rpkKey] : null;
 
   const dimensiProfil = (aiData && aiData.dimensi) || 'Keimanan & Ketakwaan terhadap Tuhan YME, Kewargaan, Kolaborasi, Kemandirian, Komunikasi';
-    const jpTampil = currentKok.jp ? `${currentKok.jp} JP` : '2 JP / Pertemuan (Sesuai Jadwal Kokurikuler)';
+     const pembagiRpk = Math.max(1, pool.length);
+  const totalJpKokRpk = ((kelas === '1' || kelas === '2') ? 3 : 4) * 18;
+  const idxCurrentKok = Math.max(0, pool.findIndex(it => it.id === currentKok.id));
+  const jpHitungRpk = currentKok.jp ? Number(currentKok.jp) : (Math.floor(totalJpKokRpk / pembagiRpk) + (idxCurrentKok < (totalJpKokRpk % pembagiRpk) ? 1 : 0));
+  const jpTampil = `${jpHitungRpk} JP (Semester ${semester})`;
+
   const tujuanKok = tujuanInputTampil || (aiData && aiData.tujuan) || `Melalui kegiatan ${kegiatanTampil} pada tema ${temaAktif}, peserta didik mampu menumbuhkan karakter positif sesuai Profil Lulusan.`;
   const kemitraanKok = (aiData && aiData.kemitraan) || 'Kolaborasi guru kelas, orang tua peserta didik, tokoh masyarakat/adat Desa Toyidito Kec. Pulubala, serta pemanfaatan lingkungan sekolah sebagai sumber belajar nyata.';
 
