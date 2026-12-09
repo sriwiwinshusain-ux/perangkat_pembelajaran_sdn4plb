@@ -2470,22 +2470,46 @@ function viewDaftarNilaiBuiltIn() {
     ['<','/div>'].join('')
   ) : '';
 
-    const panelPilihanAsesmen = (menuUtama !== 'siswa' && menuUtama !== 'rekapan') ? (
-    ['<','div class="no-print" style="background:#fffbeb;border:1.5px solid #f59e0b;border-radius:10px;padding:12px 14px;margin-bottom:14px;display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;align-items:start;">'].join('') +
-      ['<','div>'].join('') +
-        ['<','label style="display:block;font-size:12px;font-weight:700;color:#92400e;margin-bottom:4px;">📂 Pilih Asesmen:<','/label>'].join('') +
-        ['<','select style="width:100%;padding:8px 10px;border-radius:7px;border:1.5px solid #d97706;font-size:13px;font-weight:700;background:#fff;" onchange="window._dnMenuUtama=this.value;renderCurrentMenu();">'].join('') +
-          ['<','option value="asesmen_tp"'].join('') + (menuUtama === 'asesmen_tp' ? ' selected' : '') + ['>Asesmen TP<','/option>'].join('') +
-          ['<','option value="asesmen_bab"'].join('') + (menuUtama === 'asesmen_bab' ? ' selected' : '') + ['>Asesmen BAB<','/option>'].join('') +
-          ['<','option value="sas"'].join('') + (menuUtama === 'sas' ? ' selected' : '') + ['>SAS<','/option>'].join('') +
-          ['<','option value="kokurikuler"'].join('') + (menuUtama === 'kokurikuler' ? ' selected' : '') + ['>Kokurikuler<','/option>'].join('') +
-            
-        ['<','/select>'].join('') +
+     const panelPilihanAsesmen = (menuUtama !== 'siswa' && menuUtama !== 'rekapan') ? (function() {
+    const kelasK = String((appState.context && appState.context.kelas) || '5');
+    const kokAllK = (appState.identitas && appState.identitas.kokurikulerItems) ? appState.identitas.kokurikulerItems : [];
+    const kokPoolK = kokAllK.filter(it => !Array.isArray(it.kelasTarget) || it.kelasTarget.includes(kelasK));
+    const poolK = kokPoolK.length ? kokPoolK : kokAllK;
+    const selKokK = window._dnSelKokId || (poolK[0] ? poolK[0].id : '');
+
+    const boxKokurikulerKanan = `
+      <div style="background:#f0fdf4;border:1.5px solid #16a34a;border-radius:9px;padding:10px 12px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px;flex-wrap:wrap;">
+          <label style="font-size:12px;font-weight:800;color:#14532d;margin:0;">🌱 Nilai Kokurikuler (Tersendiri):</label>
+          <button type="button" class="btn btn-sm" style="background:${menuUtama === 'kokurikuler' ? '#15803d' : '#16a34a'};color:#fff;font-weight:700;padding:3px 10px;font-size:11.5px;" onclick="window._dnMenuUtama='kokurikuler'; renderCurrentMenu();">
+            ${menuUtama === 'kokurikuler' ? '✔ Sedang Dibuka' : 'Buka Nilai Kokurikuler'}
+          </button>
+        </div>
+        <select style="width:100%;padding:7px 10px;border-radius:7px;border:1.5px solid #16a34a;font-size:12.5px;font-weight:700;background:#fff;color:#14532d;" onchange="window._dnSelKokId=this.value; window._dnMenuUtama='kokurikuler'; renderCurrentMenu();">
+          ${poolK.length
+            ? poolK.map(it => `<option value="${it.id}" ${it.id === selKokK ? 'selected' : ''}>${escapeHtml(it.tema)} — ${escapeHtml(it.kegiatan)}</option>`).join('')
+            : '<option value="">Belum ada program kokurikuler</option>'}
+        </select>
+        <div style="font-size:11px;color:#166534;margin-top:5px;">Pilih kegiatan di atas untuk langsung mengisi ceklis &amp; nilai kokurikuler siswa.</div>
+      </div>
+    `;
+
+    return '<div class="no-print" style="background:#fffbeb;border:1.5px solid #f59e0b;border-radius:10px;padding:12px 14px;margin-bottom:14px;display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:14px;align-items:start;">' +
+      '<div>' +
+        '<label style="display:block;font-size:12px;font-weight:700;color:#92400e;margin-bottom:4px;">📂 Pilih Asesmen Mapel:</label>' +
+        `<select style="width:100%;padding:8px 10px;border-radius:7px;border:1.5px solid #d97706;font-size:13px;font-weight:700;background:#fff;" onchange="window._dnMenuUtama=this.value; renderCurrentMenu();">` +
+          `<option value="asesmen_tp" ${menuUtama === 'asesmen_tp' ? 'selected' : ''}>Asesmen TP</option>` +
+          `<option value="asesmen_bab" ${menuUtama === 'asesmen_bab' ? 'selected' : ''}>Asesmen BAB</option>` +
+          `<option value="sas" ${menuUtama === 'sas' ? 'selected' : ''}>SAS</option>` +
+        '</select>' +
         kotakFormatifSumatif +
-      ['<','/div>'].join('') +
-      panelChecklist +
-    ['<','/div>'].join('')
-  ) : '';
+      '</div>' +
+      '<div>' +
+        boxKokurikulerKanan +
+        (menuUtama !== 'kokurikuler' ? `<div style="margin-top:10px;">${panelChecklist}</div>` : '') +
+      '</div>' +
+    '</div>';
+  })() : '';
 
   return (
     ['<','div class="card"><','div class="card-header" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;"><','div><','div class="card-title">📊 Daftar Nilai &amp; Kokurikuler — Kelas '].join('') + escapeHtml(kelas) + ' • Semester ' + escapeHtml(sem) + ['<','/div><','div style="font-size:12.5px;color:#6b7280;margin-top:2px;">Mata Pelajaran Aktif: <','b>'].join('') + escapeHtml(mapel) + ['<','/b><','/div><','/div><','div class="no-print" style="display:flex;gap:8px;flex-wrap:wrap;">'].join('') +
