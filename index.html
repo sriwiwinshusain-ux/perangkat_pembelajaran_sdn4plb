@@ -2501,12 +2501,12 @@ function viewDaftarNilaiBuiltIn() {
           `<option value="asesmen_tp" ${menuUtama === 'asesmen_tp' ? 'selected' : ''}>Asesmen TP</option>` +
           `<option value="asesmen_bab" ${menuUtama === 'asesmen_bab' ? 'selected' : ''}>Asesmen BAB</option>` +
           `<option value="sas" ${menuUtama === 'sas' ? 'selected' : ''}>SAS</option>` +
-        '</select>' +
+              '</select>' +
         kotakFormatifSumatif +
+        (menuUtama !== 'kokurikuler' ? `<div style="margin-top:10px;">${panelChecklist}</div>` : '') +
       '</div>' +
       '<div>' +
         boxKokurikulerKanan +
-        (menuUtama !== 'kokurikuler' ? `<div style="margin-top:10px;">${panelChecklist}</div>` : '') +
       '</div>' +
     '</div>';
   })() : '';
