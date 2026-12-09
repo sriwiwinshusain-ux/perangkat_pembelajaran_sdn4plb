@@ -5563,20 +5563,66 @@ function viewProsem() {
           </div>
         `;
 
-        const tugasKelompokIni = [
-          {
-            judul: `1. Identifikasi Bahan Bacaan / Kasus Kelompok ${k} (${escapeHtml(fokusKelompokIni)}):`,
-            uraian: `Cermati kotak bahan bacaan/studi kasus <strong>Kelompok ${k}</strong> di atas! Tuliskan pokok-pokok informasi penting atau fakta utama yang kalian temukan terkait <em>${escapeHtml(materiBersih)}</em>!`
-          },
-          {
-            judul: `2. Analisis Mendalam & Bukti Kontekstual:`,
-             uraian: `Berdasarkan studi kasus/skenario kelompok kalian tentang <strong>${escapeHtml(fokusKelompokIni)}</strong> pada materi <em>${escapeHtml(materiBersih)}</em>, jelaskan analisis penyebab, perbandingan, atau minimal 2 contoh nyata yang relevan!`
-          },
-          {
-            judul: `3. Solusi, Kesimpulan & Pesan Presentasi Kelompok ${k}${appState.rpmIntegrasiKka ? ' (Logika KKA)' : ''}:`,
-            uraian: `${appState.rpmIntegrasiKka ? 'Susun urutan langkah penyelesaian sistematis (algoritmis) dan rangkum' : 'Rangkum'} solusi serta kesimpulan akhir <strong>Kelompok ${k}</strong> untuk dipresentasikan kepada kelompok lain!`
-          }
+              const paketPertanyaanRamahAnak = [
+          [
+            {
+              judul: `1. Apa saja fakta yang kalian temukan?`,
+              uraian: `Baca kembali kotak bacaan di atas! Tuliskan 3 hal penting yang kalian ketahui tentang <em>${escapeHtml(materiBersih)}</em>!`
+            },
+            {
+              judul: `2. Bagaimana contohnya di sekitar kita?`,
+              uraian: `Diskusikan bersama teman kelompokmu, lalu tuliskan 2 contoh nyata yang ada di lingkungan Pulubala atau Kabupaten Gorontalo!`
+            },
+            {
+              judul: `3. Apa kesimpulan kelompok kalian?`,
+              uraian: `${appState.rpmIntegrasiKka ? 'Tuliskan langkah-langkah berurutan dan ' : 'Tuliskan '}rangkuman singkat hasil diskusi <strong>Kelompok ${k}</strong> untuk dipresentasikan!`
+            }
+          ],
+          [
+            {
+              judul: `1. Apa yang terjadi dalam cerita di atas?`,
+              uraian: `Ceritakan kembali secara singkat perbedaan atau kejadian penting yang dialami tokoh dalam cerita kasus <strong>Kelompok ${k}</strong>!`
+            },
+            {
+              judul: `2. Mengapa hal itu bisa terjadi?`,
+              uraian: `Diskusikan bersama kelompokmu! Jelaskan alasan atau penyebab terjadinya peristiwa pada cerita tersebut terkait <em>${escapeHtml(materiBersih)}</em>!`
+            },
+            {
+              judul: `3. Apa kesimpulan kelompok kalian?`,
+              uraian: `${appState.rpmIntegrasiKka ? 'Susun langkah penyelesaian secara runtut dan ' : 'Tuliskan '}kesimpulan kelompok kalian untuk dibacakan di depan kelas!`
+            }
+          ],
+          [
+            {
+              judul: `1. Apa masalah yang terjadi pada cerita?`,
+              uraian: `Baca cerita masalah di atas! Tuliskan masalah utama yang sedang terjadi dan siapa saja yang terkena dampaknya!`
+            },
+            {
+              judul: `2. Apa penyebab dan bagaimana cara mengatasinya?`,
+              uraian: `Diskusikan bersama teman kelompokmu! Tuliskan penyebab masalah tersebut dan minimal 2 cara mudah untuk menyelesaikannya!`
+            },
+            {
+              judul: `3. Apa kesimpulan kelompok kalian?`,
+              uraian: `${appState.rpmIntegrasiKka ? 'Tuliskan urutan langkah solusi yang tepat dan ' : 'Tuliskan '}pesan penting dari <strong>Kelompok ${k}</strong> untuk teman-teman sekelas!`
+            }
+          ],
+          [
+            {
+              judul: `1. Apa tugas kelompok kalian?`,
+              uraian: `Baca tantangan di atas! Tuliskan hal-hal menarik tentang <em>${escapeHtml(materiBersih)}</em> yang akan kalian perkenalkan kepada teman lain!`
+            },
+            {
+              judul: `2. Bagaimana langkah-langkahnya?`,
+              uraian: `Diskusikan bersama anggota kelompokmu! Tuliskan 3 langkah atau ide kegiatan sederhana yang bisa langsung dipraktikkan di sekolah!`
+            },
+            {
+              judul: `3. Apa ajakan atau kesimpulan kelompok kalian?`,
+              uraian: `Tuliskan kalimat ajakan yang menarik dan kesimpulan <strong>Kelompok ${k}</strong> untuk dipresentasikan di depan kelas!`
+            }
+          ]
         ];
+
+        const tugasKelompokIni = paketPertanyaanRamahAnak[idxK % paketPertanyaanRamahAnak.length];
 
         const barisTugasHtml = tugasKelompokIni.map((tg, idxTg) =>
           '<tr>' +
