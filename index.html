@@ -5770,33 +5770,45 @@ function viewProsem() {
       <li>Apa yang sudah kamu ketahui tentang <strong>${escapeHtml(materiBersih)}</strong> sebelum pembelajaran hari ini dimulai?</li>
       <li>Pernahkah kamu menjumpai peristiwa atau contoh yang berkaitan dengan <strong>${escapeHtml(materiBersih)}</strong> di lingkungan sekitar SDN 4 Pulubala? Ceritakan secara singkat!</li>
     </ol>
+        ${(function() {
+          const matInd = String(materiBersih || '').toLowerCase();
+          const isWilInd = matInd.includes('wilayah') || matInd.includes('geografis') || matInd.includes('peta') || matInd.includes('daerah') || matInd.includes('provinsi');
 
-               <div class="doc-section-title">B. Soal Evaluasi Individu</div>
-    <p style="font-size:12.5px;font-style:italic;margin-bottom:10px;">Petunjuk: Bacalah stimulus bacaan di bawah ini dengan cermat, kemudian jawablah pertanyaan-pertanyaannya secara mandiri!</p>
+          const bacaanInd = isWilInd
+            ? `Di Provinsi Gorontalo terdapat berbagai bentuk wilayah yang berbeda. Di daerah perbukitan dan dataran seperti <strong>Kecamatan Pulubala</strong>, udara terasa sejuk dan banyak warga bekerja sebagai petani jagung maupun kelapa. Sementara itu, di daerah pesisir pantai selatan banyak warga bekerja sebagai nelayan penangkap ikan, dan di sekitar <strong>Danau Limboto</strong> warga memanfaatkan perairan darat untuk budidaya ikan air tawar. Setiap wilayah memiliki ciri khas alam yang memengaruhi kehidupan masyarakatnya.`
+            : `Dalam pelajaran <strong>${escapeHtml(mapel)}</strong> hari ini, siswa kelas ${kelas} SDN 4 Pulubala mempelajari tentang <strong>${escapeHtml(materiBersih)}</strong>. Melalui kegiatan pengamatan dan diskusi kelompok di kelas, kita belajar bahwa memahami ciri, aturan, dan manfaat dari <em>${escapeHtml(materiBersih)}</em> membantu kita bersikap lebih cermat dan bertanggung jawab di sekolah maupun di rumah.`;
 
-    <div style="border:1.5px solid #cbd5e1;border-left:5px solid #16a34a;border-radius:8px;padding:12px 15px;background:#f8fafc;margin-bottom:14px;font-size:13px;line-height:1.65;">
-      <div style="font-weight:800;color:#166534;margin-bottom:4px;">📖 Stimulus Bacaan:</div>
-      Dalam kegiatan belajar sehari-hari di <strong>SDN 4 Pulubala</strong>, peserta didik kelas ${kelas} mempelajari materi <strong>${escapeHtml(materiBersih)}</strong> pada mata pelajaran ${escapeHtml(mapel)}. Memahami materi ini membantu kita mengenali konsep pentingnya serta menerapkannya dalam kehidupan bermasyarakat di lingkungan sekolah maupun rumah.
-    </div>
+          const daftarSoalInd = isWilInd ? [
+            `Berdasarkan bacaan di atas, sebutkan <strong>2 perbedaan</strong> ciri alam dan pekerjaan warga antara daerah <strong>Pulubala</strong> dan daerah <strong>pesisir pantai</strong>!`,
+            `Berikan <strong>2 contoh</strong> bentuk wilayah atau kenampakan alam yang ada di sekitar Kabupaten/Provinsi Gorontalo beserta manfaatnya bagi warga!`,
+            `Jika di sekitar tempat tinggalmu terjadi masalah lingkungan seperti selokan tersumbat sampah saat musim hujan, apa penyebabnya dan bagaimana <strong>2 cara</strong> mengatasinya?`,
+            `${appState.rpmIntegrasiKka ? 'Tuliskan <strong>3 langkah berurutan</strong> yang dapat kamu lakukan setiap hari untuk ikut menjaga kebersihan lingkungan wilayah sekolah dan rumahmu!' : 'Tuliskan <strong>3 sikap atau tindakan nyata</strong> yang dapat kamu lakukan untuk ikut menjaga kelestarian lingkungan di daerahmu!'}`
+          ] : [
+            `Berdasarkan bacaan dan pelajaran hari ini, tuliskan <strong>2 hal penting</strong> yang kamu ketahui tentang <em>${escapeHtml(materiBersih)}</em> dengan bahasamu sendiri!`,
+            `Berikan <strong>2 contoh nyata</strong> kejadian atau penerapan yang sesuai dengan materi <em>${escapeHtml(materiBersih)}</em> di lingkungan sekolah atau rumahmu!`,
+            `Bayangkan ada temanmu yang keliru saat menerapkan hal tersebut dalam kegiatan sehari-hari. Bagaimana cara yang baik untuk mengingatkan dan membantunya?`,
+            `${appState.rpmIntegrasiKka ? 'Tuliskan <strong>3 langkah berurutan (langkah 1, 2, dan 3)</strong> untuk melakukan atau menerapkan materi ini dengan baik!' : 'Tuliskan <strong>3 langkah nyata</strong> yang akan kamu lakukan setelah mempelajari materi ini!'}`
+          ];
 
-    <ol style="padding-left:20px;font-size:13px;margin-bottom:16px;line-height:1.8;">
-      <li>Jelaskan dengan bahasamu sendiri inti materi dari <strong>${escapeHtml(materiBersih)}</strong> yang telah kamu pelajari hari ini!<br>
-        <div style="border-bottom:1px dotted #64748b;height:24px;margin-bottom:4px;"></div>
-        <div style="border-bottom:1px dotted #64748b;height:24px;margin-bottom:8px;"></div>
-      </li>
-      <li>Sebutkan dan jelaskan <strong>2 (dua) contoh nyata</strong> penerapan <strong>${escapeHtml(materiBersih)}</strong> dalam kehidupan sehari-hari di lingkungan sekolah atau rumah!<br>
-        <div style="border-bottom:1px dotted #64748b;height:24px;margin-bottom:4px;"></div>
-        <div style="border-bottom:1px dotted #64748b;height:24px;margin-bottom:8px;"></div>
-      </li>
-      <li>Analisislah permasalahan berikut: Jika di lingkungan sekitar ditemukan masalah yang berkaitan dengan <strong>${escapeHtml(materiBersih)}</strong>, langkah penyelesaian apa yang sebaiknya kamu lakukan?<br>
-        <div style="border-bottom:1px dotted #64748b;height:24px;margin-bottom:4px;"></div>
-        <div style="border-bottom:1px dotted #64748b;height:24px;margin-bottom:8px;"></div>
-      </li>
-      <li>${appState.rpmIntegrasiKka ? `Tuliskan urutan langkah sistematis (langkah 1, 2, dan 3 secara berurutan) untuk mempraktikkan atau menyelesaikan tugas terkait materi <strong>${escapeHtml(materiBersih)}</strong>!` : `Tuliskan kesimpulan serta nilai karakter atau sikap baik yang dapat kamu teladani setelah mempelajari <strong>${escapeHtml(materiBersih)}</strong>!`}<br>
-        <div style="border-bottom:1px dotted #64748b;height:24px;margin-bottom:4px;"></div>
-        <div style="border-bottom:1px dotted #64748b;height:24px;margin-bottom:8px;"></div>
-      </li>
-    </ol>
+          const itemSoalHtml = daftarSoalInd.map(sTxt =>
+            `<li style="margin-bottom:8px;">${sTxt}<br>` +
+            '<div style="border-bottom:1px dotted #64748b;height:24px;margin-bottom:4px;"></div>' +
+            '<div style="border-bottom:1px dotted #64748b;height:24px;margin-bottom:8px;"></div>' +
+            '</li>'
+          ).join('');
+
+          return `
+            <div class="doc-section-title">B. Soal Evaluasi Individu</div>
+            <p style="font-size:12.5px;font-style:italic;margin-bottom:10px;">Petunjuk: Bacalah cerita bacaan di bawah ini dengan cermat, kemudian jawablah 4 pertanyaan di bawahnya secara mandiri!</p>
+            <div style="border:1.5px solid #cbd5e1;border-left:5px solid #16a34a;border-radius:8px;padding:12px 15px;background:#f8fafc;margin-bottom:14px;font-size:13px;line-height:1.6;">
+              <div style="font-weight:800;color:#166534;margin-bottom:4px;">📖 Bacaan Singkat:</div>
+              <div>${bacaanInd}</div>
+            </div>
+            <ol style="padding-left:20px;font-size:13px;margin-bottom:16px;line-height:1.75;">
+              ${itemSoalHtml}
+            </ol>
+          `;
+        })()}
 
         <div class="doc-section-title">C. Kunci Jawaban &amp; Pedoman Penskoran (Pegangan Guru)</div>
     <div class="table-wrap" style="margin-bottom:14px;">
