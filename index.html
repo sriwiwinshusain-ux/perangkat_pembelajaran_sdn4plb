@@ -2423,7 +2423,69 @@ function viewDaftarNilaiBuiltIn() {
             statPerMapel[mi].push(r.nilaiAkhir);
           }
           return r.nilaiAkhir;
-        });
+        });        const rataNum = jmlTerisi ? (totalSkor / jmlTerisi) : -1;
+        if (jmlTerisi) {
+          statJumlah.push(totalSkor);
+          statRata.push(Number(rataNum.toFixed(1)));
+        }
+        return { siswa: s, nilaiPerM, totalSkor, jmlTerisi, rataNum };
+      });
+
+      const urutanSkor = [...dataHitungSiswa]
+        .filter(d => d.jmlTerisi > 0)
+        .sort((a, b) => b.totalSkor - a.totalSkor || b.rataNum - a.rataNum);
+
+      const rowsLegerSemua = dataHitungSiswa.length ? dataHitungSiswa.map((d, idx) => {
+        const s = d.siswa;
+        const kolomMapel = d.nilaiPerM.map(val => `<td style="text-align:center;font-weight:600;">${val}</td>`).join('');
+        const rataSemua = d.jmlTerisi ? d.rataNum.toFixed(1) : '-';
+        const rankIdx = d.jmlTerisi ? (urutanSkor.findIndex(x => x.totalSkor === d.totalSkor && x.rataNum === d.rataNum) + 1) : 0;
+        const rankTampil = rankIdx > 0 ? `<span style="background:#dbeafe;color:#1e40af;padding:2px 8px;border-radius:6px;font-weight:800;">${rankIdx}</span>` : '-';
+
+        const abs = db.absensiLeger[s.id] || { s: '', i: '', a: '' };
+        const inpAbs = (kodeKey, val) => `<input type="number" min="0" max="99" value="${escapeHtml(String(val ?? ''))}" style="width:42px;text-align:center;padding:3px;border:1px solid #cbd5e1;border-radius:5px;font-weight:700;" onchange="const d=ensureDNStore(); if(!d.absensiLeger)d.absensiLeger={}; if(!d.absensiLeger['${s.id}'])d.absensiLeger['${s.id}']={s:'',i:'',a:''}; d.absensiLeger['${s.id}']['${kodeKey}']=this.value; saveState();">`;
+
+        return `<tr>` +
+          `<td style="text-align:center;">${idx + 1}</td>` +
+          `<td><strong>${escapeHtml(s.nama)}</strong></td>` +
+          `${kolomMapel}` +
+          `<td style="text-align:center;font-weight:700;background:#fef3c7;">${d.jmlTerisi ? d.totalSkor : '-'}</td>` +
+          `<td style="text-align:center;font-weight:700;background:#f0fdf4;color:#166534;">${rataSemua}</td>` +
+          `<td style="text-align:center;">${rankTampil}</td>` +
+          `<td style="text-align:center;padding:3px;">${inpAbs('s', abs.s)}</td>` +
+          `<td style="text-align:center;padding:3px;">${inpAbs('i', abs.i)}</td>` +
+          `<td style="text-align:center;padding:3px;">${inpAbs('a', abs.a)}</td>` +
+        `</tr>`;
+      }).join('') : `<tr><td colspan="${mapelListFinal.length + 8}" style="text-align:center;padding:18px;">Silakan isi data siswa terlebih dahulu.</td></tr>`;
+
+      const buatBarisStat = (label, bg, fnHitung) => {
+        if (!db.siswa.length) return '';
+        const tdsMapel = statPerMapel.map(arr => `<td style="text-align:center;font-weight:700;">${arr.length ? fnHitung(arr) : '-'}</td>`).join('');
+        const tdJml = statJumlah.length ? fnHitung(statJumlah) : '-';
+        const tdRata = statRata.length ? fnHitung(statRata) : '-';
+        return `<tr style="background:${bg};font-weight:700;"><td colspan="2" style="text-align:right;">${label}</td>${tdsMapel}<td style="text-align:center;">${tdJml}</td><td style="text-align:center;">${tdRata}</td><td colspan="4" style="text-align:center;">-</td></tr>`;
+      };
+
+      const barisRekapBawah =
+        buatBarisStat('Rata-Rata Kelas', '#f1f5f9', arr => (arr.reduce((a, b) => a + b, 0) / arr.length).toFixed(1)) +
+        buatBarisStat('Nilai Tertinggi', '#ecfdf5', arr => Math.max(...arr)) +
+        buatBarisStat('Nilai Terendah', '#fef2f2', arr => Math.min(...arr));
+
+      const thMapelSemua = mapelListFinal.map(m => `<th rowspan="2" style="min-width:95px;text-align:center;background:#0f4c81;color:#fff;font-size:11.5px;">${escapeHtml(m)}</th>`).join('');
+      kontenTabel = `<div style="margin-bottom:8px;font-size:12.5px;color:#1e3a8a;"><b>Leger Nilai Akhir Rapor Semua Mata Pelajaran (Kelas ${escapeHtml(kelasLeger)} Semester ${escapeHtml(appState.context.semester)})</b></div>` +
+        `<div class="table-wrap"><table><thead>` +
+        `<tr><th rowspan="2" style="width:45px;background:#1e3a8a;color:#fff;">No</th>` +
+        `<th rowspan="2" style="min-width:190px;text-align:left;background:#1e3a8a;color:#fff;">Nama Peserta Didik</th>` +
+        `${thMapelSemua}` +
+        `<th rowspan="2" style="width:80px;background:#b45309;color:#fff;">Jumlah</th>` +
+        `<th rowspan="2" style="width:80px;background:#166534;color:#fff;">Rata-rata</th>` +
+        `<th rowspan="2" style="width:75px;background:#1d4ed8;color:#fff;">Ranking</th>` +
+        `<th colspan="3" style="background:#334155;color:#fff;text-align:center;">Absensi</th></tr>` +
+        `<tr><th style="width:48px;background:#475569;color:#fff;text-align:center;">S</th>` +
+        `<th style="width:48px;background:#475569;color:#fff;text-align:center;">I</th>` +
+        `<th style="width:48px;background:#475569;color:#fff;text-align:center;">A</th></tr>` +
+        `</thead><tbody>${rowsLegerSemua}${barisRekapBawah}</tbody></table></div>`;
+    }
 
         } else if (menuUtama === 'sas') {
 
