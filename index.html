@@ -5422,7 +5422,7 @@ function viewProsem() {
                     ${renderTandaTangan()}
         </div>
 
-             <!-- LAMPIRAN 1: LKPD (HALAMAN TERSENDIRI & TUGAS BERBEDA TIAP KELOMPOK) -->
+          <!-- LAMPIRAN 1: LKPD (HALAMAN TERSENDIRI & TUGAS BERBEDA TIAP KELOMPOK) -->
     ${(function() {
       const jmlKelompok = Math.max(1, Math.min(10, Number(window._rpmJmlKelompok || 3)));
       const aiObjLkpd = appState.geminiRpmFullMap && appState.geminiRpmFullMap[rpmAiKey];
@@ -5430,12 +5430,10 @@ function viewProsem() {
         ? aiObjLkpd.inti
         : (Array.isArray(langkahInti) ? langkahInti : []);
 
-      // Bersihkan label tahapan seperti (Memahami - Berkesadaran) agar menjadi instruksi kerja siswa yang jelas
       const langkahSiswaBersih = rawIntiSteps
         .map(st => String(st || '').replace(/\s*\([^)]*(Memahami|Mengaplikasikan|Merefleksikan|Berkesadaran|Bermakna|Menggembirakan|Kolaboratif)[^)]*\)\s*\.?\s*$/i, '.').trim())
         .filter(Boolean);
 
-      // Deteksi otomatis topik kelompok jika tertulis di Kegiatan Inti (misal: "Kelompok 1 ...", "Stasiun ...") atau gunakan fokus kajian berjenjang
       const peranDefaultKelompok = [
         { fokus: 'Eksplorasi Konsep & Karakteristik Dasar', sudutPandang: 'mengidentifikasi ciri-ciri utama, unsur penting, dan pengertian mendasar' },
         { fokus: 'Studi Kasus & Contoh Nyata di Lingkungan Sekitar', sudutPandang: 'menganalisis contoh penerapan nyata dan perbandingan kondisi di lingkungan sekitar/Gorontalo' },
@@ -5451,6 +5449,7 @@ function viewProsem() {
         appState.rpmTopikKelompokMap[keyTopikKel] = [];
       }
       const customTopikArr = appState.rpmTopikKelompokMap[keyTopikKel];
+      const opsiJmlKelompok = Array.from({ length: 8 }, (_, idx) => idx + 1);
 
       const panelAturKelompok = `
         <div class="no-print" style="background:#f0fdf4;border:1.5px solid #16a34a;border-radius:10px;padding:12px 14px;margin-top:14px;margin-bottom:10px;display:grid;gap:10px;">
@@ -5462,7 +5461,7 @@ function viewProsem() {
             <div style="display:flex;align-items:center;gap:8px;">
               <label style="font-size:12px;font-weight:800;color:#14532d;margin:0;">Jumlah Kelompok:</label>
               <select style="padding:6px 10px;border-radius:7px;border:1.5px solid #16a34a;font-size:12.5px;font-weight:700;background:#fff;color:#14532d;" onchange="window._rpmJmlKelompok=Number(this.value); renderCurrentMenu();">
-                ${[1,2,3,4,5,6,7,8].map(n => `<option value="${n}" ${jmlKelompok === n ? 'selected' : ''}>${n} Kelompok (${n} Lembar LKPD)</option>`).join('')}
+                ${opsiJmlKelompok.map(n => `<option value="${n}" ${jmlKelompok === n ? 'selected' : ''}>${n} Kelompok (${n} Lembar LKPD)</option>`).join('')}
               </select>
             </div>
           </div>
@@ -5486,11 +5485,11 @@ function viewProsem() {
         const idxK = k - 1;
         const defPeran = peranDefaultKelompok[idxK % peranDefaultKelompok.length];
         const fokusKelompokIni = (customTopikArr[idxK] && customTopikArr[idxK].trim()) ? customTopikArr[idxK].trim() : defPeran.fokus;
+        const langkahAwalStr = langkahSiswaBersih.length ? langkahSiswaBersih[0].replace(/\.$/, '') : `eksplorasi materi ${materiBersih}`;
 
-        // Langkah kerja khusus kelompok k (mengambil konteks Kegiatan Inti + peran spesifik kelompok k)
         const langkahKelompokIni = langkahSiswaBersih.length
           ? [
-              `<strong>[Tugas Khusus Kelompok ${k} — ${escapeHtml(fokusKelompokIni)}]:</strong> Cermati pemantik awal pembelajaran (${escapeHtml(langkahSiswaBersih[0].replace(/\.$/, ''))}) dengan fokus pada aspek <em>${escapeHtml(fokusKelompokIni)}</em>.`,
+              `<strong>[Tugas Khusus Kelompok ${k} — ${escapeHtml(fokusKelompokIni)}]:</strong> Cermati pemantik awal pembelajaran (${escapeHtml(langkahAwalStr)}) dengan fokus pada aspek <em>${escapeHtml(fokusKelompokIni)}</em>.`,
               ...langkahSiswaBersih.slice(1, Math.max(2, langkahSiswaBersih.length - 1)).map(st => escapeHtml(st)),
               `Susun hasil investigasi khusus <strong>Kelompok ${k} (${escapeHtml(fokusKelompokIni)})</strong> pada tabel LKPD di bawah ini untuk dipresentasikan dan dibandingkan dengan kelompok lain.`
             ]
@@ -5519,6 +5518,14 @@ function viewProsem() {
           }
         ];
 
+        const barisTugasHtml = tugasKelompokIni.map((tg, idxTg) =>
+          '<tr>' +
+          `<td style="text-align:center;">${idxTg + 1}</td>` +
+          `<td><strong>${tg.judul}</strong> ${tg.uraian}</td>` +
+          '<td style="height:68px;"></td>' +
+          '</tr>'
+        ).join('');
+
         daftarHalamanLkpd.push(`
           <div class="card page-break">
             ${renderKopSurat(`LAMPIRAN 1: LEMBAR KERJA PESERTA DIDIK (LKPD) — KELOMPOK ${k}`, `${mapel} • Kelas ${kelas} • ${materiBersih}`)}
@@ -5541,27 +5548,15 @@ function viewProsem() {
             <ol style="padding-left:20px;font-size:12.5px;margin-bottom:12px;line-height:1.55;">
               ${langkahKelompokIni.map(ls => `<li style="margin-bottom:4px;">${ls}</li>`).join('')}
             </ol>
-            <div class="doc-section-title">C. Lembar Kerja &amp; Hasil Diskusi Kelompok ${k} (${escapeHtml(fokusKelompokIni)})</div>
-            <div class="table-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th style="width:45px;text-align:center;">No</th>
-                    <th style="width:40%;">Tugas / Panduan Diskusi Khusus Kelompok ${k}</th>
-                    <th>Hasil Pengamatan, Analisis &amp; Jawaban Kelompok ${k}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  ${barisTugasHtml}
-                </tbody>
-              </table>
-            </div>
+                        <div class="doc-section-title">C. Lembar Kerja &amp; Hasil Diskusi Kelompok ${k} (${escapeHtml(fokusKelompokIni)})</div>
+            <div class="table-wrap">${'<' + 'table><' + 'thead><' + 'tr><' + 'th style="width:45px;text-align:center;">No<' + '/th><' + 'th style="width:42%;">Tugas / Panduan Diskusi Khusus Kelompok ' + k + '<' + '/th><' + 'th>Hasil Pengamatan, Analisis &amp; Jawaban Kelompok ' + k + '<' + '/th><' + '/tr><' + '/thead><' + 'tbody>' + barisTugasHtml + '<' + '/tbody><' + '/table>'}</div>
           </div>
         `);
       }
 
       return panelAturKelompok + daftarHalamanLkpd.join('');
     })()}
+
 
           <!-- LAMPIRAN 2: RUBRIK PENILAIAN (HALAMAN TERSENDIRI) -->
     <div class="card page-break">
