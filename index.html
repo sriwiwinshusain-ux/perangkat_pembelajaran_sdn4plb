@@ -5008,72 +5008,85 @@ function viewProsem() {
     </div>
         </div>
 
-        <!-- LAMPIRAN 2: RUBRIK PENILAIAN (HALAMAN TERSENDIRI) -->
-        <div class="card page-break">
-          ${renderKopSurat(`LAMPIRAN 2: RUBRIK PENILAIAN PEMBELAJARAN`, `${mapel} • Kelas ${kelas} • ${currentAtp.lingkupMateri}`)}
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Aspek Yang Dinilai</th>
-                  <th>Skor 4 (Sangat Baik)</th>
-                  <th>Skor 3 (Baik)</th>
-                  <th>Skor 2 (Cukup)</th>
-                  <th>Skor 1 (Perlu Bimbingan)</th>
-                  <th style="width:90px;">Ket.</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td><strong>Pemahaman Konsep</strong></td>
-                  <td>Menjelaskan seluruh konsep dengan sangat tepat, lengkap, dan disertai contoh nyata.</td>
-                  <td>Menjelaskan konsep dengan tepat namun contoh masih terbatas.</td>
-                  <td>Menjelaskan sebagian konsep dengan bantuan guru.</td>
-                  <td>Belum mampu menjelaskan konsep dasar secara mandiri.</td>
-                  <td>Kognitif</td>
-                </tr>
-                <tr>
-                  <td><strong>Penalaran Kritis & Pemecahan Masalah</strong></td>
-                  <td>Mampu menganalisis masalah dan merumuskan solusi logis secara mandiri.</td>
-                  <td>Mampu menganalisis masalah dengan baik bersama kelompok.</td>
-                  <td>Mampu mengidentifikasi masalah namun solusi belum tepat.</td>
-                  <td>Memerlukan bimbingan penuh dalam menganalisis masalah.</td>
-                  <td>Proses</td>
-                </tr>
-                <tr>
-                  <td><strong>Kolaborasi & Komunikasi</strong></td>
-                  <td>Sangat aktif berdiskusi, menghargai pendapat teman, dan menyajikan hasil dengan percaya diri.</td>
-                  <td>Aktif berdiskusi dan mampu mempresentasikan hasil dengan jelas.</td>
-                  <td>Terlibat dalam kelompok namun kurang aktif menyampaikan pendapat.</td>
-                  <td>Pasif dan belum menunjukkan kerja sama kelompok.</td>
-                  <td>Sikap</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
+          <!-- LAMPIRAN 2: RUBRIK PENILAIAN (HALAMAN TERSENDIRI) -->
+    <div class="card page-break">
+      ${renderKopSurat(`LAMPIRAN 2: RUBRIK PENILAIAN PEMBELAJARAN`, `${mapel} • Kelas ${kelas} • ${materiBersih}`)}
+      <div style="background:#f8fafc;border:1px solid #cbd5e1;border-left:4px solid #16a34a;padding:10px 14px;border-radius:8px;margin-bottom:14px;font-size:12.5px;line-height:1.55;">
+        <strong>Acuan Tujuan Pembelajaran (TP):</strong> ${escapeHtml(currentAtp.tujuanPembelajaran || `Peserta didik mampu memahami dan menerapkan konsep ${materiBersih}.`)}
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:18%;">Aspek Yang Dinilai</th>
+              <th>Skor 4 (Sangat Baik)</th>
+              <th>Skor 3 (Baik)</th>
+              <th>Skor 2 (Cukup)</th>
+              <th>Skor 1 (Perlu Bimbingan)</th>
+              <th style="width:85px;">Ket.</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Ketercapaian Tujuan Pembelajaran (${escapeHtml(materiBersih)})</strong></td>
+              <td>Mampu menguasai dan mempraktikkan seluruh indikator tujuan pembelajaran <em>${escapeHtml(materiBersih)}</em> secara tepat, lengkap, dan disertai contoh nyata.</td>
+              <td>Mampu menguasai sebagian besar indikator tujuan pembelajaran <em>${escapeHtml(materiBersih)}</em> dengan tepat namun contoh masih terbatas.</td>
+              <td>Mampu menjelaskan sebagian konsep dasar pada tujuan pembelajaran dengan bantuan dan pancingan guru.</td>
+              <td>Belum mampu menunjukkan ketercapaian tujuan pembelajaran secara mandiri sehingga perlu bimbingan intensif.</td>
+              <td>Capaian TP</td>
+            </tr>
+            <tr>
+              <td><strong>Penalaran Kritis &amp; Pemecahan Masalah${appState.rpmIntegrasiKka ? ' (Logika KKA)' : ''}</strong></td>
+              <td>${appState.rpmIntegrasiKka ? 'Mampu menganalisis masalah, menyusun urutan langkah algoritmis secara runtut, dan merumuskan solusi logis secara mandiri.' : 'Mampu menganalisis masalah kontekstual dan merumuskan solusi logis secara mandiri.'}</td>
+              <td>${appState.rpmIntegrasiKka ? 'Mampu menganalisis masalah dan menyusun langkah penyelesaian sistematis dengan baik bersama kelompok.' : 'Mampu menganalisis masalah dan merumuskan solusi dengan baik bersama kelompok.'}</td>
+              <td>Mampu mengidentifikasi masalah namun urutan langkah penyelesaiannya masih belum tepat.</td>
+              <td>Memerlukan bimbingan penuh dalam menganalisis masalah dan menyusun langkah penyelesaian.</td>
+              <td>Proses</td>
+            </tr>
+            <tr>
+              <td><strong>Kolaborasi &amp; Komunikasi</strong></td>
+              <td>Sangat aktif berdiskusi, menghargai pendapat teman, serta menyajikan hasil karya di depan kelas dengan percaya diri.</td>
+              <td>Aktif berdiskusi dan mampu mempresentasikan hasil kerja kelompok dengan jelas.</td>
+              <td>Terlibat dalam kelompok namun kurang aktif menyampaikan pendapat saat diskusi maupun presentasi.</td>
+              <td>Pasif dan belum menunjukkan kerja sama kelompok selama kegiatan berlangsung.</td>
+              <td>Sikap</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
 
-        <!-- LAMPIRAN 3: LEMBAR OBSERVASI (HALAMAN TERSENDIRI) -->
+    <!-- LAMPIRAN 3: LEMBAR OBSERVASI (HALAMAN TERSENDIRI) -->
+    ${(function() {
+      const daftarSiswaRpm = (appState.siswaList || appState.students || [])
+        .filter(s => String(s.kelas || kelas) === String(kelas))
+        .map(s => s.nama || s.namaSiswa || '');
+      const listNamaRpm = daftarSiswaRpm.length ? daftarSiswaRpm : ['', '', '', '', '', '', '', '', '', ''];
+
+      return `
         <div class="card page-break">
-          ${renderKopSurat(`LAMPIRAN 3: LEMBAR OBSERVASI PESERTA DIDIK`, `${mapel} • Kelas ${kelas} • ${currentAtp.lingkupMateri}`)}
+          ${renderKopSurat(`LAMPIRAN 3: LEMBAR OBSERVASI PESERTA DIDIK`, `${mapel} • Kelas ${kelas} • ${materiBersih}`)}
+          <div style="background:#f8fafc;border:1px solid #cbd5e1;border-left:4px solid #1d4ed8;padding:8px 12px;border-radius:6px;margin-bottom:10px;font-size:12px;">
+            <strong>Indikator Observasi (Selaras TP):</strong> Ketercapaian TP <em>${escapeHtml(materiBersih)}</em>, Penalaran Kritis${appState.rpmIntegrasiKka ? '/KKA' : ''}, serta Kolaborasi &amp; Komunikasi (Skor Maks = 12; Nilai = Skor Diperoleh ÷ 12 × 100).
+          </div>
           <div class="table-wrap">
             <table>
               <thead>
                 <tr>
-                  <th style="width:45px;">No</th>
-                  <th>Nama Siswa</th>
-                  <th>Aspek yang Dinilai</th>
-                  <th style="width:140px;">Skor yang Diperoleh</th>
-                  <th style="width:90px;">Nilai</th>
-                  <th style="width:130px;">Ket.</th>
+                  <th style="width:45px;text-align:center;">No</th>
+                  <th>Nama Peserta Didik</th>
+                  <th>Aspek yang Dinilai (Selaras TP)</th>
+                  <th style="width:130px;text-align:center;">Skor Diperoleh</th>
+                  <th style="width:85px;text-align:center;">Nilai</th>
+                  <th style="width:120px;text-align:center;">Ket.</th>
                 </tr>
               </thead>
               <tbody>
-                ${[1,2,3,4,5,6,7,8].map(n => `
+                ${listNamaRpm.map((nm, idx) => `
                   <tr>
-                    <td>${n}</td>
-                    <td style="height:34px;"></td>
-                    <td>Pemahaman, Penalaran Kritis & Kolaborasi</td>
+                    <td style="text-align:center;">${idx + 1}</td>
+                    <td style="height:30px;font-weight:600;">${escapeHtml(nm)}</td>
+                    <td>Ketercapaian TP (${escapeHtml(materiBersih)}), Penalaran Kritis &amp; Kolaborasi</td>
                     <td></td>
                     <td></td>
                     <td></td>
@@ -5082,8 +5095,10 @@ function viewProsem() {
               </tbody>
             </table>
           </div>
-        ${renderTandaTangan()}
-  </div>
+          ${renderTandaTangan()}
+        </div>
+      `;
+    })()}
 
   <!-- LAMPIRAN 4: SOAL EVALUASI INDIVIDU & KUNCI JAWABAN (HALAMAN TERSENDIRI) -->
   <div class="card page-break">
