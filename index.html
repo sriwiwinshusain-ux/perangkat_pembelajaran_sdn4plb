@@ -5820,45 +5820,117 @@ function viewProsem() {
             <th style="width:85px;text-align:center;">Skor Maks</th>
           </tr>
         </thead>
-        <tbody>
-          <tr>
-            <td style="text-align:center;">1</td>
-            <td>
-              <strong>Kunci Jawaban:</strong> Inti materi <em>${escapeHtml(materiBersih)}</em> adalah pemahaman konsep dasar ${escapeHtml(mapel)} yang mengarahkan agar ${escapeHtml(String(currentAtp.tujuanPembelajaran || '').replace(/^peserta didik mampu\s*/i, 'peserta didik dapat '))}.<br>
-              <em>Kriteria Skor:</em> Penjelasan runtut &amp; tepat (25), kurang lengkap (15), belum tepat (5).
-            </td>
-            <td style="text-align:center;">25</td>
-          </tr>
-          <tr>
-            <td style="text-align:center;">2</td>
-            <td>
-              <strong>Kunci Jawaban:</strong> (1) Di sekolah: menerapkan nilai/konsep <em>${escapeHtml(materiBersih)}</em> saat berdiskusi, menghargai pendapat teman, dan bekerja sama dalam kelompok; (2) Di rumah: mempraktikkan sikap/pemahaman tersebut bersama anggota keluarga sehari-hari.<br>
-              <em>Kriteria Skor:</em> 2 contoh nyata &amp; jelas (25), 1 contoh jelas (15), kurang relevan (5).
-            </td>
-            <td style="text-align:center;">25</td>
-          </tr>
-          <tr>
-            <td style="text-align:center;">3</td>
-            <td>
-              <strong>Kunci Jawaban:</strong> Mengidentifikasi sumber masalah dengan tenang, mengajak teman atau pihak terkait bermusyawarah untuk mencari jalan keluar terbaik, serta menerapkan solusi sesuai prinsip <em>${escapeHtml(materiBersih)}</em>.<br>
-              <em>Kriteria Skor:</em> Langkah penyelesaian logis &amp; tepat (25), cukup tepat namun kurang rinci (15), belum tepat (5).
-            </td>
-            <td style="text-align:center;">25</td>
-          </tr>
-          <tr>
-            <td style="text-align:center;">4</td>
-            <td>
-              ${appState.rpmIntegrasiKka
-                ? `<strong>Kunci Jawaban:</strong> Langkah 1: Mengamati dan mengenali tugas/masalah pada materi <em>${escapeHtml(materiBersih)}</em>; Langkah 2: Menyusun urutan tahapan penyelesaian secara runtut dari awal hingga akhir; Langkah 3: Melaksanakan tugas sesuai urutan dan memeriksa kembali hasilnya.<br><em>Kriteria Skor:</em> 3 langkah berurutan &amp; logis (25), urutan kurang runtut (15), belum tepat (5).`
-                : `<strong>Kunci Jawaban:</strong> Kesimpulannya, materi <em>${escapeHtml(materiBersih)}</em> mengajarkan kita untuk bersikap disiplin, bertanggung jawab, saling menghargai, dan peduli terhadap lingkungan sekitar.<br><em>Kriteria Skor:</em> Kesimpulan &amp; nilai karakter tepat (25), hanya memuat salah satunya (15), belum tepat (5).`}
-            </td>
-            <td style="text-align:center;">25</td>
-          </tr>
-          <tr style="background:#fef9c3;font-weight:900;">
-            <td colspan="2" style="text-align:right;">TOTAL SKOR MAKSIMAL (Nilai Akhir = Total Skor Perolehan)</td>
-            <td style="text-align:center;">100</td>
-          </tr>
-        </tbody>
+                  <tbody>
+              ${(function() {
+                const matLow = String(materiBersih || '').toLowerCase();
+                const isWilayah = matLow.includes('wilayah') || matLow.includes('lingkungan') || matLow.includes('geografis') || matLow.includes('daerah');
+                const isNorma = matLow.includes('norma') || matLow.includes('aturan') || matLow.includes('hak') || matLow.includes('kewajiban');
+                const isBudaya = matLow.includes('budaya') || matLow.includes('keberagaman') || matLow.includes('suku') || matLow.includes('adat');
+
+                let kunciList = [];
+                if (isWilayah) {
+                  kunciList = [
+                    {
+                      jwb: 'Pulubala merupakan wilayah dataran/perbukitan yang udaranya sejuk dengan tanah subur sehingga mayoritas penduduknya bekerja sebagai petani kebun/sawah (jagung, kelapa, padi); sedangkan wilayah pesisir pantai berbatasan langsung dengan laut sehingga mayoritas penduduknya bekerja sebagai nelayan atau pembudidaya hasil laut.',
+                      krit: 'Menyebutkan perbedaan ciri alam dan jenis pekerjaan kedua wilayah dengan lengkap (25), menyebutkan 1 aspek saja (15), belum tepat (5).'
+                    },
+                    {
+                      jwb: 'Penduduk dataran/perbukitan dapat menjual hasil pertanian dan perkebunan (sayuran, jagung, buah) ke wilayah pesisir, sebaliknya penduduk pesisir menyalurkan hasil tangkapan ikan segar dan garam ke wilayah dataran/perbukitan.',
+                      krit: 'Menjelaskan kerja sama pertukaran hasil bumi dan laut kedua wilayah dengan jelas (25), kurang rinci (15), belum tepat (5).'
+                    },
+                    {
+                      jwb: 'Saling menghargai adat kebiasaan dan mata pencaharian masing-masing, tidak merusak lingkungan (tidak membuang sampah ke sungai/laut maupun menebang pohon sembarangan), serta menjaga kerukunan antarwarga kabupaten/provinsi.',
+                      krit: 'Menyebutkan minimal 2 sikap peduli dan menjaga persatuan yang logis (25), hanya 1 sikap (15), belum relevan (5).'
+                    },
+                    {
+                      jwb: appState.rpmIntegrasiKka
+                        ? 'Langkah 1: Mengamati batas dan ciri bentang alam daerah tempat tinggal; Langkah 2: Mencatat potensi sumber daya alam dan mata pencaharian utama warga; Langkah 3: Menyimpulkan cara melestarikan dan memanfaatkan potensi wilayah tersebut secara bertanggung jawab.'
+                        : 'Mengenal karakteristik wilayah tempat tinggal menumbuhkan rasa syukur, kepedulian menjaga kelestarian alam sekitar, serta semangat gotong royong membangun daerah dalam bingkai NKRI.',
+                      krit: 'Penjelasan runtut, logis, dan sesuai nilai Pancasila (25), cukup tepat namun kurang lengkap (15), belum tepat (5).'
+                    }
+                  ];
+                } else if (isNorma) {
+                  kunciList = [
+                    {
+                      jwb: 'Aturan atau norma dibuat agar kehidupan bersama berjalan tertib, aman, adil, serta melindungi hak dan kewajiban setiap anggota masyarakat maupun warga sekolah.',
+                      krit: 'Menjelaskan tujuan dan manfaat aturan dengan tepat (25), kurang lengkap (15), belum tepat (5).'
+                    },
+                    {
+                      jwb: '(1) Di sekolah: datang tepat waktu, memakai seragam rapi, dan mendengarkan guru saat pelajaran; (2) Di rumah: berpamitan kepada orang tua, merapikan tempat tidur, dan belajar sesuai jadwal.',
+                      krit: 'Memberikan 2 contoh nyata di sekolah dan rumah dengan jelas (25), hanya 1 contoh (15), kurang relevan (5).'
+                    },
+                    {
+                      jwb: 'Menegur atau mengingatkan teman dengan bahasa yang sopan dan santun, menjelaskan akibat jika aturan dilanggar, serta mengajak bersama-sama mematuhi kesepakatan kelas.',
+                      krit: 'Solusi santun, logis, dan mencerminkan musyawarah (25), kurang rinci (15), belum tepat (5).'
+                    },
+                    {
+                      jwb: appState.rpmIntegrasiKka
+                        ? 'Langkah 1: Mengenali jenis aturan yang berlaku; Langkah 2: Melaksanakan kewajiban terlebih dahulu dengan penuh tanggung jawab; Langkah 3: Memeriksa kembali sikap kita agar tidak merugikan orang lain.'
+                        : 'Keseimbangan antara pelaksanaan kewajiban dan penerimaan hak menciptakan suasana rukun, saling menghormati, dan damai di lingkungan sekitar.',
+                      krit: 'Kesimpulan logis dan runtut (25), kurang lengkap (15), belum tepat (5).'
+                    }
+                  ];
+                } else if (isBudaya) {
+                  kunciList = [
+                    {
+                      jwb: 'Keberagaman suku, bahasa daerah, tarian, pakaian adat, dan makanan tradisional merupakan kekayaan budaya bangsa Indonesia yang patut dibanggakan dan dilestarikan bersama.',
+                      krit: 'Mengidentifikasi bentuk keberagaman dan maknanya dengan tepat (25), kurang lengkap (15), belum tepat (5).'
+                    },
+                    {
+                      jwb: '(1) Berteman dan bermain tanpa membeda-bedakan asal suku atau bahasa daerah; (2) Mengikuti kegiatan pentas seni atau mempelajari tarian/lagu daerah Gorontalo maupun daerah lain di Indonesia.',
+                      krit: 'Memberikan 2 contoh sikap menghargai keberagaman dengan jelas (25), hanya 1 contoh (15), kurang relevan (5).'
+                    },
+                    {
+                      jwb: 'Bersikap toleran, saling menghormati perbedaan kebiasaan, berdialog dengan kepala dingin, serta mengutamakan semboyan Bhinneka Tunggal Ika.',
+                      krit: 'Langkah penyelesaian masalah perbedaan yang bijak dan logis (25), kurang rinci (15), belum tepat (5).'
+                    },
+                    {
+                      jwb: appState.rpmIntegrasiKka
+                        ? 'Langkah 1: Mengenali perbedaan budaya di sekitar kita; Langkah 2: Menumbuhkan sikap saling menghormati dan bekerja sama; Langkah 3: Melestarikan budaya lokal sebagai bagian dari persatuan bangsa.'
+                        : 'Dengan menghargai perbedaan budaya, persatuan dan kesatuan bangsa tetap kokoh sehingga tercipta kehidupan masyarakat yang harmonis.',
+                      krit: 'Penjelasan runtut dan sesuai semboyan Bhinneka Tunggal Ika (25), kurang lengkap (15), belum tepat (5).'
+                    }
+                  ];
+                } else {
+                  kunciList = [
+                    {
+                      jwb: `Inti materi ${materiBersih} pada pelajaran ${mapel} adalah pemahaman konsep dasar serta penerapannya secara nyata dalam kegiatan belajar dan kehidupan sehari-hari sesuai tujuan pembelajaran.`,
+                      krit: 'Penjelasan konsep inti runtut dan tepat (25), kurang lengkap (15), belum tepat (5).'
+                    },
+                    {
+                      jwb: `(1) Di sekolah: menerapkan konsep ${materiBersih} saat berdiskusi dan bekerja sama dengan teman; (2) Di rumah: mempraktikkan sikap dan pemahaman ${materiBersih} bersama anggota keluarga.`,
+                      krit: 'Memberikan 2 contoh penerapan nyata di sekolah dan rumah (25), hanya 1 contoh (15), kurang relevan (5).'
+                    },
+                    {
+                      jwb: `Mengidentifikasi penyebab masalah dengan cermat, berdiskusi mencari solusi terbaik bersama teman atau guru, serta menerapkan langkah penyelesaian sesuai konsep ${materiBersih}.`,
+                      krit: 'Langkah penyelesaian masalah logis dan tepat (25), kurang rinci (15), belum tepat (5).'
+                    },
+                    {
+                      jwb: appState.rpmIntegrasiKka
+                        ? `Langkah 1: Mengamati permasalahan pada materi ${materiBersih}; Langkah 2: Menyusun urutan penyelesaian secara sistematis; Langkah 3: Melaksanakan dan memeriksa kembali hasilnya.`
+                        : `Kesimpulannya, mempelajari ${materiBersih} melatih kita berpikir kritis, bertanggung jawab, dan mampu menerapkannya dalam kehidupan sehari-hari.`,
+                      krit: 'Kesimpulan runtut dan logis (25), urutan/penjelasan kurang lengkap (15), belum tepat (5).'
+                    }
+                  ];
+                }
+
+                return kunciList.map((itemK, idxK) => `
+                  <tr>
+                    <td style="text-align:center;">${idxK + 1}</td>
+                    <td>
+                      <strong>Kunci Jawaban:</strong> ${escapeHtml(itemK.jwb)}<br>
+                      <em>Kriteria Skor:</em> ${escapeHtml(itemK.krit)}
+                    </td>
+                    <td style="text-align:center;">25</td>
+                  </tr>
+                `).join('') + `
+                  <tr style="background:#fef9c3;font-weight:900;">
+                    <td colspan="2" style="text-align:right;">TOTAL SKOR MAKSIMAL (Nilai Akhir = Total Skor Perolehan)</td>
+                    <td style="text-align:center;">100</td>
+                  </tr>
+                `;
+              })()}
+            </tbody>
       </table>
     </div>
     ${renderTandaTangan()}
