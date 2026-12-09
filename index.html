@@ -2668,12 +2668,19 @@ function dnExportCSV() {
             if (!kokItems.length) {
               return `<tr><td colspan="7" style="text-align:center;">Belum ada pemetaan tujuan pembelajaran kokurikuler. Klik "+ Tambah Pemetaan TP Kokurikuler".</td></tr>`;
             }
-            // Hitung JP Kokurikuler otomatis dari jadwal Prosem / struktur kurikulum SD tanpa mengubah data isian
-            const jadwalProsemObj = appState.prosemJadwal || {};
-            const kunciJadwalKelas = Object.keys(jadwalProsemObj).filter(k => k.startsWith(`${activeKelas}_`));
-            const jmlMingguEfektif = 18;
-            const jpKokPerMinggu = (activeKelas === '1' || activeKelas === '2') ? 3 : 4;
-            const totalJpKokSemester = kunciJadwalKelas.length ? (jmlMingguEfektif * jpKokPerMinggu) : (jmlMingguEfektif * jpKokPerMinggu);
+                        // Hitung JP Kokurikuler langsung dari jadwal Prosem & Minggu Efektif tanpa mengubah data isian
+            const semAktif = (appState.context && appState.context.semester) || '1';
+            const heKok = appState.hariEfektif || {};
+            const jmlMingguEfektif = semAktif === '1'
+              ? (Number(heKok.mingguEfektifSem1) > 0 ? Number(heKok.mingguEfektifSem1) : 18)
+              : (Number(heKok.mingguEfektifSem2) > 0 ? Number(heKok.mingguEfektifSem2) : 17);
+            const jadwalKokData = (typeof getJadwalKelasData === 'function')
+              ? (getJadwalKelasData(activeKelas, 'Kokurikuler') || getJadwalKelasData(activeKelas, 'P5') || {})
+              : {};
+            const jpKokPerMinggu = Number(jadwalKokData.jpPerMinggu) > 0
+              ? Number(jadwalKokData.jpPerMinggu)
+              : ((activeKelas === '1' || activeKelas === '2') ? 3 : 4);
+            const totalJpKokSemester = jmlMingguEfektif * jpKokPerMinggu;
 
             const itemAktifKelas = kokItems.filter(it => {
               const kl = Array.isArray(it.kelasTarget) ? it.kelasTarget : ['1','2','3','4','5','6'];
@@ -5205,12 +5212,21 @@ function viewProsem() {
   const aiData = (appState.geminiRpkMap && appState.geminiRpkMap[rpkKey]) ? appState.geminiRpkMap[rpkKey] : null;
 
   const dimensiProfil = (aiData && aiData.dimensi) || 'Keimanan & Ketakwaan terhadap Tuhan YME, Kewargaan, Kolaborasi, Kemandirian, Komunikasi';
-     const pembagiRpk = Math.max(1, pool.length);
-  const totalJpKokRpk = ((kelas === '1' || kelas === '2') ? 3 : 4) * 18;
+      const pembagiRpk = Math.max(1, pool.length);
+  const heRpk = appState.hariEfektif || {};
+  const mingguEfektifRpk = semester === '1'
+    ? (Number(heRpk.mingguEfektifSem1) > 0 ? Number(heRpk.mingguEfektifSem1) : 18)
+    : (Number(heRpk.mingguEfektifSem2) > 0 ? Number(heRpk.mingguEfektifSem2) : 17);
+  const jadwalKokRpk = (typeof getJadwalKelasData === 'function')
+    ? (getJadwalKelasData(kelas, 'Kokurikuler') || getJadwalKelasData(kelas, 'P5') || {})
+    : {};
+  const jpMingguRpk = Number(jadwalKokRpk.jpPerMinggu) > 0
+    ? Number(jadwalKokRpk.jpPerMinggu)
+    : ((kelas === '1' || kelas === '2') ? 3 : 4);
+  const totalJpKokRpk = mingguEfektifRpk * jpMingguRpk;
   const idxCurrentKok = Math.max(0, pool.findIndex(it => it.id === currentKok.id));
   const jpHitungRpk = currentKok.jp ? Number(currentKok.jp) : (Math.floor(totalJpKokRpk / pembagiRpk) + (idxCurrentKok < (totalJpKokRpk % pembagiRpk) ? 1 : 0));
-  const jpTampil = `${jpHitungRpk} JP (Semester ${semester})`;
-
+  const jpTampil = `${jpHitungRpk} JP (${jpMingguRpk} JP/Minggu • Semester ${semester})`;
   const tujuanKok = tujuanInputTampil || (aiData && aiData.tujuan) || `Melalui kegiatan ${kegiatanTampil} pada tema ${temaAktif}, peserta didik mampu menumbuhkan karakter positif sesuai Profil Lulusan.`;
   const kemitraanKok = (aiData && aiData.kemitraan) || 'Kolaborasi guru kelas, orang tua peserta didik, tokoh masyarakat/adat Desa Toyidito Kec. Pulubala, serta pemanfaatan lingkungan sekolah sebagai sumber belajar nyata.';
 
