@@ -5494,22 +5494,58 @@ function viewProsem() {
           `Siapkan perwakilan <strong>Kelompok ${k}</strong> untuk mempresentasikan hasil kerja di depan kelas dan menanggapi pertanyaan kelompok lain.`
         ];
 
-        const intiTengah = langkahSiswaBersih.length >= 2
+              const intiTengah = langkahSiswaBersih.length >= 2
           ? langkahSiswaBersih[Math.min(langkahSiswaBersih.length - 1, (idxK % (langkahSiswaBersih.length - 1)) + 1)].replace(/\.$/, '')
           : `eksplorasi materi ${materiBersih}`;
 
+        const tpBersih = String(currentAtp.tujuanPembelajaran || `memahami dan menerapkan konsep ${materiBersih}`).replace(/^(peserta didik|siswa)\s+(mampu|dapat)\s+/i, '');
+        const paketStimulusKelompok = [
+          {
+            label: '📖 Kartu Fakta & Peta Konsep Dasar (Bahan Bacaan Kelompok 1)',
+            warnaBorder: '#0284c7',
+            warnaBg: '#f0f9ff',
+            teks: `Dalam mempelajari <strong>${escapeHtml(materiBersih)}</strong> pada mata pelajaran ${escapeHtml(mapel)}, hal mendasar yang perlu dikuasai adalah bagaimana peserta didik mampu ${escapeHtml(tpBersih)}. Setiap unsur pada materi ini memiliki ciri khas, fungsi, dan aturan penerapan yang saling berkaitan dalam kehidupan sehari-hari.`
+          },
+          {
+            label: '🏘️ Cerita Studi Kasus Nyata (Konteks Kabupaten Gorontalo — Kelompok 2)',
+            warnaBorder: '#d97706',
+            warnaBg: '#fffbeb',
+            teks: `<strong>Kasus Pengamatan:</strong> Di lingkungan sekitar SDN 4 Pulubala, Kabupaten Gorontalo, siswa kelas ${kelas} mengamati langsung peristiwa sehari-hari yang berkaitan dengan <em>${escapeHtml(materiBersih)}</em>. Sebagian warga dan teman sebaya sudah menerapkannya dengan baik, namun masih ditemukan beberapa contoh di lapangan yang kurang tepat sehingga memengaruhi lingkungan sekitar. Analisislah perbedaan kondisi nyata tersebut berdasarkan konsep yang telah dipelajari!`
+          },
+          {
+            label: '🧩 Skenario Permasalahan & Tantangan Solusi (Kelompok 3)',
+            warnaBorder: '#dc2626',
+            warnaBg: '#fef2f2',
+            teks: `<strong>Skenario Masalah:</strong> Bayangkan dalam sebuah kegiatan di sekolah atau rumah, muncul hambatan nyata ketika menerapkan prinsip <em>${escapeHtml(materiBersih)}</em> (misalnya kurangnya ketelitian, perbedaan kebiasaan antarindividu, atau keterbatasan sumber daya). Jika dibiarkan, hal ini dapat menimbulkan dampak negatif bagi kebersamaan dan hasil belajar. Tugas kelompok kalian adalah menemukan penyebab utama masalah tersebut dan merumuskan solusi praktisnya!`
+          },
+          {
+            label: '🚀 Tantangan Simulasi & Rencana Aksi Nyata (Kelompok 4)',
+            warnaBorder: '#7c3aed',
+            warnaBg: '#f5f3ff',
+            teks: `<strong>Tantangan Proyek Kelompok:</strong> Kelompok kalian ditugaskan menjadi tim pelopor kelas ${kelas} untuk menyusun rencana aksi atau simulasi penerapan <em>${escapeHtml(materiBersih)}</em> yang mudah dipraktikkan oleh seluruh teman di sekolah. Rancanglah langkah-langkah penerapan yang runtut, menarik, dan bermanfaat bagi warga sekolah!`
+          }
+        ];
+
+        const stimKel = paketStimulusKelompok[idxK % paketStimulusKelompok.length];
+        const stimulusBoxHtml = `
+          <div style="border:1.5px solid ${stimKel.warnaBorder};border-left:5px solid ${stimKel.warnaBorder};background:${stimKel.warnaBg};border-radius:8px;padding:11px 14px;margin-bottom:12px;font-size:12.5px;line-height:1.55;">
+            <div style="font-weight:800;color:#0f172a;margin-bottom:4px;">${stimKel.label}</div>
+            <div style="color:#1e293b;">${stimKel.teks}</div>
+          </div>
+        `;
+
         const tugasKelompokIni = [
           {
-            judul: `1. Identifikasi Khusus Kelompok ${k} (${escapeHtml(fokusKelompokIni)}):`,
-            uraian: `Berdasarkan fokus kajian kelompok kalian tentang <strong>${escapeHtml(fokusKelompokIni)}</strong> pada materi <em>${escapeHtml(materiBersih)}</em>, jelaskan temuan utama dan hal-hal penting yang berhasil kalian identifikasi!`
+            judul: `1. Identifikasi Bahan Bacaan / Kasus Kelompok ${k} (${escapeHtml(fokusKelompokIni)}):`,
+            uraian: `Cermati kotak bahan bacaan/studi kasus <strong>Kelompok ${k}</strong> di atas! Tuliskan pokok-pokok informasi penting atau fakta utama yang kalian temukan terkait <em>${escapeHtml(materiBersih)}</em>!`
           },
           {
-            judul: `2. Analisis Mendalam & Contoh Kontekstual:`,
-            uraian: `Mengacu pada aktivitas inti (<em>${escapeHtml(intiTengah)}</em>), berikan minimal 2 contoh nyata atau bukti analisis terkait <strong>${escapeHtml(fokusKelompokIni)}</strong> di lingkungan sekolah/masyarakat sekitar!`
+            judul: `2. Analisis Mendalam & Bukti Kontekstual:`,
+            uraian: `Berdasarkan studi kasus/skenario kelompok kalian dan aktivitas inti (<em>${escapeHtml(intiTengah)}</em>), jelaskan analisis penyebab, perbandingan, atau minimal 2 contoh nyata yang relevan!`
           },
           {
-            judul: `3. Kesimpulan & Pesan Presentasi Kelompok ${k}${appState.rpmIntegrasiKka ? ' (Logika KKA)' : ''}:`,
-            uraian: `${appState.rpmIntegrasiKka ? 'Susun urutan langkah sistematis (algoritmis) dan rangkum' : 'Rangkum'} kesimpulan akhir <strong>Kelompok ${k}</strong> mengenai <strong>${escapeHtml(fokusKelompokIni)}</strong> untuk disampaikan kepada kelompok lain!`
+            judul: `3. Solusi, Kesimpulan & Pesan Presentasi Kelompok ${k}${appState.rpmIntegrasiKka ? ' (Logika KKA)' : ''}:`,
+            uraian: `${appState.rpmIntegrasiKka ? 'Susun urutan langkah penyelesaian sistematis (algoritmis) dan rangkum' : 'Rangkum'} solusi serta kesimpulan akhir <strong>Kelompok ${k}</strong> untuk dipresentasikan kepada kelompok lain!`
           }
         ];
 
@@ -5543,6 +5579,8 @@ function viewProsem() {
             <ol style="padding-left:20px;font-size:12.5px;margin-bottom:12px;line-height:1.55;">
               ${langkahKelompokIni.map(ls => `<li style="margin-bottom:4px;">${ls}</li>`).join('')}
             </ol>
+            ${stimulusBoxHtml}
+
                         <div class="doc-section-title">C. Lembar Kerja &amp; Hasil Diskusi Kelompok ${k} (${escapeHtml(fokusKelompokIni)})</div>
             <div class="table-wrap">${'<' + 'table><' + 'thead><' + 'tr><' + 'th style="width:45px;text-align:center;">No<' + '/th><' + 'th style="width:42%;">Tugas / Panduan Diskusi Khusus Kelompok ' + k + '<' + '/th><' + 'th>Hasil Pengamatan, Analisis &amp; Jawaban Kelompok ' + k + '<' + '/th><' + '/tr><' + '/thead><' + 'tbody>' + barisTugasHtml + '<' + '/tbody><' + '/table>'}</div>
           </div>
