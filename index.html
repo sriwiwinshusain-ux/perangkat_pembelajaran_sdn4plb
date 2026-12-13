@@ -2523,22 +2523,22 @@ function viewDaftarNilaiBuiltIn() {
     const cfgSas = db.analisisSas[mapel];
     const jmlSoalSas = Math.max(5, Math.min(40, Number(cfgSas.jmlSoal) || 20));
 
-    const barToggleSas =
-      '<div class="no-print" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;background:#fef2f2;border:1.5px solid #fca5a5;border-radius:10px;padding:10px 12px;margin-bottom:10px;">' +
-        '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
-          `<button type="button" class="btn btn-sm ${modeSasSub === 'rekap_sas' ? 'btn-red' : ''}" onclick="window._dnModeSasSub='rekap_sas';renderCurrentMenu();">📋 Daftar Nilai SAS</button>` +
-          `<button type="button" class="btn btn-sm ${modeSasSub === 'analisis_butir' ? 'btn-red' : ''}" style="${modeSasSub === 'analisis_butir' ? '' : 'background:#fff;border:1px solid #dc2626;color:#991b1b;'}" onclick="window._dnModeSasSub='analisis_butir';renderCurrentMenu();">📊 Analisis Butir Soal SAS (Otomatis ke Nilai SAS)</button>` +
-        '</div>' +
-        (modeSasSub === 'analisis_butir' ? (
-          '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
-            '<label style="font-size:12px;font-weight:800;color:#7f1d1d;margin:0;">Jumlah Soal SAS:</label>' +
-                       '<select style="padding:4px 8px;border-radius:6px;border:1.5px solid #dc2626;font-weight:700;font-size:12px;" onchange="const d=ensureDNStore(); d.analisisSas[appState.context.mapel].jmlSoal=Number(this.value); saveState(); renderCurrentMenu();">' +
-              [10, 15, 20, 25, 30, 35, 40].map(n => `<option value="${n}" ${jmlSoalSas === n ? 'selected' : ''}>${n} Butir Soal</option>`).join('') +
-            '</select>' +
-          '</div>'
-        ) : '<span style="font-size:11.5px;color:#7f1d1d;font-weight:600;">💡 Gunakan tab <b>Analisis Butir Soal SAS</b> untuk input skor per nomor soal &amp; otomatis mengisi Nilai SAS.</span>') +
-      '</div>';
-
+        const barToggleSas = `
+      <div class="no-print" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;background:#fef2f2;border:1.5px solid #fca5a5;border-radius:10px;padding:10px 12px;margin-bottom:10px;">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-sm ${modeSasSub === 'rekap_sas' ? 'btn-red' : ''}" onclick="window._dnModeSasSub='rekap_sas';renderCurrentMenu();">📋 Daftar Nilai SAS</button>
+          <button type="button" class="btn btn-sm ${modeSasSub === 'analisis_butir' ? 'btn-red' : ''}" style="${modeSasSub === 'analisis_butir' ? '' : 'background:#fff;border:1px solid #dc2626;color:#991b1b;'}" onclick="window._dnModeSasSub='analisis_butir';renderCurrentMenu();">📊 Analisis Butir Soal SAS (Otomatis ke Nilai SAS)</button>
+        </div>
+        ${modeSasSub === 'analisis_butir' ? `
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <label style="font-size:12px;font-weight:800;color:#7f1d1d;margin:0;">Jumlah Soal SAS:</label>
+            <select style="padding:4px 8px;border-radius:6px;border:1.5px solid #dc2626;font-weight:700;font-size:12px;" onchange="const d=ensureDNStore(); d.analisisSas[appState.context.mapel].jmlSoal=Number(this.value); saveState(); renderCurrentMenu();">
+              ${[10, 15, 20, 25, 30, 35, 40].map(n => `<option value="${n}" ${jmlSoalSas === n ? 'selected' : ''}>${n} Butir Soal</option>`).join('')}
+            </select>
+          </div>
+        ` : `<span style="font-size:11.5px;color:#7f1d1d;font-weight:600;">💡 Gunakan tab <b>Analisis Butir Soal SAS</b> untuk input skor per nomor soal &amp; otomatis mengisi Nilai SAS.</span>`}
+      </div>
+    `;
     if (modeSasSub === 'rekap_sas') {
       kontenTabel = barToggleSas +
         ['<','div style="margin-bottom:8px;font-size:12.5px;color:#4b5563;"><','b>Daftar Nilai Sumatif Akhir Semester (SAS)<','/b> — Cakupan dicentang: <','b>'].join('') + escapeHtml(labelAktif) + ['<','/b><','/div>'].join('') +
