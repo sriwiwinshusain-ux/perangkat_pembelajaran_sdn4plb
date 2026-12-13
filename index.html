@@ -2513,7 +2513,7 @@ function viewDaftarNilaiBuiltIn() {
         `<th style="width:48px;background:#475569;color:#fff;text-align:center;">I</th>` +
         `<th style="width:48px;background:#475569;color:#fff;text-align:center;">A</th></tr>` +
         `</thead><tbody>${rowsLegerSemua}${barisRekapBawah}</tbody></table></div>`;
-    
+    }
 
         } else if (menuUtama === 'sas') {
 
@@ -2861,7 +2861,7 @@ function viewDaftarNilaiBuiltIn() {
           `<option value="asesmen_bab" ${menuUtama === 'asesmen_bab' ? 'selected' : ''}>Asesmen BAB</option>` +
           `<option value="sas" ${menuUtama === 'sas' ? 'selected' : ''}>SAS</option>` +
               '</select>' +
-        kotakFormatifSumatif +
+        (menuUtama !== 'sas' ? kotakFormatifSumatif : '') +
         (menuUtama !== 'kokurikuler' && !(menuUtama === 'asesmen_tp' && jenisNilai === 'sumatif') ? `<div style="margin-top:10px;">${panelChecklist}</div>` : '') +
       '</div>' +
       '<div>' +
