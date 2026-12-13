@@ -2517,28 +2517,137 @@ function viewDaftarNilaiBuiltIn() {
 
         } else if (menuUtama === 'sas') {
 
-    kontenTabel =
-      ['<','div style="margin-bottom:8px;font-size:12.5px;color:#4b5563;"><','b>Daftar Nilai Sumatif Akhir Semester (SAS)<','/b> — Cakupan dicentang: <','b>'].join('') + escapeHtml(labelCakupan) + ['<','/b><','/div>'].join('') +
-      ['<','div class="table-wrap"><','table><','thead><','tr>'].join('') +
-      ['<','th style="width:45px;background:#7f1d1d;color:#fff;">No<','/th>'].join('') +
-      ['<','th style="min-width:210px;text-align:left;background:#7f1d1d;color:#fff;">Nama Peserta Didik<','/th>'].join('') +
-      ['<','th style="min-width:220px;text-align:center;background:#0f4c81;color:#fff;">Sumatif Akhir Semester (SAS)<','/th>'].join('') +
-      ['<','th style="width:120px;text-align:center;background:#166534;color:#fff;">Rata Sumatif<','/th>'].join('') +
-      ['<','th class="no-print" style="width:75px;text-align:center;background:#7f1d1d;color:#fff;">Aksi<','/th>'].join('') +
-      ['<','/tr><','/thead><','tbody>'].join('') +
-      (db.siswa.length ? db.siswa.map(function(s, idx) {
-        const ns = nilaiMapel[s.id] || {};
-        const vSas = parseFloat(ns['sas_utama']);
-        const rataSas = !isNaN(vSas) ? vSas.toFixed(1) : '-';
-        return ['<','tr>'].join('') +
-          ['<','td style="text-align:center;">'].join('') + (idx + 1) + ['<','/td>'].join('') +
-          ['<','td><','strong>'].join('') + escapeHtml(s.nama) + ['<','/strong><','/td>'].join('') +
-          ['<','td style="text-align:center;padding:5px;"><','input type="number" min="0" max="100" value="'].join('') + (ns['sas_utama'] ?? '') + '" style="width:78px;text-align:center;padding:5px;border:1.5px solid #cbd5e1;border-radius:6px;font-weight:700;" onchange="dnSetNilai(\'' + escapeHtml(mapel) + '\',\'' + escapeHtml(s.id) + '\',\'sas_utama\',this.value)">' + ['<','/td>'].join('') +
-          ['<','td style="text-align:center;font-weight:700;color:#166534;">'].join('') + rataSas + ['<','/td>'].join('') +
-          ['<','td class="no-print" style="text-align:center;"><','button type="button" class="btn btn-red btn-sm" title="Kosongkan nilai SAS siswa ini" onclick="dnSetNilai(\''].join('') + escapeHtml(mapel) + '\',\'' + escapeHtml(s.id) + ['\',\'sas_utama\',\'\');renderCurrentMenu();">🗑️<','/button><','/td>'].join('') +
-        ['<','/tr>'].join('');
-      }).join('') : ['<','tr><','td colspan="5" style="text-align:center;padding:18px;">Silakan isi nama siswa terlebih dahulu pada tombol <','b>👥 Data Master Siswa<','/b> di atas.<','/td><','/tr>'].join('')) +
-      ['<','/tbody><','/table><','/div>'].join('');
+       const modeSasSub = window._dnModeSasSub || 'rekap_sas';
+    if (!db.analisisSas) db.analisisSas = {};
+    if (!db.analisisSas[mapel]) db.analisisSas[mapel] = { jmlSoal: 20, maxSkor: {}, skorSiswa: {} };
+    const cfgSas = db.analisisSas[mapel];
+    const jmlSoalSas = Math.max(5, Math.min(40, Number(cfgSas.jmlSoal) || 20));
+
+    const barToggleSas =
+      '<div class="no-print" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;background:#fef2f2;border:1.5px solid #fca5a5;border-radius:10px;padding:10px 12px;margin-bottom:10px;">' +
+        '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
+          `<button type="button" class="btn btn-sm ${modeSasSub === 'rekap_sas' ? 'btn-red' : ''}" onclick="window._dnModeSasSub='rekap_sas';renderCurrentMenu();">📋 Daftar Nilai SAS</button>` +
+          `<button type="button" class="btn btn-sm ${modeSasSub === 'analisis_butir' ? 'btn-red' : ''}" style="${modeSasSub === 'analisis_butir' ? '' : 'background:#fff;border:1px solid #dc2626;color:#991b1b;'}" onclick="window._dnModeSasSub='analisis_butir';renderCurrentMenu();">📊 Analisis Butir Soal SAS (Otomatis ke Nilai SAS)</button>` +
+        '</div>' +
+        (modeSasSub === 'analisis_butir' ? (
+          '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
+            '<label style="font-size:12px;font-weight:800;color:#7f1d1d;margin:0;">Jumlah Soal SAS:</label>' +
+            `<select style="padding:4px 8px;border-radius:6px;border:1.5px solid #dc2626;font-weight:700;font-size:12px;" onchange="const d=ensureDNStore(); d.analisisSas['${mapel.replace(/'/g, "\\'")}'].jmlSoal=Number(this.value); saveState(); renderCurrentMenu();">` +
+              [10, 15, 20, 25, 30, 35, 40].map(n => `<option value="${n}" ${jmlSoalSas === n ? 'selected' : ''}>${n} Butir Soal</option>`).join('') +
+            '</select>' +
+          '</div>'
+        ) : '<span style="font-size:11.5px;color:#7f1d1d;font-weight:600;">💡 Gunakan tab <b>Analisis Butir Soal SAS</b> untuk input skor per nomor soal &amp; otomatis mengisi Nilai SAS.</span>') +
+      '</div>';
+
+    if (modeSasSub === 'rekap_sas') {
+      kontenTabel = barToggleSas +
+        ['<','div style="margin-bottom:8px;font-size:12.5px;color:#4b5563;"><','b>Daftar Nilai Sumatif Akhir Semester (SAS)<','/b> — Cakupan dicentang: <','b>'].join('') + escapeHtml(labelAktif) + ['<','/b><','/div>'].join('') +
+        ['<','div class="table-wrap"><','table><','thead><','tr>'].join('') +
+        ['<','th style="width:45px;background:#7f1d1d;color:#fff;">No<','/th>'].join('') +
+        ['<','th style="min-width:210px;text-align:left;background:#7f1d1d;color:#fff;">Nama Peserta Didik<','/th>'].join('') +
+        ['<','th style="min-width:220px;text-align:center;background:#0f4c81;color:#fff;">Sumatif Akhir Semester (SAS)<','/th>'].join('') +
+        ['<','th style="width:120px;text-align:center;background:#166534;color:#fff;">Rata Sumatif<','/th>'].join('') +
+        ['<','th class="no-print" style="width:75px;text-align:center;background:#7f1d1d;color:#fff;">Aksi<','/th>'].join('') +
+        ['<','/tr><','/thead><','tbody>'].join('') +
+        (db.siswa.length ? db.siswa.map(function(s, idx) {
+          const ns = nilaiMapel[s.id] || {};
+          const vSas = parseFloat(ns['sas_utama']);
+          const rataSas = !isNaN(vSas) ? vSas.toFixed(1) : '-';
+          return ['<','tr>'].join('') +
+            ['<','td style="text-align:center;">'].join('') + (idx + 1) + ['<','/td>'].join('') +
+            ['<','td><','strong>'].join('') + escapeHtml(s.nama) + ['<','/strong><','/td>'].join('') +
+            ['<','td style="text-align:center;padding:5px;"><','input type="number" min="0" max="100" value="'].join('') + (ns['sas_utama'] ?? '') + ['" style="width:78px;text-align:center;padding:5px;border:1.5px solid #0f4c81;border-radius:6px;font-weight:700;font-size:13px;" onchange="dnSetNilai(\''].join('') + s.id + ['\',\'sas_utama\',this.value)">'].join('') + ['<','/td>'].join('') +
+            ['<','td style="text-align:center;font-weight:700;color:#166534;">'].join('') + rataSas + ['<','/td>'].join('') +
+            ['<','td class="no-print" style="text-align:center;"><','button type="button" class="btn btn-red btn-sm" title="Kosongkan nilai SAS siswa ini" onclick="dnSetNilai(\''].join('') + s.id + ['\',\'sas_utama\',\'\')">Hapus<','/button><','/td>'].join('') +
+            ['<','/tr>'].join('');
+        }).join('') : ['<','tr><','td colspan="5" style="text-align:center;padding:18px;">Silakan isi nama siswa terlebih dahulu pada tombol <','b>👥 Data Master Siswa<','/b>.<','/td><','/tr>'].join('')) +
+        ['<','/tbody><','/table><','/div>'].join('');
+    } else {
+      const mEsc = mapel.replace(/'/g, "\\'");
+      let totalMaxSemuaSoal = 0;
+      const arrMaxPerSoal = [];
+      for (let q = 1; q <= jmlSoalSas; q++) {
+        const mx = Math.max(1, Number(cfgSas.maxSkor[q]) || 1);
+        arrMaxPerSoal.push(mx);
+        totalMaxSemuaSoal += mx;
+      }
+
+      const thNoSoal = arrMaxPerSoal.map((_, qi) => `<th style="min-width:44px;text-align:center;background:#991b1b;color:#fff;font-size:11px;">${qi + 1}</th>`).join('');
+      const thBobotSoal = arrMaxPerSoal.map((mx, qi) => {
+        const qNum = qi + 1;
+        return `<th style="text-align:center;background:#fee2e2;color:#7f1d1d;padding:2px;"><input type="number" min="1" max="20" value="${mx}" title="Skor Maksimal Soal No ${qNum}" style="width:36px;text-align:center;font-size:11px;font-weight:800;border:1px solid #fca5a5;border-radius:4px;" onchange="const d=ensureDNStore(); d.analisisSas['${mEsc}'].maxSkor[${qNum}]=Math.max(1,Number(this.value)||1); saveState(); renderCurrentMenu();"></th>`;
+      }).join('');
+
+      const statSkorSoal = Array.from({ length: jmlSoalSas }, () => []);
+      const rowsAnalisis = db.siswa.length ? db.siswa.map((s, idx) => {
+        const sSkor = cfgSas.skorSiswa[s.id] || {};
+        let totPerolehan = 0;
+        let adaIsi = false;
+
+        const selButir = arrMaxPerSoal.map((mx, qi) => {
+          const qNum = qi + 1;
+          const rawVal = sSkor[qNum];
+          const numVal = (rawVal !== undefined && rawVal !== '' && !isNaN(parseFloat(rawVal))) ? Math.min(mx, Math.max(0, parseFloat(rawVal))) : null;
+          if (numVal !== null) {
+            totPerolehan += numVal;
+            adaIsi = true;
+            statSkorSoal[qi].push(numVal / mx);
+          }
+          return `<td style="text-align:center;padding:2px;"><input type="number" min="0" max="${mx}" step="0.5" value="${numVal !== null ? numVal : ''}" style="width:38px;text-align:center;padding:3px 1px;border:1px solid #cbd5e1;border-radius:4px;font-size:11.5px;font-weight:700;" onchange="const d=ensureDNStore(); const c=d.analisisSas['${mEsc}']; if(!c.skorSiswa['${s.id}'])c.skorSiswa['${s.id}']={}; c.skorSiswa['${s.id}'][${qNum}]=this.value; let sum=0,mxT=0,filled=false; for(let i=1;i<=${jmlSoalSas};i++){const m=Math.max(1,Number(c.maxSkor[i])||1); mxT+=m; const v=parseFloat(c.skorSiswa['${s.id}'][i]); if(!isNaN(v)){sum+=Math.min(m,Math.max(0,v)); filled=true;}} if(!d.nilai['${mEsc}'])d.nilai['${mEsc}']={}; if(!d.nilai['${mEsc}']['${s.id}'])d.nilai['${mEsc}']['${s.id}']={}; d.nilai['${mEsc}']['${s.id}']['sas_utama']=filled?String(Math.round((sum/mxT)*100)):''; saveState(); renderCurrentMenu();"></td>`;
+        }).join('');
+
+        const nilaiAkhirSas = adaIsi ? Math.round((totPerolehan / Math.max(1, totalMaxSemuaSoal)) * 100) : '-';
+        const kkmLokal = (typeof getKkmMapel === 'function') ? getKkmMapel(mapel) : 75;
+        const statusKet = !adaIsi ? '-' : (nilaiAkhirSas >= kkmLokal
+          ? '<span style="background:#dcfce7;color:#15803d;padding:2px 6px;border-radius:5px;font-weight:800;font-size:10.5px;">Tuntas</span>'
+          : '<span style="background:#fee2e2;color:#b91c1c;padding:2px 6px;border-radius:5px;font-weight:800;font-size:10.5px;">Remedial</span>');
+
+        return `<tr>` +
+          `<td style="text-align:center;">${idx + 1}</td>` +
+          `<td><strong>${escapeHtml(s.nama)}</strong></td>` +
+          `${selButir}` +
+          `<td style="text-align:center;font-weight:700;background:#fef3c7;">${adaIsi ? totPerolehan : '-'}</td>` +
+          `<td style="text-align:center;font-weight:800;background:#f0fdf4;color:#166534;font-size:13px;">${nilaiAkhirSas}</td>` +
+          `<td style="text-align:center;">${statusKet}</td>` +
+          `</tr>`;
+      }).join('') : `<tr><td colspan="${jmlSoalSas + 5}" style="text-align:center;padding:18px;">Silakan isi data siswa terlebih dahulu.</td></tr>`;
+
+      const barisP = statSkorSoal.map(arr => {
+        if (!arr.length) return '<td style="text-align:center;">-</td>';
+        const p = arr.reduce((a, b) => a + b, 0) / arr.length;
+        return `<td style="text-align:center;font-weight:700;">${p.toFixed(2)}</td>`;
+      }).join('');
+
+      const barisKriteria = statSkorSoal.map(arr => {
+        if (!arr.length) return '<td style="text-align:center;">-</td>';
+        const p = arr.reduce((a, b) => a + b, 0) / arr.length;
+        if (p > 0.7) return '<td style="text-align:center;font-size:10px;color:#15803d;font-weight:700;">Mudah</td>';
+        if (p >= 0.3) return '<td style="text-align:center;font-size:10px;color:#1d4ed8;font-weight:700;">Sedang</td>';
+        return '<td style="text-align:center;font-size:10px;color:#b91c1c;font-weight:700;">Sukar</td>';
+      }).join('');
+
+      const barisTindak = statSkorSoal.map(arr => {
+        if (!arr.length) return '<td style="text-align:center;">-</td>';
+        const p = arr.reduce((a, b) => a + b, 0) / arr.length;
+        if (p >= 0.3 && p <= 0.85) return '<td style="text-align:center;font-size:10px;color:#15803d;font-weight:800;">Dipakai</td>';
+        return '<td style="text-align:center;font-size:10px;color:#b45309;font-weight:800;">Revisi</td>';
+      }).join('');
+
+      const rekapButirHtml = db.siswa.length ? (        `<tr style="background:#f8fafc;font-weight:700;"><td colspan="2" style="text-align:right;">Indeks Kesukaran (P)</td>${barisP}<td colspan="3" style="text-align:center;">Skor Maks: ${totalMaxSemuaSoal}</td></tr>` +
+        `<tr style="background:#f1f5f9;"><td colspan="2" style="text-align:right;font-weight:700;">Tingkat Kesukaran</td>${barisKriteria}<td colspan="3" style="text-align:center;">-</td></tr>` +
+        `<tr style="background:#fffbeb;"><td colspan="2" style="text-align:right;font-weight:700;">Keterangan Butir Soal</td>${barisTindak}<td colspan="3" style="text-align:center;">-</td></tr>`
+      ) : '';
+
+      kontenTabel = barToggleSas +
+        `<div style="margin-bottom:6px;font-size:12px;color:#7f1d1d;"><b>Analisis Butir Soal SAS — ${escapeHtml(mapel)}</b> (Isi baris pink untuk <b>Skor Maksimal</b> tiap soal, lalu isi skor siswa di bawahnya — <b>Nilai SAS</b> otomatis terisi)</div>` +
+        `<div class="table-wrap"><table style="font-size:11.5px;"><thead>` +
+        `<tr><th rowspan="3" style="width:38px;background:#7f1d1d;color:#fff;text-align:center;">No</th><th rowspan="3" style="min-width:170px;text-align:left;background:#7f1d1d;color:#fff;">Nama Peserta Didik</th><th colspan="${jmlSoalSas}" style="text-align:center;background:#991b1b;color:#fff;">Nomor Butir Soal SAS</th><th rowspan="3" style="width:65px;background:#b45309;color:#fff;text-align:center;">Jml Skor</th><th rowspan="3" style="width:72px;background:#166534;color:#fff;text-align:center;">Nilai SAS</th><th rowspan="3" style="width:72px;background:#0f4c81;color:#fff;text-align:center;">Tindak Lanjut</th></tr>` +
+        `<tr>${thNoSoal}</tr>` +
+        `<tr>${thBobotSoal}</tr>` +
+        `</thead><tbody>${rowsAnalisis}${rekapButirHtml}</tbody></table></div>`;
+    }
+
+
   } else if (jenisNilai === 'formatif') {
     const judulKonteks = menuUtama === 'asesmen_tp' ? 'Asesmen TP' : 'Asesmen BAB';
     const kolomFormatif = (menuUtama === 'asesmen_bab')
