@@ -2543,7 +2543,14 @@ function viewDaftarNilaiBuiltIn() {
     const judulKonteks = menuUtama === 'asesmen_tp' ? 'Asesmen TP' : 'Asesmen BAB';
     const kolomFormatif = (menuUtama === 'asesmen_bab')
       ? tpDalamBabAktif.map(function(tp) { return { id: tp.kode, header: tp.kode, title: tp.label }; })
-      : Array(1, 2, 3, 4, 5, 6).map(function(n) { return { id: String(n), header: String(n), title: 'Penilaian ke-' + n }; });
+          : [
+        { id: '1', header: 'Tugas 1', title: 'Penugasan / LKPD 1' },
+        { id: '2', header: 'Tugas 2', title: 'Penugasan / LKPD 2' },
+        { id: '3', header: 'Praktik 1', title: 'Unjuk Kerja / Praktik 1' },
+        { id: '4', header: 'Praktik 2', title: 'Unjuk Kerja / Praktik 2' },
+        { id: '5', header: 'Proyek 1', title: 'Penilaian Proyek / Produk 1' },
+        { id: '6', header: 'Proyek 2', title: 'Penilaian Proyek / Produk 2' }
+      ];
 
     kontenTabel =
       ['<','div style="margin-bottom:8px;font-size:12.5px;color:#4b5563;"><','b>Daftar Nilai Formatif ('].join('') + judulKonteks + [')<','/b> — Aktif: <','b>'].join('') + escapeHtml(labelCakupan) + ['<','/b><','/div>'].join('') +
