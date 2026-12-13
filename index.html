@@ -2578,16 +2578,27 @@ function viewDaftarNilaiBuiltIn() {
       }).join('') : ['<','tr><','td colspan="'].join('') + (kolomFormatif.length + 5) + ['" style="text-align:center;padding:18px;">Silakan isi nama siswa terlebih dahulu pada tombol <','b>👥 Data Master Siswa<','/b> di atas.<','/td><','/tr>'].join('')) +
       ['<','/tbody><','/table><','/div>'].join('');
   } else {
-    const judulKonteks = menuUtama === 'asesmen_tp' ? 'Asesmen TP' : 'Asesmen BAB';
-    const kolomMateriSum = (menuUtama === 'asesmen_bab')
-      ? tpDalamBabAktif.map(function(tp) { return { id: scopePrefix + 's_' + tp.kode, header: tp.kode, title: tp.label }; })
-      : Array({ id: scopePrefix + 'sam', header: (activeSingleItem ? activeSingleItem.kode : 'Sumatif TP'), title: (activeSingleItem ? activeSingleItem.label : 'Sumatif Akhir TP') });
-    const tampilKolomSAS = (menuUtama !== 'asesmen_bab');
-    const totalSubKolom = kolomMateriSum.length + (tampilKolomSAS ? 1 : 0) + 1;
-    const judulGrupNilai = (menuUtama === 'asesmen_bab') ? 'Asesmen Akhir BAB' : 'Nilai';
+       const judulKonteks = menuUtama === 'asesmen_tp' ? 'Asesmen TP' : 'Asesmen BAB';
+    const sumberTpAktif = (menuUtama === 'asesmen_bab') ? tpDalamBabAktif : listTP;
+    const daftarTpSumatif = (sumberTpAktif && sumberTpAktif.length)
+      ? sumberTpAktif
+      : [{ kode: 'TP.1', label: 'Tujuan Pembelajaran 1', bab: '' }];
+
+    const kolomMateriSum = daftarTpSumatif.map(function(tp) {
+      const pfx = (menuUtama === 'asesmen_tp') ? ('tp::' + tp.kode + '__') : scopePrefix;
+      return { id: pfx + 's_' + tp.kode, header: tp.kode, title: tp.label || tp.kode };
+    });
+
+    const tampilKolomSAS = false;
+    const totalSubKolom = kolomMateriSum.length + 1;
+    const judulGrupNilai = menuUtama === 'asesmen_bab' ? 'Asesmen Akhir BAB' : 'Nilai Akhir TP';
+    const labelKolomRata = menuUtama === 'asesmen_bab' ? 'Rata Sumatif' : 'Rata-Rata TP';
+    const teksHeaderAktif = menuUtama === 'asesmen_tp'
+      ? ('Semua TP (' + kolomMateriSum.length + ' Kolom TP)')
+      : escapeHtml(labelAktif);
 
     kontenTabel =
-      ['<','div style="margin-bottom:8px;font-size:12.5px;color:#4b5563;"><','b>Daftar Nilai Sumatif ('].join('') + judulKonteks + [')<','/b> — Aktif: <','b>'].join('') + escapeHtml(labelCakupan) + ['<','/b><','/div>'].join('') +
+      ['<','div style="margin-bottom:8px;font-size:12.5px;color:#4b5563;"><','b>Daftar Nilai Sumatif ('].join('') + judulKonteks + [')<','/b> — Aktif: <','b>'].join('') + teksHeaderAktif + ['<','/b><','/div>'].join('') +
       ['<','div class="table-wrap"><','table><','thead>'].join('') +
       ['<','tr>'].join('') +
       ['<','th rowspan="2" style="width:45px;">No.<','/th>'].join('') +
@@ -2600,10 +2611,9 @@ function viewDaftarNilaiBuiltIn() {
       ['<','/tr>'].join('') +
       ['<','tr>'].join('') +
       kolomMateriSum.map(function(km) {
-        return ['<','th style="min-width:95px;" title="'].join('') + escapeHtml(km.title) + '">' + escapeHtml(km.header) + ['<','/th>'].join('');
+        return ['<','th style="min-width:95px;" title="'].join('') + escapeHtml(km.title) + ['">'].join('') + escapeHtml(km.header) + ['<','/th>'].join('');
       }).join('') +
-      (tampilKolomSAS ? ['<','th style="width:95px;">SAS<','/th>'].join('') : '') +
-      ['<','th style="width:95px;background:#dbeafe;color:#1e293b;">Rata Sumatif<','/th>'].join('') +
+      ['<','th style="width:95px;background:#dbeafe;color:#1e293b;">'].join('') + labelKolomRata + ['<','/th>'].join('') +
       ['<','/tr>'].join('') +
       ['<','/thead><','tbody>'].join('') +
       (db.siswa.length ? db.siswa.map(function(s, idx) {
@@ -2623,9 +2633,6 @@ function viewDaftarNilaiBuiltIn() {
           const v = parseFloat(ns[km.id]);
           if (!isNaN(v)) daftarNilaiSum.push(v);
         });
-        const keySas = 'sas_utama';
-        const vSas = parseFloat(ns[keySas]);
-        if (tampilKolomSAS && !isNaN(vSas)) daftarNilaiSum.push(vSas);
 
         const rataSumatifNum = daftarNilaiSum.length ? (daftarNilaiSum.reduce(function(a, b) { return a + b; }, 0) / daftarNilaiSum.length) : null;
         const rataSumatif = rataSumatifNum !== null ? rataSumatifNum.toFixed(1) : '-';
@@ -2635,7 +2642,7 @@ function viewDaftarNilaiBuiltIn() {
 
         const targetDeskripsi = (menuUtama === 'asesmen_bab' && tpDalamBabAktif.length)
           ? tpDalamBabAktif[0].label
-          : (activeSingleItem ? activeSingleItem.label : (listTP.length ? listTP[0].label : ''));
+          : (listTP.length ? listTP[0].label : '');
         let deskripsi = '-';
         if (nilaiRapor !== '-' && targetDeskripsi) {
           if (nilaiRapor >= 85) deskripsi = 'Menunjukkan penguasaan sangat baik dalam ' + targetDeskripsi.toLowerCase() + '.';
@@ -2649,17 +2656,15 @@ function viewDaftarNilaiBuiltIn() {
           ['<','td style="text-align:center;">'].join('') + (s.jk === 'P' ? 'Perempuan' : 'Laki-laki') + ['<','/td>'].join('') +
           ['<','td style="text-align:center;">'].join('') + escapeHtml(s.nis || '-') + ['<','/td>'].join('') +
           kolomMateriSum.map(function(km) {
-            return ['<','td style="text-align:center;padding:3px;"><','input type="number" min="0" max="100" value="'].join('') + (ns[km.id] ?? '') + '" style="width:68px;text-align:center;padding:4px;border:1px solid #d1d5db;border-radius:4px;" onchange="dnSetNilai(\'' + escapeHtml(mapel) + '\',\'' + escapeHtml(s.id) + '\',\'' + escapeHtml(km.id) + '\',this.value)">' + ['<','/td>'].join('');
+            return ['<','td style="text-align:center;padding:3px;"><','input type="number" min="0" max="100" value="'].join('') + (ns[km.id] ?? '') + ['" style="width:68px;text-align:center;padding:4px;border:1px solid #cbd5e1;border-radius:6px;font-weight:700;" onchange="dnSetNilai(\''].join('') + s.id + ['\',\''].join('') + km.id + ['\',this.value)">'].join('') + ['<','/td>'].join('');
           }).join('') +
-          (tampilKolomSAS ? ['<','td style="text-align:center;padding:3px;"><','input type="number" min="0" max="100" value="'].join('') + (ns[keySas] ?? '') + '" style="width:72px;text-align:center;padding:4px;border:1px solid #d1d5db;border-radius:4px;" onchange="dnSetNilai(\'' + escapeHtml(mapel) + '\',\'' + escapeHtml(s.id) + '\',\'' + keySas + '\',this.value)">' + ['<','/td>'].join('') : '') +
           ['<','td style="text-align:center;font-weight:700;background:#eff6ff;">'].join('') + rataSumatif + ['<','/td>'].join('') +
           ['<','td style="text-align:center;font-weight:700;background:#f0fdf4;font-size:14px;">'].join('') + nilaiRapor + ['<','/td>'].join('') +
           ['<','td style="font-size:12px;">'].join('') + escapeHtml(deskripsi) + ['<','/td>'].join('') +
-        ['<','/tr>'].join('');
-      }).join('') : ['<','tr><','td colspan="'].join('') + (totalSubKolom + 6) + ['" style="text-align:center;padding:18px;">Silakan isi nama siswa terlebih dahulu pada tombol <','b>👥 Data Master Siswa<','/b> di atas.<','/td><','/tr>'].join('')) +
+          ['<','/tr>'].join('');
+      }).join('') : ['<','tr><','td colspan="'].join('') + (totalSubKolom + 6) + ['" style="text-align:center;padding:18px;">Silakan isi nama siswa terlebih dahulu pada tombol <','b>👥 Data Master Siswa<','/b>.<','/td><','/tr>'].join('')) +
       ['<','/tbody><','/table><','/div>'].join('');
-  }
-
+}
   const kotakFormatifSumatif = (menuUtama === 'asesmen_tp' || menuUtama === 'asesmen_bab' || menuUtama === 'sas') ? (
     ['<','div style="margin-top:10px;">'].join('') +
       ['<','label style="display:block;font-size:12px;font-weight:700;color:#166534;margin-bottom:4px;">📝 Pilih Penilaian:<','/label>'].join('') +
@@ -2741,7 +2746,7 @@ function viewDaftarNilaiBuiltIn() {
           `<option value="sas" ${menuUtama === 'sas' ? 'selected' : ''}>SAS</option>` +
               '</select>' +
         kotakFormatifSumatif +
-        (menuUtama !== 'kokurikuler' ? `<div style="margin-top:10px;">${panelChecklist}</div>` : '') +
+        (menuUtama !== 'kokurikuler' && !(menuUtama === 'asesmen_tp' && jenisNilai === 'sumatif') ? `<div style="margin-top:10px;">${panelChecklist}</div>` : '') +
       '</div>' +
       '<div>' +
         boxKokurikulerKanan +
@@ -2753,7 +2758,9 @@ function viewDaftarNilaiBuiltIn() {
     ['<','div class="card"><','div class="card-header" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;"><','div><','div class="card-title">📊 Daftar Nilai &amp; Kokurikuler — Kelas '].join('') + escapeHtml(kelas) + ' • Semester ' + escapeHtml(sem) + ['<','/div><','div style="font-size:12.5px;color:#6b7280;margin-top:2px;">Mata Pelajaran Aktif: <','b>'].join('') + escapeHtml(mapel) + ['<','/b><','/div><','/div><','div class="no-print" style="display:flex;gap:8px;flex-wrap:wrap;">'].join('') +
           ['<','button type="button" class="btn btn-sm '].join('') + (menuUtama !== 'siswa' && menuUtama !== 'rekapan' ? 'btn-red' : '') + ['" onclick="window._dnMenuUtama=\'asesmen_tp\';renderCurrentMenu();">📊 Input Nilai & Asesmen<','/button>'].join('') +
       ['<','button type="button" class="btn btn-sm '].join('') + (menuUtama === 'siswa' ? 'btn-red' : '') + ['" onclick="window._dnMenuUtama=\'siswa\';renderCurrentMenu();">👥 Data Master Siswa (' + db.siswa.length + ')<','/button>'].join('') +
-      ['<','button type="button" class="btn btn-amber btn-sm" onclick="dnExportCSV()">📥 Unduh Excel (CSV)<','/button>'].join('') +
+           ['<','button type="button" class="btn btn-amber btn-sm" onclick="dnExportCSV()">📥 Unduh Excel (CSV)<','/button>'].join('') +
+      ['<','button type="button" class="btn btn-blue btn-sm" style="background:#0284c7;color:#fff;" onclick="document.getElementById(\'dnImportFileInput\').click()">📤 Import Excel / CSV<','/button>'].join('') +
+      ['<','input type="file" id="dnImportFileInput" accept=".csv,.xlsx,.xls" style="display:none;" onchange="dnImportExcelCSV(this)">'].join('') +
       ['<','button type="button" class="btn btn-green btn-sm" onclick="window.print()">🖨️ Cetak / Simpan PDF<','/button>'].join('') +
       ['<','button type="button" class="btn btn-sm '].join('') + (menuUtama === 'rekapan' ? 'btn-red' : '') + ['" onclick="window._dnMenuUtama=\'rekapan\';renderCurrentMenu();">📋 Rekapan Nilai (Leger)<','/button>'].join('') +
     ['<','/div><','/div>'].join('') +
@@ -2763,6 +2770,98 @@ function viewDaftarNilaiBuiltIn() {
     ['<','/div>'].join('')
   );
 }
+    function dnImportExcelCSV(inputEl) {
+  const file = inputEl && inputEl.files && inputEl.files[0];
+  if (!file) return;
+  const db = ensureDNStore();
+  const kelas = String(appState.context.kelas || '1');
+  const sem = String(appState.context.semester || '1');
+  const mapel = String(appState.context.mapel || 'Pendidikan Pancasila');
+  const menuUtama = window._dnMenuUtama || 'asesmen_tp';
+  const jenisNilai = window._dnJenisNilai || 'formatif';
+  const { listTP } = getSumberTPDanBabDN(kelas, sem, mapel);
+
+  const prosesBarisData = (rows) => {
+    if (!Array.isArray(rows) || rows.length < 2) {
+      alert('File kosong atau format baris tidak terbaca.');
+      return;
+    }
+    if (!db.nilai[mapel]) db.nilai[mapel] = {};
+    let jmlTerupdate = 0;
+
+    const headerRow = rows[0].map(h => String(h || '').trim().toLowerCase());
+    let startValCol = headerRow.findIndex(h => h.includes('tp') || h.includes('nilai') || h.includes('sas') || h.includes('penilaian') || h === '1');
+    if (startValCol < 0) startValCol = 4;
+
+    let targetKeys = [];
+    if (menuUtama === 'sas') {
+      targetKeys = ['sas_utama'];
+    } else if (menuUtama === 'asesmen_tp' && jenisNilai === 'sumatif') {
+      targetKeys = listTP.map(tp => 'tp::' + tp.kode + '__s_' + tp.kode);
+    } else {
+      const chk = getDNCheckedSet(menuUtama, mapel, []);
+      const pfx = (chk.selected && chk.selected[0]) ? (chk.selected[0] + '__') : '';
+      targetKeys = (jenisNilai === 'formatif')
+        ? [1, 2, 3, 4, 5, 6].map(n => pfx + 'f_' + n)
+        : listTP.map(tp => pfx + 's_' + tp.kode);
+    }
+
+    for (let r = 1; r < rows.length; r++) {
+      const row = rows[r];
+      if (!row || !row.length) continue;
+      const teksBaris = row.slice(0, 4).map(c => String(c || '').trim().toLowerCase());
+      const siswaCocok = db.siswa.find(s => {
+        const namaLow = String(s.nama || '').trim().toLowerCase();
+        const nisLow = String(s.nis || '').trim().toLowerCase();
+        return (namaLow && teksBaris.some(t => t === namaLow || (t.length > 3 && namaLow.includes(t)))) ||
+               (nisLow && nisLow !== '-' && teksBaris.includes(nisLow));
+      });
+      if (!siswaCocok) continue;
+
+      if (!db.nilai[mapel][siswaCocok.id]) db.nilai[mapel][siswaCocok.id] = {};
+      let adaNilaiBaris = false;
+      targetKeys.forEach((keyCol, idxCol) => {
+        const rawVal = row[startValCol + idxCol];
+        if (rawVal !== undefined && rawVal !== null && String(rawVal).trim() !== '') {
+          const num = parseFloat(String(rawVal).replace(',', '.'));
+          if (!isNaN(num) && num >= 0 && num <= 100) {
+            db.nilai[mapel][siswaCocok.id][keyCol] = String(num);
+            adaNilaiBaris = true;
+          }
+        }
+      });
+      if (adaNilaiBaris) jmlTerupdate++;
+    }
+
+    saveState();
+    renderCurrentMenu();
+    alert(`Berhasil meng-import nilai untuk ${jmlTerupdate} siswa pada mata pelajaran ${mapel}!`);
+    inputEl.value = '';
+  };
+
+  const ext = file.name.split('.').pop().toLowerCase();
+  if ((ext === 'xlsx' || ext === 'xls') && typeof XLSX !== 'undefined') {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const wb = XLSX.read(e.target.result, { type: 'array' });
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      const data = XLSX.utils.sheet_to_json(ws, { header: 1 });
+      prosesBarisData(data);
+    };
+    reader.readAsArrayBuffer(file);
+  } else {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const text = String(e.target.result || '');
+      const lines = text.split(/\r?\n/).filter(l => l.trim() !== '');
+      const sep = (lines[0] && lines[0].includes(';')) ? ';' : ',';
+      const data = lines.map(line => line.split(sep).map(cell => cell.replace(/^"|"$/g, '').trim()));
+      prosesBarisData(data);
+    };
+    reader.readAsText(file);
+  }
+}
+
 function hitungRekapMapelDN(db, mapelNama, siswaId) {
   const nilaiMapel = (db.nilai && db.nilai[mapelNama]) ? db.nilai[mapelNama] : {};
   const ns = nilaiMapel[siswaId] || {};
