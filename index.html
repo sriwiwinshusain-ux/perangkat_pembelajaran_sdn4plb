@@ -2744,7 +2744,7 @@ function viewDaftarNilaiBuiltIn() {
         });
         const rFormatif = fCnt ? (fSum / fCnt) : null;
 
-        const daftarNilaiSum = Array();
+              const daftarNilaiSum = [];
         kolomMateriSum.forEach(function(km) {
           const v = parseFloat(ns[km.id]);
           if (!isNaN(v)) daftarNilaiSum.push(v);
@@ -2753,14 +2753,15 @@ function viewDaftarNilaiBuiltIn() {
         const rataSumatifNum = daftarNilaiSum.length ? (daftarNilaiSum.reduce(function(a, b) { return a + b; }, 0) / daftarNilaiSum.length) : null;
         const rataSumatif = rataSumatifNum !== null ? rataSumatifNum.toFixed(1) : '-';
 
-        const kompRapor = [rFormatif, rataSumatifNum].filter(function(x) { return x !== null; });
+        const vSasSiswa = parseFloat(ns['sas_utama']);
+        const kompRapor = [rataSumatifNum, !isNaN(vSasSiswa) ? vSasSiswa : null].filter(function(x) { return x !== null && !isNaN(x); });
         const nilaiRapor = kompRapor.length ? Math.round(kompRapor.reduce(function(a, b) { return a + b; }, 0) / kompRapor.length) : '-';
 
         const targetDeskripsi = (menuUtama === 'asesmen_bab' && tpDalamBabAktif.length)
           ? tpDalamBabAktif[0].label
           : (listTP.length ? listTP[0].label : '');
         let deskripsi = '-';
-        if (nilaiRapor !== '-' && targetDeskripsi) {
+        if (nilaiRapor !== '-' && !isNaN(nilaiRapor) && targetDeskripsi) {
           if (nilaiRapor >= 85) deskripsi = 'Menunjukkan penguasaan sangat baik dalam ' + targetDeskripsi.toLowerCase() + '.';
           else if (nilaiRapor >= 75) deskripsi = 'Menunjukkan penguasaan baik dalam ' + targetDeskripsi.toLowerCase() + '.';
           else deskripsi = 'Perlu bimbingan lebih lanjut dalam ' + targetDeskripsi.toLowerCase() + '.';
@@ -2772,7 +2773,7 @@ function viewDaftarNilaiBuiltIn() {
           ['<','td style="text-align:center;">'].join('') + (s.jk === 'P' ? 'Perempuan' : 'Laki-laki') + ['<','/td>'].join('') +
           ['<','td style="text-align:center;">'].join('') + escapeHtml(s.nis || '-') + ['<','/td>'].join('') +
           kolomMateriSum.map(function(km) {
-            return ['<','td style="text-align:center;padding:3px;"><','input type="number" min="0" max="100" value="'].join('') + (ns[km.id] ?? '') + ['" style="width:68px;text-align:center;padding:4px;border:1px solid #cbd5e1;border-radius:6px;font-weight:700;" onchange="dnSetNilai(\''].join('') + s.id + ['\',\''].join('') + km.id + ['\',this.value)">'].join('') + ['<','/td>'].join('');
+            return `<td style="text-align:center;padding:3px;"><input type="number" min="0" max="100" value="${ns[km.id] ?? ''}" style="width:68px;text-align:center;padding:4px;border:1px solid #cbd5e1;border-radius:6px;font-weight:700;" onchange="const d=ensureDNStore(); const m=appState.context.mapel; if(!d.nilai[m])d.nilai[m]={}; if(!d.nilai[m]['${s.id}'])d.nilai[m]['${s.id}']={}; d.nilai[m]['${s.id}']['${km.id}']=this.value; saveState(); renderCurrentMenu();"></td>`;
           }).join('') +
           ['<','td style="text-align:center;font-weight:700;background:#eff6ff;">'].join('') + rataSumatif + ['<','/td>'].join('') +
           ['<','td style="text-align:center;font-weight:700;background:#f0fdf4;font-size:14px;">'].join('') + nilaiRapor + ['<','/td>'].join('') +
