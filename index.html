@@ -2529,12 +2529,18 @@ function viewDaftarNilaiBuiltIn() {
           <button type="button" class="btn btn-sm ${modeSasSub === 'rekap_sas' ? 'btn-red' : ''}" onclick="window._dnModeSasSub='rekap_sas';renderCurrentMenu();">📋 Daftar Nilai SAS</button>
           <button type="button" class="btn btn-sm ${modeSasSub === 'analisis_butir' ? 'btn-red' : ''}" style="${modeSasSub === 'analisis_butir' ? '' : 'background:#fff;border:1px solid #dc2626;color:#991b1b;'}" onclick="window._dnModeSasSub='analisis_butir';renderCurrentMenu();">📊 Analisis Butir Soal SAS (Otomatis ke Nilai SAS)</button>
         </div>
-        ${modeSasSub === 'analisis_butir' ? `
-          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-            <label style="font-size:12px;font-weight:800;color:#7f1d1d;margin:0;">Jumlah Soal SAS:</label>
-            <select style="padding:4px 8px;border-radius:6px;border:1.5px solid #dc2626;font-weight:700;font-size:12px;" onchange="const d=ensureDNStore(); d.analisisSas[appState.context.mapel].jmlSoal=Number(this.value); saveState(); renderCurrentMenu();">
-              ${[10, 15, 20, 25, 30, 35, 40].map(n => `<option value="${n}" ${jmlSoalSas === n ? 'selected' : ''}>${n} Butir Soal</option>`).join('')}
-            </select>
+               ${modeSasSub === 'analisis_butir' ? `
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+            <div style="display:flex;align-items:center;gap:6px;">
+              <label style="font-size:12px;font-weight:800;color:#7f1d1d;margin:0;">Jumlah Soal:</label>
+              <select style="padding:4px 8px;border-radius:6px;border:1.5px solid #dc2626;font-weight:700;font-size:12px;" onchange="const d=ensureDNStore(); d.analisisSas[appState.context.mapel].jmlSoal=Number(this.value); saveState(); renderCurrentMenu();">
+                ${[10, 15, 20, 25, 30, 35, 40].map(n => `<option value="${n}" ${jmlSoalSas === n ? 'selected' : ''}>${n} Butir</option>`).join('')}
+              </select>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <label style="font-size:12px;font-weight:800;color:#14532d;margin:0;">Batas Tuntas (KKTP):</label>
+              <input type="number" min="50" max="100" value="${Number(cfgSas.kktp) || ((typeof getKkmMapel === 'function') ? getKkmMapel(mapel) : 75)}" style="width:58px;padding:4px 6px;border-radius:6px;border:1.5px solid #16a34a;font-weight:800;font-size:12px;text-align:center;color:#14532d;" onchange="const d=ensureDNStore(); d.analisisSas[appState.context.mapel].kktp=Math.max(50,Math.min(100,Number(this.value)||75)); saveState(); renderCurrentMenu();">
+            </div>
           </div>
         ` : `<span style="font-size:11.5px;color:#7f1d1d;font-weight:600;">💡 Gunakan tab <b>Analisis Butir Soal SAS</b> untuk input skor per nomor soal &amp; otomatis mengisi Nilai SAS.</span>`}
       </div>
@@ -2597,7 +2603,7 @@ function viewDaftarNilaiBuiltIn() {
      }).join('');
 
         const nilaiAkhirSas = adaIsi ? Math.round((totPerolehan / Math.max(1, totalMaxSemuaSoal)) * 100) : '-';
-        const kkmLokal = (typeof getKkmMapel === 'function') ? getKkmMapel(mapel) : 75;
+                const kkmLokal = Number(cfgSas.kktp) || ((typeof getKkmMapel === 'function') ? getKkmMapel(mapel) : 75);
         const statusKet = !adaIsi ? '-' : (nilaiAkhirSas >= kkmLokal
           ? '<span style="background:#dcfce7;color:#15803d;padding:2px 6px;border-radius:5px;font-weight:800;font-size:10.5px;">Tuntas</span>'
           : '<span style="background:#fee2e2;color:#b91c1c;padding:2px 6px;border-radius:5px;font-weight:800;font-size:10.5px;">Remedial</span>');
