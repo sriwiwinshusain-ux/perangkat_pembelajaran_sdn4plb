@@ -3423,88 +3423,58 @@ function dnSetKokurikuler(siswaId, dimensi, val) {
 }
 
 function dnExportCSV() {
-  const db = ensureDNStore();
-  const mapel = String(appState.context.mapel || 'Mapel');
+  const mapel = String(appState.context.mapel || 'Mapel').replace(/\s+/g, '_');
   const kelas = String(appState.context.kelas || '1');
   const sem = String(appState.context.semester || '1');
   const menuUtama = window._dnMenuUtama || 'asesmen_tp';
   const jenisNilai = window._dnJenisNilai || 'formatif';
   const modeSasSub = window._dnModeSasSub || 'rekap_sas';
-  const nilaiMapel = db.nilai[mapel] || {};
-  const { listTP } = getSumberTPDanBabDN(kelas, sem, mapel);
+  const jenisRekapan = window._dnJenisRekapan || 'leger_semua';
 
-  let headers = ['No', 'Nama Siswa', 'Jenis Kelamin', 'NISN'];
-  let colKeys = [];
-  let labelFile = 'Nilai';
-  let isAnalisisSas = false;
-  let cfgSas = null;
-  let jmlSoalSas = 20;
-
-  if (menuUtama === 'sas' && modeSasSub === 'analisis_butir') {
-    isAnalisisSas = true;
-    labelFile = 'Analisis_Butir_SAS';
-    if (!db.analisisSas) db.analisisSas = {};
-    if (!db.analisisSas[mapel]) db.analisisSas[mapel] = { jmlSoal: 20, maxSkor: {}, skorSiswa: {} };
-    cfgSas = db.analisisSas[mapel];
-    jmlSoalSas = Math.max(5, Math.min(40, Number(cfgSas.jmlSoal) || 20));
-    for (let q = 1; q <= jmlSoalSas; q++) {
-      headers.push(String(q));
-    }
-  } else if (menuUtama === 'sas') {
-    labelFile = 'Nilai_SAS';
-    headers.push('Nilai SAS');
-    colKeys = ['sas_utama'];
-  } else if (menuUtama === 'asesmen_tp' && jenisNilai === 'sumatif') {
-    labelFile = 'Asesmen_TP_Sumatif';
-    const tpArr = listTP.length ? listTP : [{ kode: 'TP.1' }];
-    tpArr.forEach(tp => {
-      headers.push(tp.kode);
-      colKeys.push('tp::' + tp.kode + '__s_' + tp.kode);
-    });
-  } else {
-    labelFile = jenisNilai === 'formatif' ? 'Asesmen_TP_Formatif' : 'Asesmen_BAB';
-    const chk = getDNCheckedSet(menuUtama, mapel, []);
-    const pfx = (chk.selected && chk.selected[0]) ? (chk.selected[0] + '__') : '';
-    if (jenisNilai === 'formatif') {
-      headers.push('Tugas 1', 'Tugas 2', 'Praktik 1', 'Praktik 2', 'Proyek 1', 'Proyek 2');
-      colKeys = [1, 2, 3, 4, 5, 6].map(n => pfx + 'f_' + n);
-    } else {
-      const tpArr = listTP.length ? listTP : [{ kode: 'TP.1' }];
-      tpArr.forEach(tp => {
-        headers.push(tp.kode);
-        colKeys.push(pfx + 's_' + tp.kode);
-      });
-    }
+  const tabelAktif = document.querySelector('#main-view .table-wrap table, .table-wrap table');
+  if (!tabelAktif) {
+    alert('Tabel data belum tersedia untuk diunduh.');
+    return;
   }
 
+  let labelFile = menuUtama;
+  if (menuUtama === 'rekapan') labelFile = 'Rekapan_' + jenisRekapan;
+  else if (menuUtama === 'sas') labelFile = 'SAS_' + modeSasSub;
+  else labelFile = menuUtama + '_' + jenisNilai + '_' + mapel;
+
   const sep = ';';
-  const rowsOut = [headers.join(sep)];
-  db.siswa.forEach((s, i) => {
-    const baris = [
-      String(i + 1),
-      `"${String(s.nama || '').replace(/"/g, '""')}"`,
-      s.jk === 'P' ? 'Perempuan' : 'Laki-laki',
-      `"${String(s.nis || '-').replace(/"/g, '""')}"`
-    ];
-    if (isAnalisisSas) {
-      const sSkor = (cfgSas && cfgSas.skorSiswa && cfgSas.skorSiswa[s.id]) ? cfgSas.skorSiswa[s.id] : {};
-      for (let q = 1; q <= jmlSoalSas; q++) {
-        baris.push(sSkor[q] !== undefined && sSkor[q] !== '' ? String(sSkor[q]) : '');
+  const rowsOut = [];
+  const trList = tabelAktif.querySelectorAll('tr');
+
+  trList.forEach(tr => {
+    const cells = tr.querySelectorAll('th, td');
+    if (!cells.length) return;
+    const baris = [];
+    cells.forEach(cell => {
+      if (cell.classList && cell.classList.contains('no-print')) return;
+      const inp = cell.querySelector('input, select');
+      let teks = '';
+      if (inp) {
+        teks = inp.tagName === 'SELECT'
+          ? (inp.options[inp.selectedIndex] ? inp.options[inp.selectedIndex].text : inp.value)
+          : inp.value;
+      } else {
+        teks = (cell.innerText || cell.textContent || '').replace(/\s+/g, ' ').trim();
       }
-    } else {
-      const ns = nilaiMapel[s.id] || {};
-      colKeys.forEach(k => {
-        baris.push(ns[k] !== undefined && ns[k] !== '' ? String(ns[k]) : '');
-      });
-    }
-    rowsOut.push(baris.join(sep));
+      const span = Math.max(1, parseInt(cell.getAttribute('colspan') || '1', 10));
+      baris.push(`"${String(teks).replace(/"/g, '""')}"`);
+      for (let k = 1; k < span; k++) {
+        baris.push('""');
+      }
+    });
+    if (baris.length) rowsOut.push(baris.join(sep));
   });
 
   const csvContent = '\uFEFF' + rowsOut.join('\r\n');
   const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = `Template_${labelFile}_Kls${kelas}_Sem${sem}_${mapel.replace(/\s+/g, '_')}.csv`;
+  a.download = `${labelFile}_Kls${kelas}_Sem${sem}.csv`;
   a.click();
 }
 
