@@ -2538,11 +2538,12 @@ function viewDaftarNilaiBuiltIn() {
 
         const barToggleSas = `
       <div class="no-print" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;background:#fef2f2;border:1.5px solid #fca5a5;border-radius:10px;padding:10px 12px;margin-bottom:10px;">
-        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
           <button type="button" class="btn btn-sm ${modeSasSub === 'rekap_sas' ? 'btn-red' : ''}" onclick="window._dnModeSasSub='rekap_sas';renderCurrentMenu();">📋 Daftar Nilai SAS</button>
           <button type="button" class="btn btn-sm ${modeSasSub === 'analisis_butir' ? 'btn-red' : ''}" style="${modeSasSub === 'analisis_butir' ? '' : 'background:#fff;border:1px solid #dc2626;color:#991b1b;'}" onclick="window._dnModeSasSub='analisis_butir';renderCurrentMenu();">📊 Analisis Butir Soal SAS (Otomatis ke Nilai SAS)</button>
+          <button type="button" class="btn btn-sm ${modeSasSub === 'remedial_sas' ? 'btn-red' : ''}" style="${modeSasSub === 'remedial_sas' ? '' : 'background:#fff;border:1px solid #d97706;color:#92400e;'}" onclick="window._dnModeSasSub='remedial_sas';renderCurrentMenu();">🔄 Program Remedial &amp; Pengayaan</button>
         </div>
-               ${modeSasSub === 'analisis_butir' ? `
+                     ${modeSasSub === 'analisis_butir' ? `
           <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
             <div style="display:flex;align-items:center;gap:6px;">
               <label style="font-size:12px;font-weight:800;color:#7f1d1d;margin:0;">Jumlah Soal:</label>
@@ -2664,8 +2665,100 @@ function viewDaftarNilaiBuiltIn() {
         `<tr>${thNoSoal}</tr>` +
         `<tr>${thBobotSoal}</tr>` +
         `</thead><tbody>${rowsAnalisis}${rekapButirHtml}</tbody></table></div>`;
-    }
+       } else {
+      if (!cfgSas.remedialData) cfgSas.remedialData = {};
+      const kkmLokal = Number(cfgSas.kktp) || getBatasKktpMenu6(kelas, sem, mapel);
+      let totalMaxSemuaSoal = 0;
+      for (let q = 1; q <= jmlSoalSas; q++) {
+        totalMaxSemuaSoal += Math.max(1, Number(cfgSas.maxSkor[q]) || 1);
+      }
 
+      const daftarRem = [];
+      const daftarPeng = [];
+
+      db.siswa.forEach(s => {
+        const sSkor = cfgSas.skorSiswa[s.id] || {};
+        let totPerolehan = 0, adaButir = false;
+        for (let q = 1; q <= jmlSoalSas; q++) {
+          const mx = Math.max(1, Number(cfgSas.maxSkor[q]) || 1);
+          const v = parseFloat(sSkor[q]);
+          if (!isNaN(v)) { totPerolehan += Math.min(mx, Math.max(0, v)); adaButir = true; }
+        }
+        const nilaiMurni = adaButir
+          ? Math.round((totPerolehan / Math.max(1, totalMaxSemuaSoal)) * 100)
+          : (nilaiMapel[s.id] && nilaiMapel[s.id]['sas_utama'] !== '' && !isNaN(parseFloat(nilaiMapel[s.id]['sas_utama'])) ? Number(nilaiMapel[s.id]['sas_utama']) : null);
+
+        if (nilaiMurni === null) return;
+        const rec = cfgSas.remedialData[s.id] || {};
+        if (nilaiMurni < kkmLokal || (rec.nilaiRem !== undefined && rec.nilaiRem !== '')) {
+          daftarRem.push({ siswa: s, nilaiMurni, rec });
+        } else {
+          daftarPeng.push({ siswa: s, nilaiMurni, rec });
+        }
+      });
+
+      const rowsRemHtml = daftarRem.length ? daftarRem.map((item, idx) => {
+        const { siswa, nilaiMurni, rec } = item;
+        const nRem = (rec.nilaiRem !== undefined && rec.nilaiRem !== '' && !isNaN(parseFloat(rec.nilaiRem))) ? Number(rec.nilaiRem) : null;
+        const nilaiAkhir = nRem !== null ? Math.max(nilaiMurni, Math.min(100, nRem)) : nilaiMurni;
+        const tuntasSetelah = nilaiAkhir >= kkmLokal;
+        const bentukRem = rec.bentuk || 'Bimbingan Perorangan & Latihan Soal';
+
+        return `<tr>` +
+          `<td style="text-align:center;">${idx + 1}</td>` +
+          `<td><strong>${escapeHtml(siswa.nama)}</strong></td>` +
+          `<td style="text-align:center;font-weight:700;color:#b91c1c;background:#fef2f2;">${nilaiMurni}</td>` +
+          `<td style="text-align:center;font-weight:700;">${kkmLokal}</td>` +
+          `<td>` +
+            `<select style="width:100%;padding:4px 6px;border:1px solid #cbd5e1;border-radius:6px;font-size:11.5px;" onchange="const d=ensureDNStore(); const c=d.analisisSas[appState.context.mapel]; if(!c.remedialData)c.remedialData={}; if(!c.remedialData['${siswa.id}'])c.remedialData['${siswa.id}']={}; c.remedialData['${siswa.id}'].bentuk=this.value; saveState();">` +
+              ['Bimbingan Perorangan & Latihan Soal', 'Tutor Sebaya & Diskusi Kelompok Kecil', 'Pemberian Tugas Terstruktur / Ulang', 'Pembelajaran Ulang Materi Esensial'].map(opt => `<option value="${opt}" ${bentukRem === opt ? 'selected' : ''}>${opt}</option>`).join('') +
+            `</select>` +
+          `</td>` +
+          `<td style="text-align:center;padding:3px;">` +
+            `<input type="number" min="0" max="100" value="${nRem !== null ? nRem : ''}" placeholder="0-100" style="width:68px;text-align:center;padding:4px;border:1.5px solid #d97706;border-radius:6px;font-weight:800;" onchange="const d=ensureDNStore(); const m=appState.context.mapel; const c=d.analisisSas[m]; if(!c.remedialData)c.remedialData={}; if(!c.remedialData['${siswa.id}'])c.remedialData['${siswa.id}']={}; c.remedialData['${siswa.id}'].nilaiRem=this.value; const vNew=parseFloat(this.value); const vBase=${nilaiMurni}; const vFinal=!isNaN(vNew)?Math.max(vBase,Math.min(100,Math.round(vNew))):vBase; if(!d.nilai[m])d.nilai[m]={}; if(!d.nilai[m]['${siswa.id}'])d.nilai[m]['${siswa.id}']={}; d.nilai[m]['${siswa.id}']['sas_utama']=String(vFinal); saveState(); renderCurrentMenu();">` +
+          `</td>` +
+          `<td style="text-align:center;font-weight:800;font-size:13px;background:#f0fdf4;color:#166534;">${nilaiAkhir}</td>` +
+          `<td style="text-align:center;">${tuntasSetelah ? '<span style="background:#dcfce7;color:#15803d;padding:2px 7px;border-radius:5px;font-weight:800;font-size:11px;">Tuntas (Remedial)</span>' : '<span style="background:#fee2e2;color:#b91c1c;padding:2px 7px;border-radius:5px;font-weight:800;font-size:11px;">Belum Tuntas</span>'}</td>` +
+        `</tr>`;
+      }).join('') : `<tr><td colspan="8" style="text-align:center;padding:14px;color:#15803d;font-weight:700;">🎉 Seluruh peserta didik sudah mencapai batas ketuntasan (KKTP ${kkmLokal})!</td></tr>`;
+
+      const rowsPengHtml = daftarPeng.length ? daftarPeng.map((item, idx) => {
+        const { siswa, nilaiMurni, rec } = item;
+        const bentukPeng = rec.bentukPeng || 'Eksplorasi Materi & Soal HOTS';
+        return `<tr>` +
+          `<td style="text-align:center;">${idx + 1}</td>` +
+          `<td><strong>${escapeHtml(siswa.nama)}</strong></td>` +
+          `<td style="text-align:center;font-weight:800;color:#15803d;background:#f0fdf4;">${nilaiMurni}</td>` +
+          `<td>` +
+            `<select style="width:100%;padding:4px 6px;border:1px solid #cbd5e1;border-radius:6px;font-size:11.5px;" onchange="const d=ensureDNStore(); const c=d.analisisSas[appState.context.mapel]; if(!c.remedialData)c.remedialData={}; if(!c.remedialData['${siswa.id}'])c.remedialData['${siswa.id}']={}; c.remedialData['${siswa.id}'].bentukPeng=this.value; saveState();">` +
+              ['Eksplorasi Materi & Soal HOTS', 'Menjadi Tutor Sebaya bagi Teman', 'Proyek Mini / Produk Kreatif Mandiri', 'Studi Kasus Kontekstual Lanjutan'].map(opt => `<option value="${opt}" ${bentukPeng === opt ? 'selected' : ''}>${opt}</option>`).join('') +
+            `</select>` +
+          `</td>` +
+          `<td style="text-align:center;"><span style="background:#dbeafe;color:#1e40af;padding:2px 7px;border-radius:5px;font-weight:800;font-size:11px;">Terlaksana (Tuntas)</span></td>` +
+        `</tr>`;
+      }).join('') : `<tr><td colspan="5" style="text-align:center;padding:12px;color:#64748b;">Belum ada data nilai siswa yang tuntas.</td></tr>`;
+
+      kontenTabel = barToggleSas +
+        `<div style="margin-bottom:6px;font-size:12.5px;color:#92400e;"><b>A. Program Pembelajaran Remedial SAS — ${escapeHtml(mapel)}</b> (Batas Tuntas KKTP: <b>${kkmLokal}</b> • Nilai hasil remedial otomatis menyinkronkan ke <b>Daftar Nilai SAS</b>)</div>` +
+        `<div class="table-wrap" style="margin-bottom:16px;"><table style="font-size:12px;"><thead><tr>` +
+          `<th style="width:40px;background:#b45309;color:#fff;text-align:center;">No</th>` +
+          `<th style="min-width:180px;background:#b45309;color:#fff;text-align:left;">Nama Peserta Didik</th>` +
+          `<th style="width:85px;background:#991b1b;color:#fff;text-align:center;">Nilai Awal</th>` +
+          `<th style="width:65px;background:#b45309;color:#fff;text-align:center;">KKTP</th>` +
+          `<th style="min-width:210px;background:#b45309;color:#fff;text-align:left;">Bentuk Pelaksanaan Remedial</th>` +
+          `<th style="width:95px;background:#d97706;color:#fff;text-align:center;">Nilai Remedial</th>` +
+          `<th style="width:85px;background:#166534;color:#fff;text-align:center;">Nilai Akhir</th>` +
+          `<th style="width:115px;background:#0f4c81;color:#fff;text-align:center;">Keterangan</th>` +
+        `</tr></thead><tbody>${rowsRemHtml}</tbody></table></div>` +
+        `<div style="margin-bottom:6px;font-size:12.5px;color:#14532d;"><b>B. Program Pembelajaran Pengayaan SAS — ${escapeHtml(mapel)}</b> (Peserta Didik Tuntas ≥ ${kkmLokal})</div>` +
+        `<div class="table-wrap"><table style="font-size:12px;"><thead><tr>` +
+          `<th style="width:40px;background:#15803d;color:#fff;text-align:center;">No</th>` +
+          `<th style="min-width:190px;background:#15803d;color:#fff;text-align:left;">Nama Peserta Didik</th>` +
+          `<th style="width:90px;background:#166534;color:#fff;text-align:center;">Nilai SAS</th>` +
+          `<th style="min-width:240px;background:#15803d;color:#fff;text-align:left;">Bentuk Kegiatan Pengayaan</th>` +
+          `<th style="width:120px;background:#0f4c81;color:#fff;text-align:center;">Status</th>` +
+        `</tr></thead><tbody>${rowsPengHtml}</tbody></table></div>`;
+    }
 
   } else if (jenisNilai === 'formatif') {
     const judulKonteks = menuUtama === 'asesmen_tp' ? 'Asesmen TP' : 'Asesmen BAB';
