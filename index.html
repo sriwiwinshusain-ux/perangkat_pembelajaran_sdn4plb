@@ -2528,8 +2528,8 @@ function viewDaftarNilaiBuiltIn() {
         `<th style="width:48px;text-align:center;background:#1d4ed8;color:#fff;font-size:10.5px;" title="Nilai Akhir Rapor">NA</th>`
       ).join('');
 
-      kontenTabel = panelCentangMapelLeger + `<div style="margin-bottom:8px;font-size:12.5px;color:#1e3a8a;"><b>Leger Nilai Akhir Rapor Semua Mata Pelajaran (Kelas ${escapeHtml(kelasLeger)} Semester ${escapeHtml(semLeger)})</b> — Rincian: <b>Sum</b> (Sumatif TP/BAB), <b>SAS</b>, dan <b>NA</b> (Nilai Akhir)</div>` +
-        `<div class="table-wrap"><table><thead>` +
+           kontenTabel = panelCentangMapelLeger + `<div style="margin-bottom:8px;font-size:12.5px;color:#1e3a8a;"><b>Leger Nilai Akhir Rapor Semua Mata Pelajaran (Kelas ${escapeHtml(kelasLeger)} Semester ${escapeHtml(appState.context.semester || '1')})</b> — Rincian: <b>Sum</b> (Sumatif TP/BAB), <b>SAS</b>, dan <b>NA</b> (Nilai Akhir)</div>` +
+  `<div class="table-wrap"><table><thead>` +
         `<tr><th rowspan="2" style="width:45px;background:#1e3a8a;color:#fff;">No</th>` +
         `<th rowspan="2" style="min-width:190px;text-align:left;background:#1e3a8a;color:#fff;">Nama Peserta Didik</th>` +
         `${thMapelGrup}` +
