@@ -2447,29 +2447,34 @@ function viewDaftarNilaiBuiltIn() {
         `</thead><tbody>${rowsKokRekap}</tbody></table></div>`;
 
     } else {
-      // LEGER NILAI AKHIR SEMUA MATA PELAJARAN (Tanpa Kokurikuler + Ranking + Absensi S/I/A)
+          // LEGER NILAI AKHIR SEMUA MATA PELAJARAN (Sumatif + SAS + NA + Ranking + Absensi S/I/A)
       if (!db.absensiLeger) db.absensiLeger = {};
-      const statPerMapel = mapelListFinal.map(() => []);
+      const statPerKolom = [];
+      mapelListFinal.forEach(() => { statPerKolom.push([], [], []); });
       const statJumlah = [];
       const statRata = [];
 
       // Hitung total & rata-rata tiap siswa terlebih dahulu untuk menentukan Ranking otomatis
       const dataHitungSiswa = db.siswa.map((s) => {
         let totalSkor = 0, jmlTerisi = 0;
-        const nilaiPerM = mapelListFinal.map((m, mi) => {
+        const detailPerM = mapelListFinal.map((m, mi) => {
           const r = hitungRekapMapelDN(db, m, s.id);
+          const baseIdx = mi * 3;
+          if (typeof r.rataSumatif === 'number') statPerKolom[baseIdx].push(r.rataSumatif);
+          if (typeof r.nilaiSas === 'number') statPerKolom[baseIdx + 1].push(r.nilaiSas);
           if (typeof r.nilaiAkhir === 'number') {
             totalSkor += r.nilaiAkhir;
             jmlTerisi++;
-            statPerMapel[mi].push(r.nilaiAkhir);
+            statPerKolom[baseIdx + 2].push(r.nilaiAkhir);
           }
-          return r.nilaiAkhir;
-        });        const rataNum = jmlTerisi ? (totalSkor / jmlTerisi) : -1;
+          return { sum: r.rataSumatif, sas: r.nilaiSas, na: r.nilaiAkhir };
+        });
+        const rataNum = jmlTerisi ? (totalSkor / jmlTerisi) : -1;
         if (jmlTerisi) {
           statJumlah.push(totalSkor);
           statRata.push(Number(rataNum.toFixed(1)));
         }
-        return { siswa: s, nilaiPerM, totalSkor, jmlTerisi, rataNum };
+        return { siswa: s, detailPerM, totalSkor, jmlTerisi, rataNum };
       });
 
       const urutanSkor = [...dataHitungSiswa]
@@ -2478,7 +2483,11 @@ function viewDaftarNilaiBuiltIn() {
 
       const rowsLegerSemua = dataHitungSiswa.length ? dataHitungSiswa.map((d, idx) => {
         const s = d.siswa;
-        const kolomMapel = d.nilaiPerM.map(val => `<td style="text-align:center;font-weight:600;">${val}</td>`).join('');
+        const kolomMapel = d.detailPerM.map(item =>
+          `<td style="text-align:center;color:#334155;">${item.sum}</td>` +
+          `<td style="text-align:center;color:#991b1b;background:#fff5f5;">${item.sas}</td>` +
+          `<td style="text-align:center;font-weight:800;background:#eff6ff;color:#1e3a8a;">${item.na}</td>`
+        ).join('');
         const rataSemua = d.jmlTerisi ? d.rataNum.toFixed(1) : '-';
         const rankIdx = d.jmlTerisi ? (urutanSkor.findIndex(x => x.totalSkor === d.totalSkor && x.rataNum === d.rataNum) + 1) : 0;
         const rankTampil = rankIdx > 0 ? `<span style="background:#dbeafe;color:#1e40af;padding:2px 8px;border-radius:6px;font-weight:800;">${rankIdx}</span>` : '-';
@@ -2486,7 +2495,7 @@ function viewDaftarNilaiBuiltIn() {
         const abs = db.absensiLeger[s.id] || { s: '', i: '', a: '' };
         const inpAbs = (kodeKey, val) => `<input type="number" min="0" max="99" value="${escapeHtml(String(val ?? ''))}" style="width:42px;text-align:center;padding:3px;border:1px solid #cbd5e1;border-radius:5px;font-weight:700;" onchange="const d=ensureDNStore(); if(!d.absensiLeger)d.absensiLeger={}; if(!d.absensiLeger['${s.id}'])d.absensiLeger['${s.id}']={s:'',i:'',a:''}; d.absensiLeger['${s.id}']['${kodeKey}']=this.value; saveState();">`;
 
-        return `<tr>` +
+        return '<tr>' +
           `<td style="text-align:center;">${idx + 1}</td>` +
           `<td><strong>${escapeHtml(s.nama)}</strong></td>` +
           `${kolomMapel}` +
@@ -2496,15 +2505,15 @@ function viewDaftarNilaiBuiltIn() {
           `<td style="text-align:center;padding:3px;">${inpAbs('s', abs.s)}</td>` +
           `<td style="text-align:center;padding:3px;">${inpAbs('i', abs.i)}</td>` +
           `<td style="text-align:center;padding:3px;">${inpAbs('a', abs.a)}</td>` +
-        `</tr>`;
-      }).join('') : `<tr><td colspan="${mapelListFinal.length + 8}" style="text-align:center;padding:18px;">Silakan isi data siswa terlebih dahulu.</td></tr>`;
+          '</tr>';
+      }).join('') : `<tr><td colspan="${(mapelListFinal.length * 3) + 8}" style="text-align:center;padding:18px;">Silakan isi data siswa terlebih dahulu.</td></tr>`;
 
       const buatBarisStat = (label, bg, fnHitung) => {
         if (!db.siswa.length) return '';
-        const tdsMapel = statPerMapel.map(arr => `<td style="text-align:center;font-weight:700;">${arr.length ? fnHitung(arr) : '-'}</td>`).join('');
+        const tdsMapel = statPerKolom.map(arr => `<td style="text-align:center;font-weight:700;">${arr.length ? fnHitung(arr) : '-'}</td>`).join('');
         const tdJml = statJumlah.length ? fnHitung(statJumlah) : '-';
         const tdRata = statRata.length ? fnHitung(statRata) : '-';
-        return `<tr style="background:${bg};font-weight:700;"><td colspan="2" style="text-align:right;">${label}</td>${tdsMapel}<td style="text-align:center;">${tdJml}</td><td style="text-align:center;">${tdRata}</td><td colspan="4" style="text-align:center;">-</td></tr>`;
+        return `<tr style="background:${bg};font-weight:700;"><td colspan="2" style="text-align:right;">${label}</td>${tdsMapel}<td style="text-align:center;">${tdJml}</td><td style="text-align:center;">${tdRata}</td><td colspan="4"></td></tr>`;
       };
 
       const barisRekapBawah =
@@ -2512,19 +2521,25 @@ function viewDaftarNilaiBuiltIn() {
         buatBarisStat('Nilai Tertinggi', '#ecfdf5', arr => Math.max(...arr)) +
         buatBarisStat('Nilai Terendah', '#fef2f2', arr => Math.min(...arr));
 
-      const thMapelSemua = mapelListFinal.map(m => `<th rowspan="2" style="min-width:95px;text-align:center;background:#0f4c81;color:#fff;font-size:11.5px;">${escapeHtml(m)}</th>`).join('');
-      kontenTabel = panelCentangMapelLeger +`<div style="margin-bottom:8px;font-size:12.5px;color:#1e3a8a;"><b>Leger Nilai Akhir Rapor Semua Mata Pelajaran (Kelas ${escapeHtml(kelasLeger)} Semester ${escapeHtml(appState.context.semester)})</b></div>` +
+      const thMapelGrup = mapelListFinal.map(m => `<th colspan="3" style="text-align:center;background:#0f4c81;color:#fff;font-size:11.5px;border-left:1px solid #38bdf8;">${escapeHtml(m)}</th>`).join('');
+      const thSubMapel = mapelListFinal.map(() =>
+        `<th style="width:46px;text-align:center;background:#1e40af;color:#fff;font-size:10.5px;border-left:1px solid #38bdf8;" title="Rata-Rata Sumatif (TP & BAB)">Sum</th>` +
+        `<th style="width:46px;text-align:center;background:#991b1b;color:#fff;font-size:10.5px;" title="Nilai Sumatif Akhir Semester">SAS</th>` +
+        `<th style="width:48px;text-align:center;background:#1d4ed8;color:#fff;font-size:10.5px;" title="Nilai Akhir Rapor">NA</th>`
+      ).join('');
+
+      kontenTabel = panelCentangMapelLeger + `<div style="margin-bottom:8px;font-size:12.5px;color:#1e3a8a;"><b>Leger Nilai Akhir Rapor Semua Mata Pelajaran (Kelas ${escapeHtml(kelasLeger)} Semester ${escapeHtml(semLeger)})</b> — Rincian: <b>Sum</b> (Sumatif TP/BAB), <b>SAS</b>, dan <b>NA</b> (Nilai Akhir)</div>` +
         `<div class="table-wrap"><table><thead>` +
         `<tr><th rowspan="2" style="width:45px;background:#1e3a8a;color:#fff;">No</th>` +
         `<th rowspan="2" style="min-width:190px;text-align:left;background:#1e3a8a;color:#fff;">Nama Peserta Didik</th>` +
-        `${thMapelSemua}` +
-        `<th rowspan="2" style="width:80px;background:#b45309;color:#fff;">Jumlah</th>` +
-        `<th rowspan="2" style="width:80px;background:#166534;color:#fff;">Rata-rata</th>` +
-        `<th rowspan="2" style="width:75px;background:#1d4ed8;color:#fff;">Ranking</th>` +
+        `${thMapelGrup}` +
+        `<th rowspan="2" style="width:75px;background:#b45309;color:#fff;">Jumlah</th>` +
+        `<th rowspan="2" style="width:75px;background:#166534;color:#fff;">Rata-rata</th>` +
+        `<th rowspan="2" style="width:70px;background:#1d4ed8;color:#fff;">Ranking</th>` +
         `<th colspan="3" style="background:#334155;color:#fff;text-align:center;">Absensi</th></tr>` +
-        `<tr><th style="width:48px;background:#475569;color:#fff;text-align:center;">S</th>` +
-        `<th style="width:48px;background:#475569;color:#fff;text-align:center;">I</th>` +
-        `<th style="width:48px;background:#475569;color:#fff;text-align:center;">A</th></tr>` +
+        `<tr>${thSubMapel}<th style="width:45px;background:#475569;color:#fff;text-align:center;">S</th>` +
+        `<th style="width:45px;background:#475569;color:#fff;text-align:center;">I</th>` +
+        `<th style="width:45px;background:#475569;color:#fff;text-align:center;">A</th></tr>` +
         `</thead><tbody>${rowsLegerSemua}${barisRekapBawah}</tbody></table></div>`;
     }
 
@@ -3246,33 +3261,35 @@ function hitungRekapMapelDN(db, mapelNama, siswaId) {
     }
   });
 
-  // Tambahkan nilai SAS jika diisi
-  const vSas = parseFloat(ns['sas_utama']);
-  if (!isNaN(vSas)) daftarSum.push(vSas);
-
-  const rataSumatifNum = daftarSum.length
+   // Pisahkan rata-rata Sumatif (TP & BAB) dengan Nilai SAS
+  const rataSumatifOnly = daftarSum.length
     ? (daftarSum.reduce(function(a, b) { return a + b; }, 0) / daftarSum.length)
     : null;
 
-  // Nilai Akhir Rapor murni dari Rata-rata Sumatif
-  const nilaiAkhir = rataSumatifNum !== null ? Math.round(rataSumatifNum) : null;
+  const vSas = parseFloat(ns['sas_utama']);
+  const nilaiSasNum = !isNaN(vSas) ? vSas : null;
+
+  const kompAkhir = [rataSumatifOnly, nilaiSasNum].filter(function(x) { return x !== null; });
+  const nilaiAkhir = kompAkhir.length
+    ? Math.round(kompAkhir.reduce(function(a, b) { return a + b; }, 0) / kompAkhir.length)
+    : null;
 
   // Susun Deskripsi Otomatis Kurikulum Merdeka
   let deskripsi = '-';
   if (nilaiAkhir !== null) {
     const target = tpTertinggi ? tpTertinggi.label : (listTP[0] ? (listTP[0].label || listTP[0].kode).toLowerCase() : 'materi pembelajaran');
     if (nilaiAkhir >= 85) deskripsi = 'Menunjukkan penguasaan sangat baik dalam ' + target + '.';
-    else if (nilaiAkhir >= 75) deskripsi = 'Menunjukkan penguasaan baik dalam ' + target + '.';
+    else if (nilaiAkhir >= 66) deskripsi = 'Menunjukkan penguasaan baik dalam ' + target + '.';
     else deskripsi = 'Perlu bimbingan lebih lanjut dalam ' + target + '.';
 
-    if (tpTerendah && tpTertinggi && tpTerendah.label !== tpTertinggi.label && tpTerendah.nilai < 75) {
+    if (tpTerendah && tpTertinggi && tpTerendah.label !== tpTertinggi.label && tpTerendah.nilai < 66) {
       deskripsi += ' Perlu bimbingan lebih lanjut dalam ' + tpTerendah.label + '.';
     }
   }
 
   return {
-    rataSumatif: rataSumatifNum !== null ? rataSumatifNum.toFixed(1) : '-',
-    nilaiSas: !isNaN(vSas) ? vSas : '-',
+    rataSumatif: rataSumatifOnly !== null ? Math.round(rataSumatifOnly) : '-',
+    nilaiSas: nilaiSasNum !== null ? Math.round(nilaiSasNum) : '-',
     nilaiAkhir: nilaiAkhir !== null ? nilaiAkhir : '-',
     deskripsi: deskripsi
   };
