@@ -2665,7 +2665,9 @@ function viewDaftarNilaiBuiltIn() {
         `<tr>${thNoSoal}</tr>` +
         `<tr>${thBobotSoal}</tr>` +
         `</thead><tbody>${rowsAnalisis}${rekapButirHtml}</tbody></table></div>`;
-       } else {
+          }
+    if (modeSasSub === 'remedial_sas') {
+
       if (!cfgSas.remedialData) cfgSas.remedialData = {};
       const kkmLokal = Number(cfgSas.kktp) || getBatasKktpMenu6(kelas, sem, mapel);
       let totalMaxSemuaSoal = 0;
