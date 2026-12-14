@@ -7260,17 +7260,59 @@ window.susunMateriAjarDenganGemini = async function() {
         if (filtered.length) chosenAtps = filtered;
       }
 
-      const generated = buildAsesmenPackage(mode, chosenAtps, cfg);
+     const histKeyView = getAsesmenHistoryKey(mode, chosenAtps);
+  const histListView = getAsesmenHistoryList(histKeyView);
 
-      return `
-        <div class="card">
-          <div class="card-header no-print">
-                   <div class="card-title">${titleDoc}</div>
+  let generated = buildAsesmenPackage(mode, chosenAtps, cfg);
+  const updatedHistList = getAsesmenHistoryList(histKeyView);
+  const totalVersi = updatedHistList.length;
+  const sisaKuota = Math.max(0, 5 - totalVersi);
+
+  if (typeof window._asesmenActiveVersionIdx === 'number' && updatedHistList[window._asesmenActiveVersionIdx] && !window._forceRebuildAsesmen) {
+    generated = updatedHistList[window._asesmenActiveVersionIdx];
+  }
+  const versiAktifNo = (typeof window._asesmenActiveVersionIdx === 'number' && updatedHistList[window._asesmenActiveVersionIdx])
+    ? (window._asesmenActiveVersionIdx + 1)
+    : totalVersi;
+
+  let bannerIntegrasiSas = '';
+  if (mode === 'sas') {
+    const sumberTpBab = kumpulkanBankSoalTpBabUntukSas();
+    const totalButirTpBab = sumberTpBab.reduce((acc, s) => acc + s.paket.kisiRows.length, 0);
+    bannerIntegrasiSas = sumberTpBab.length
+      ? `<div class="no-print" style="background:#eff6ff;border:1.5px solid #93c5fd;border-radius:10px;padding:10px 12px;margin-bottom:10px;font-size:12px;color:#1e3a8a;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+          <div>🔗 <b>Terhubung dengan Bank Soal TP &amp; Bab:</b> Ditemukan <b>${sumberTpBab.length} paket soal</b> (${totalButirTpBab} butir soal) yang telah dibuat pada <b>Asesmen TP &amp; Bab</b> untuk mapel ini dan otomatis dijadikan acuan cakupan TP pada SAS.</div>
+          <button type="button" class="btn btn-sm" style="background:#1d4ed8;color:#fff;font-weight:700;" onclick="const sList=kumpulkanBankSoalTpBabUntukSas(); const g=appState.savedAsesmenMap; const k=Object.keys(g).find(x=>x.includes('_sas_')); if(k && sList.length){ let htmlGabung=''; let kisiGabung=[]; let kunciGabung=[]; let skorGabung=0; sList.forEach(item=>{ htmlGabung += '<div style=\\'margin:10px 0 6px;padding:4px 8px;background:#dbeafe;font-weight:800;font-size:11.5px;border-radius:5px;\\'>📌 Sumber: '+item.jenis+'</div>' + item.paket.naskahHtml; kisiGabung = kisiGabung.concat(item.paket.kisiRows); kunciGabung = kunciGabung.concat(item.paket.kunciRows); skorGabung += (item.paket.totalSkorMaks||0); }); g[k]={ kisiRows:kisiGabung, naskahHtml:htmlGabung, kunciRows:kunciGabung, totalSkorMaks:skorGabung }; saveState(); renderCurrentMenu(); alert('Berhasil menggabungkan '+kisiGabung.length+' butir soal dari Asesmen TP & Bab ke naskah SAS!'); }">📥 Gabungkan Langsung Butir Soal TP &amp; Bab ke SAS</button>
+        </div>`
+      : `<div class="no-print" style="background:#fefce8;border:1px solid #fde047;border-radius:10px;padding:8px 12px;margin-bottom:10px;font-size:12px;color:#854d0e;">💡 <b>Info Sinkronisasi SAS:</b> Belum ada paket soal yang dibuat di Menu Asesmen TP / Bab untuk mapel ini. Jika Anda sudah membuat soal di Asesmen TP atau Bab, butir soalnya dapat langsung ditarik ke sini.</div>`;
+  }
+
+  const tabsRiwayatHtml = totalVersi > 0 ? `
+    <div class="no-print" style="background:#f8fafc;border:1.5px solid #cbd5e1;border-radius:10px;padding:9px 12px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+      <div style="font-size:12px;color:#0f172a;">
+        📊 <b>Status Pembuatan Soal:</b> Anda sudah membuat soal sebanyak <b>${totalVersi} kali</b> (Sisa kuota: <b>${sisaKuota} kali</b> dari maksimal 5 kali).
+        ${window._asesmenNotifMsg ? `<div style="color:#15803d;margin-top:3px;">${window._asesmenNotifMsg}</div>` : ''}
+      </div>
+      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+        <span style="font-size:11.5px;font-weight:700;color:#475569;">Riwayat Perubahan:</span>
+        ${updatedHistList.map((v, i) => `<button type="button" class="btn btn-sm" style="${versiAktifNo === (i + 1) ? 'background:#0f4c81;color:#fff;font-weight:800;' : 'background:#fff;border:1px solid #94a3b8;color:#334155;'}" onclick="window._asesmenActiveVersionIdx=${i}; window._asesmenNotifMsg=''; renderCurrentMenu();">Versi ${i + 1}</button>`).join('')}
+        ${totalVersi >= 5 ? `<button type="button" class="btn btn-sm" style="background:#fee2e2;color:#b91c1c;border:1px solid #fca5a5;font-weight:700;" onclick="if(confirm('Reset riwayat 5 versi soal untuk materi ini agar bisa membuat ulang dari awal?')){ delete appState.asesmenHistoryMap['${histKeyView}']; window._asesmenActiveVersionIdx=0; window._asesmenNotifMsg=''; saveState(); renderCurrentMenu(); }">Reset Kuota</button>` : ''}
+      </div>
+    </div>
+  ` : '';
+
+  return `
+    <div class="card">
+      <div class="card-header no-print">
+        <div class="card-title">${titleDoc}</div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <button type="button" class="btn btn-sm" style="background:#0284c7;color:#fff;font-weight:700;" onclick="window._forceRebuildAsesmen=true; renderCurrentMenu(); window._forceRebuildAsesmen=false;">🔄 Buat Ulang Soal</button>
+          <button type="button" class="btn btn-sm" ${totalVersi >= 5 ? 'disabled style="background:#94a3b8;color:#fff;font-weight:700;cursor:not-allowed;" title="Batas maksimal 5 kali pembuatan soal telah tercapai"' : 'style="background:#0284c7;color:#fff;font-weight:700;"'} onclick="if(getAsesmenHistoryList('${histKeyView}').length>=5){ alert('Batas maksimal 5 kali pembuatan soal telah tercapai!'); return; } window._forceRebuildAsesmen=true; renderCurrentMenu(); window._forceRebuildAsesmen=false;">🔄 Buat Ulang Soal (${totalVersi}/5)</button>
           <button type="button" class="btn btn-yellow" onclick="window.print()">Cetak Kisi-Kisi, Soal &amp; Kunci Jawaban</button>
         </div>
-          </div>
+      </div>
+      ${tabsRiwayatHtml}
+      ${bannerIntegrasiSas}
+
 
           <div class="no-print" style="background:#f0fdf4;padding:16px;border-radius:14px;border:1.5px solid #16a34a;margin-bottom:18px;">
             ${selectorHtml}
@@ -7482,6 +7524,32 @@ window.susunMateriAjarDenganGemini = async function() {
     function cleanBabPrefix(text) {
       return String(text || '').replace(/^Bab\s*\d+\s*:\s*/i, '').trim();
     }
+function getAsesmenHistoryKey(mode, chosenAtps) {
+  const tpIdsSig = (chosenAtps || []).map(a => a.id).join('_') || 'default';
+  return `${appState.context.kelas}_${appState.context.semester}_${appState.context.mapel}_${mode}_${tpIdsSig}`;
+}
+
+function getAsesmenHistoryList(histKey) {
+  if (!appState.asesmenHistoryMap) appState.asesmenHistoryMap = {};
+  if (!Array.isArray(appState.asesmenHistoryMap[histKey])) appState.asesmenHistoryMap[histKey] = [];
+  return appState.asesmenHistoryMap[histKey];
+}
+
+function kumpulkanBankSoalTpBabUntukSas() {
+  const prefix = `${appState.context.kelas}_${appState.context.semester}_${appState.context.mapel}_`;
+  const mapSaved = appState.savedAsesmenMap || {};
+  const daftarSumber = [];
+  Object.keys(mapSaved).forEach(k => {
+    if (k.startsWith(prefix) && (k.includes('_tp_') || k.includes('_bab_'))) {
+      const jenis = k.includes('_tp_') ? 'Asesmen TP' : 'Asesmen Bab';
+      const pkt = mapSaved[k];
+      if (pkt && Array.isArray(pkt.kisiRows) && pkt.kisiRows.length) {
+        daftarSumber.push({ key: k, jenis, paket: pkt });
+      }
+    }
+  });
+  return daftarSumber;
+}
 
     function buildAsesmenPackage(mode, chosenAtps, cfg) {
        const tpIdsSig = (chosenAtps || []).map(a => a.id).join('_');
@@ -7758,10 +7826,24 @@ window.susunMateriAjarDenganGemini = async function() {
         }
       }
 
-        const hasilPaket = { kisiRows, naskahHtml, kunciRows, totalSkorMaks };
+         const hasilPaket = { kisiRows, naskahHtml, kunciRows, totalSkorMaks, createdAt: new Date().toLocaleString('id-ID') };
   appState.savedAsesmenMap[asesmenCacheKey] = hasilPaket;
+
+  const histKey = getAsesmenHistoryKey(mode, chosenAtps);
+  const histList = getAsesmenHistoryList(histKey);
+  if (window._forceRebuildAsesmen || histList.length === 0) {
+    if (histList.length < 5) {
+      histList.push(Object.assign({}, hasilPaket, { versi: histList.length + 1, cacheKey: asesmenCacheKey }));
+      window._asesmenActiveVersionIdx = histList.length - 1;
+      if (window._forceRebuildAsesmen) {
+        const sisa = 5 - histList.length;
+        window._asesmenNotifMsg = `✅ Anda sudah membuat soal sebanyak <b>${histList.length} kali</b> (Sisa kuota pembuatan: <b>${sisa} kali</b> dari maksimal 5 kali).`;
+      }
+    }
+  }
   if (typeof saveState === 'function') saveState();
   return hasilPaket;
+
 
     }
 
