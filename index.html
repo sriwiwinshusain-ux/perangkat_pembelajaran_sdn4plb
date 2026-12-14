@@ -3296,19 +3296,87 @@ function dnExportCSV() {
   const mapel = String(appState.context.mapel || 'Mapel');
   const kelas = String(appState.context.kelas || '1');
   const sem = String(appState.context.semester || '1');
+  const menuUtama = window._dnMenuUtama || 'asesmen_tp';
+  const jenisNilai = window._dnJenisNilai || 'formatif';
+  const modeSasSub = window._dnModeSasSub || 'rekap_sas';
   const nilaiMapel = db.nilai[mapel] || {};
-  let csv = 'No,NIS,Nama Peserta Didik,L/P,Rincian Nilai\n';
+  const { listTP } = getSumberTPDanBabDN(kelas, sem, mapel);
+
+  let headers = ['No', 'Nama Siswa', 'Jenis Kelamin', 'NISN'];
+  let colKeys = [];
+  let labelFile = 'Nilai';
+  let isAnalisisSas = false;
+  let cfgSas = null;
+  let jmlSoalSas = 20;
+
+  if (menuUtama === 'sas' && modeSasSub === 'analisis_butir') {
+    isAnalisisSas = true;
+    labelFile = 'Analisis_Butir_SAS';
+    if (!db.analisisSas) db.analisisSas = {};
+    if (!db.analisisSas[mapel]) db.analisisSas[mapel] = { jmlSoal: 20, maxSkor: {}, skorSiswa: {} };
+    cfgSas = db.analisisSas[mapel];
+    jmlSoalSas = Math.max(5, Math.min(40, Number(cfgSas.jmlSoal) || 20));
+    for (let q = 1; q <= jmlSoalSas; q++) {
+      headers.push(String(q));
+    }
+  } else if (menuUtama === 'sas') {
+    labelFile = 'Nilai_SAS';
+    headers.push('Nilai SAS');
+    colKeys = ['sas_utama'];
+  } else if (menuUtama === 'asesmen_tp' && jenisNilai === 'sumatif') {
+    labelFile = 'Asesmen_TP_Sumatif';
+    const tpArr = listTP.length ? listTP : [{ kode: 'TP.1' }];
+    tpArr.forEach(tp => {
+      headers.push(tp.kode);
+      colKeys.push('tp::' + tp.kode + '__s_' + tp.kode);
+    });
+  } else {
+    labelFile = jenisNilai === 'formatif' ? 'Asesmen_TP_Formatif' : 'Asesmen_BAB';
+    const chk = getDNCheckedSet(menuUtama, mapel, []);
+    const pfx = (chk.selected && chk.selected[0]) ? (chk.selected[0] + '__') : '';
+    if (jenisNilai === 'formatif') {
+      headers.push('Tugas 1', 'Tugas 2', 'Praktik 1', 'Praktik 2', 'Proyek 1', 'Proyek 2');
+      colKeys = [1, 2, 3, 4, 5, 6].map(n => pfx + 'f_' + n);
+    } else {
+      const tpArr = listTP.length ? listTP : [{ kode: 'TP.1' }];
+      tpArr.forEach(tp => {
+        headers.push(tp.kode);
+        colKeys.push(pfx + 's_' + tp.kode);
+      });
+    }
+  }
+
+  const sep = ';';
+  const rowsOut = [headers.join(sep)];
   db.siswa.forEach((s, i) => {
-    const ns = nilaiMapel[s.id] || {};
-    const rincian = Object.entries(ns).map(([k, v]) => k.replace(/^[fs]_/, '') + ':' + v).join(' | ');
-    csv += `${i + 1},"${s.nis || ''}","${s.nama}","${s.jk || 'L'}","${rincian}"\n`;
+    const baris = [
+      String(i + 1),
+      `"${String(s.nama || '').replace(/"/g, '""')}"`,
+      s.jk === 'P' ? 'Perempuan' : 'Laki-laki',
+      `"${String(s.nis || '-').replace(/"/g, '""')}"`
+    ];
+    if (isAnalisisSas) {
+      const sSkor = (cfgSas && cfgSas.skorSiswa && cfgSas.skorSiswa[s.id]) ? cfgSas.skorSiswa[s.id] : {};
+      for (let q = 1; q <= jmlSoalSas; q++) {
+        baris.push(sSkor[q] !== undefined && sSkor[q] !== '' ? String(sSkor[q]) : '');
+      }
+    } else {
+      const ns = nilaiMapel[s.id] || {};
+      colKeys.forEach(k => {
+        baris.push(ns[k] !== undefined && ns[k] !== '' ? String(ns[k]) : '');
+      });
+    }
+    rowsOut.push(baris.join(sep));
   });
-  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+
+  const csvContent = '\uFEFF' + rowsOut.join('\r\n');
+  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = `Daftar_Nilai_Kelas${kelas}_Sem${sem}_${mapel.replace(/\s+/g,'_')}.csv`;
+  a.download = `Template_${labelFile}_Kls${kelas}_Sem${sem}_${mapel.replace(/\s+/g, '_')}.csv`;
   a.click();
 }
+
 
     /* --------------------------------------------------------------------------
        MENU 10: PROGRAM KOKURIKULER (UNGGAH GAMBAR, BACA OTOMATIS KE TABEL ANALISIS,
