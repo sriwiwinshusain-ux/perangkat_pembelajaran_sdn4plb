@@ -2296,7 +2296,7 @@ function viewDaftarNilaiBuiltIn() {
         ];
 
     Object.keys(db.nilai || {}).forEach(m => {
-      if (m && !semuaMapelTersedia.includes(m)) semuaMapelTersedia.push(m);
+       if (m && !String(m).startsWith('sw_') && !semuaMapelTersedia.includes(m)) semuaMapelTersedia.push(m);
     });
 
     if (!appState.legerMapelAktif) appState.legerMapelAktif = {};
