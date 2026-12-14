@@ -3442,16 +3442,31 @@ function dnExportCSV() {
   else if (menuUtama === 'sas') labelFile = 'SAS_' + modeSasSub;
   else labelFile = menuUtama + '_' + jenisNilai + '_' + mapel;
 
-  const sep = ';';
+   const sep = ';';
   const rowsOut = [];
-  const trList = tabelAktif.querySelectorAll('tr');
+  const trList = Array.from(tabelAktif.querySelectorAll('tr'));
+  const pendingRowspan = {};
 
   trList.forEach(tr => {
-    const cells = tr.querySelectorAll('th, td');
+    const cells = Array.from(tr.querySelectorAll('th, td'));
     if (!cells.length) return;
     const baris = [];
+    let cIdx = 0;
+
+    const isiSlotRowspan = () => {
+      while (pendingRowspan[cIdx] && pendingRowspan[cIdx] > 0) {
+        baris.push('""');
+        pendingRowspan[cIdx]--;
+        cIdx++;
+      }
+    };
+
+    isiSlotRowspan();
+
     cells.forEach(cell => {
       if (cell.classList && cell.classList.contains('no-print')) return;
+      isiSlotRowspan();
+
       const inp = cell.querySelector('input, select');
       let teks = '';
       if (inp) {
@@ -3461,12 +3476,20 @@ function dnExportCSV() {
       } else {
         teks = (cell.innerText || cell.textContent || '').replace(/\s+/g, ' ').trim();
       }
-      const span = Math.max(1, parseInt(cell.getAttribute('colspan') || '1', 10));
-      baris.push(`"${String(teks).replace(/"/g, '""')}"`);
-      for (let k = 1; k < span; k++) {
-        baris.push('""');
+
+      const cSpan = Math.max(1, parseInt(cell.getAttribute('colspan') || '1', 10));
+      const rSpan = Math.max(1, parseInt(cell.getAttribute('rowspan') || '1', 10));
+
+      for (let k = 0; k < cSpan; k++) {
+        baris.push(k === 0 ? `"${String(teks).replace(/"/g, '""')}"` : '""');
+        if (rSpan > 1) {
+          pendingRowspan[cIdx] = rSpan - 1;
+        }
+        cIdx++;
       }
     });
+
+    isiSlotRowspan();
     if (baris.length) rowsOut.push(baris.join(sep));
   });
 
