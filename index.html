@@ -4871,10 +4871,10 @@ function dnExportCSV() {
                   <th style="width:40px;">No</th>
                   <th style="width:95px;">Kode TP</th>
                   <th>Tujuan Pembelajaran</th>
-                  <th>Perlu Bimbingan (0 - 60)</th>
-                  <th>Cukup (61 - 74)</th>
-                  <th>Baik / Tuntas (75 - 87)</th>
-                  <th>Sangat Baik (88 - 100)</th>
+                                <th>Perlu Bimbingan (0 - 40)</th>
+              <th>Cukup (41 - 65)</th>
+              <th>Baik / Tuntas (66 - 85)</th>
+              <th>Sangat Baik (86 - 100)</th>
                   <th class="no-print" style="width:120px;">Aksi</th>
                 </tr>
               </thead>
@@ -4916,10 +4916,10 @@ function dnExportCSV() {
           kelas, semester, mapel,
           kodeTp: a.kodeTp,
           tujuanPembelajaran: a.tujuanPembelajaran,
-          perluBimbingan: '0 - 60 (Belum menguasai konsep dasar, perlu pendampingan khusus)',
-          cukup: '61 - 74 (Menguasai sebagian konsep, masih memerlukan bimbingan)',
-          baik: '75 - 87 (Mampu menerapkan konsep secara mandiri dan tepat - Tuntas)',
-          sangatBaik: '88 - 100 (Mampu menganalisis dan menyimpulkan konsep secara mendalam)'
+               perluBimbingan: '0 - 40 (Belum menguasai konsep dasar, perlu pendampingan khusus)',
+      cukup: '41 - 65 (Menguasai sebagian konsep, masih memerlukan bimbingan)',
+      baik: '66 - 85 (Mampu menerapkan konsep secara mandiri dan tepat - Tuntas)',
+      sangatBaik: '86 - 100 (Mampu menganalisis dan menyimpulkan konsep secara mendalam)'
         });
       });
       saveState();
