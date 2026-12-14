@@ -2886,7 +2886,7 @@ function viewDaftarNilaiBuiltIn() {
     ['<','/div>'].join('')
   );
 }
-    function dnImportExcelCSV(inputEl) {
+   function dnImportExcelCSV(inputEl) {
   const file = inputEl && inputEl.files && inputEl.files[0];
   if (!file) return;
   const db = ensureDNStore();
@@ -2895,20 +2895,149 @@ function viewDaftarNilaiBuiltIn() {
   const mapel = String(appState.context.mapel || 'Pendidikan Pancasila');
   const menuUtama = window._dnMenuUtama || 'asesmen_tp';
   const jenisNilai = window._dnJenisNilai || 'formatif';
+  const modeSasSub = window._dnModeSasSub || 'rekap_sas';
   const { listTP } = getSumberTPDanBabDN(kelas, sem, mapel);
+
+  const normNama = (str) => String(str || '').toLowerCase().replace(/[^a-z0-9\s]/g, '').replace(/\s+/g, ' ').trim();
+
+  const cariSiswaCocok = (rowCells) => {
+    const kandidatTeks = rowCells.slice(0, 4).map(c => normNama(c)).filter(t => t.length >= 3 && !/^\d+$/.test(t));
+    for (const teks of kandidatTeks) {
+      const exact = db.siswa.find(s => {
+        const n = normNama(s.nama);
+        const nis = normNama(s.nis);
+        return (n && (n === teks || n.includes(teks) || teks.includes(n))) || (nis && nis.length >= 4 && nis === teks);
+      });
+      if (exact) return exact;
+
+      const kataExcel = teks.split(' ').filter(w => w.length >= 3);
+      if (kataExcel.length >= 2) {
+        let bestSiswa = null;
+        let bestSkor = 0;
+        db.siswa.forEach(s => {
+          const kataDb = normNama(s.nama).split(' ').filter(w => w.length >= 3);
+          let cocokKata = 0;
+          kataExcel.forEach(kw => {
+            if (kataDb.some(dw => dw === kw || dw.slice(0, 4) === kw.slice(0, 4))) cocokKata++;
+          });
+          const rasio = cocokKata / Math.max(kataExcel.length, kataDb.length);
+          if (rasio >= 0.6 && rasio > bestSkor) {
+            bestSkor = rasio;
+            bestSiswa = s;
+          }
+        });
+        if (bestSiswa) return bestSiswa;
+      }
+    }
+    return null;
+  };
 
   const prosesBarisData = (rows) => {
     if (!Array.isArray(rows) || rows.length < 2) {
       alert('File kosong atau format baris tidak terbaca.');
       return;
     }
+
+    let headerRowIdx = rows.findIndex(r => Array.isArray(r) && r.slice(0, 5).some(c => /^nama(\s|$)/i.test(String(c || '').trim())));
+    if (headerRowIdx < 0) headerRowIdx = 0;
+
+    const headerRow = (rows[headerRowIdx] || []).map(h => String(h || '').trim());
+    const subHeaderRow = (rows[headerRowIdx + 1] || []).map(h => String(h || '').trim());
+
+    let startValCol = headerRow.findIndex((h, idx) => idx >= 1 && (/^(1|tp|nilai|sas|tugas|praktik|proyek)/i.test(h) || /^(1|tp)/i.test(subHeaderRow[idx] || '')));
+    if (startValCol < 0) {
+      const namaColIdx = headerRow.findIndex(h => /^nama/i.test(h));
+      const sampleDataRow = rows.slice(headerRowIdx + 1).find(r => Array.isArray(r) && r.some(c => /^nama/i.test(String(c || '')) === false && String(c || '').trim() !== ''));
+      if (sampleDataRow && namaColIdx >= 0) {
+        for (let c = namaColIdx + 1; c < sampleDataRow.length; c++) {
+          const val = String(sampleDataRow[c] || '').trim();
+          if (val !== '' && !isNaN(parseFloat(val.replace(',', '.')))) {
+            startValCol = c;
+            break;
+          }
+        }
+      }
+    }
+    if (startValCol < 0) startValCol = 2;
+
+    const barisSiswaValid = [];
+    for (let r = headerRowIdx + 1; r < rows.length; r++) {
+      const row = rows[r];
+      if (!Array.isArray(row) || !row.length) continue;
+      const siswaCocok = cariSiswaCocok(row);
+      if (siswaCocok) {
+        barisSiswaValid.push({ row, siswa: siswaCocok });
+      }
+    }
+
+    if (!barisSiswaValid.length) {
+      alert('Tidak ada nama siswa yang cocok dengan Data Master Siswa. Pastikan file memiliki kolom NAMA siswa.');
+      inputEl.value = '';
+      return;
+    }
+
+    if (menuUtama === 'sas' && modeSasSub === 'analisis_butir') {
+      if (!db.analisisSas) db.analisisSas = {};
+      if (!db.analisisSas[mapel]) db.analisisSas[mapel] = { jmlSoal: 20, maxSkor: {}, skorSiswa: {} };
+      const cfgSas = db.analisisSas[mapel];
+
+      let jmlSoalTerdeteksi = 0;
+      for (let c = startValCol; c < Math.max(headerRow.length, subHeaderRow.length); c++) {
+        const h1 = String(headerRow[c] || '').trim();
+        const h2 = String(subHeaderRow[c] || '').trim();
+        if (/^(jumlah|total|skor|na|nilai|rata|ket)/i.test(h1) || /^(jumlah|total|skor|na|nilai|rata|ket)/i.test(h2)) break;
+        if (/^\d+$/.test(h1) || /^\d+$/.test(h2)) {
+          jmlSoalTerdeteksi++;
+        } else if (jmlSoalTerdeteksi > 0) {
+          break;
+        }
+      }
+      if (jmlSoalTerdeteksi < 5) jmlSoalTerdeteksi = Number(cfgSas.jmlSoal) || 20;
+      cfgSas.jmlSoal = Math.min(40, jmlSoalTerdeteksi);
+
+      for (let q = 1; q <= cfgSas.jmlSoal; q++) {
+        let maxKolom = Number(cfgSas.maxSkor[q]) || 1;
+        barisSiswaValid.forEach(({ row }) => {
+          const v = parseFloat(String(row[startValCol + q - 1] ?? '').replace(',', '.'));
+          if (!isNaN(v) && v > maxKolom) maxKolom = Math.ceil(v);
+        });
+        cfgSas.maxSkor[q] = maxKolom;
+      }
+
+      if (!db.nilai[mapel]) db.nilai[mapel] = {};
+      let jmlTerupdate = 0;
+      barisSiswaValid.forEach(({ row, siswa }) => {
+        if (!cfgSas.skorSiswa[siswa.id]) cfgSas.skorSiswa[siswa.id] = {};
+        let totSkor = 0, totMax = 0, adaIsi = false;
+        for (let q = 1; q <= cfgSas.jmlSoal; q++) {
+          const mx = Math.max(1, Number(cfgSas.maxSkor[q]) || 1);
+          totMax += mx;
+          const raw = row[startValCol + q - 1];
+          if (raw !== undefined && raw !== null && String(raw).trim() !== '') {
+            const num = parseFloat(String(raw).replace(',', '.'));
+            if (!isNaN(num) && num >= 0) {
+              const clamped = Math.min(mx, num);
+              cfgSas.skorSiswa[siswa.id][q] = String(clamped);
+              totSkor += clamped;
+              adaIsi = true;
+            }
+          }
+        }
+        if (adaIsi) {
+          if (!db.nilai[mapel][siswa.id]) db.nilai[mapel][siswa.id] = {};
+          db.nilai[mapel][siswa.id]['sas_utama'] = String(Math.round((totSkor / Math.max(1, totMax)) * 100));
+          jmlTerupdate++;
+        }
+      });
+
+      saveState();
+      renderCurrentMenu();
+      alert(`Berhasil meng-import Analisis ${cfgSas.jmlSoal} Butir Soal SAS untuk ${jmlTerupdate} siswa dan otomatis mengisi Nilai SAS!`);
+      inputEl.value = '';
+      return;
+    }
+
     if (!db.nilai[mapel]) db.nilai[mapel] = {};
-    let jmlTerupdate = 0;
-
-    const headerRow = rows[0].map(h => String(h || '').trim().toLowerCase());
-    let startValCol = headerRow.findIndex(h => h.includes('tp') || h.includes('nilai') || h.includes('sas') || h.includes('penilaian') || h === '1');
-    if (startValCol < 0) startValCol = 4;
-
     let targetKeys = [];
     if (menuUtama === 'sas') {
       targetKeys = ['sas_utama'];
@@ -2922,32 +3051,22 @@ function viewDaftarNilaiBuiltIn() {
         : listTP.map(tp => pfx + 's_' + tp.kode);
     }
 
-    for (let r = 1; r < rows.length; r++) {
-      const row = rows[r];
-      if (!row || !row.length) continue;
-      const teksBaris = row.slice(0, 4).map(c => String(c || '').trim().toLowerCase());
-      const siswaCocok = db.siswa.find(s => {
-        const namaLow = String(s.nama || '').trim().toLowerCase();
-        const nisLow = String(s.nis || '').trim().toLowerCase();
-        return (namaLow && teksBaris.some(t => t === namaLow || (t.length > 3 && namaLow.includes(t)))) ||
-               (nisLow && nisLow !== '-' && teksBaris.includes(nisLow));
-      });
-      if (!siswaCocok) continue;
-
-      if (!db.nilai[mapel][siswaCocok.id]) db.nilai[mapel][siswaCocok.id] = {};
+    let jmlTerupdate = 0;
+    barisSiswaValid.forEach(({ row, siswa }) => {
+      if (!db.nilai[mapel][siswa.id]) db.nilai[mapel][siswa.id] = {};
       let adaNilaiBaris = false;
       targetKeys.forEach((keyCol, idxCol) => {
         const rawVal = row[startValCol + idxCol];
         if (rawVal !== undefined && rawVal !== null && String(rawVal).trim() !== '') {
           const num = parseFloat(String(rawVal).replace(',', '.'));
           if (!isNaN(num) && num >= 0 && num <= 100) {
-            db.nilai[mapel][siswaCocok.id][keyCol] = String(num);
+            db.nilai[mapel][siswa.id][keyCol] = String(num);
             adaNilaiBaris = true;
           }
         }
       });
       if (adaNilaiBaris) jmlTerupdate++;
-    }
+    });
 
     saveState();
     renderCurrentMenu();
