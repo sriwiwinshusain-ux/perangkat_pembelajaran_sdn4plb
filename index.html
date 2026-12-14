@@ -7192,27 +7192,56 @@ window.susunMateriAjarDenganGemini = async function() {
             </div>
           </div>
         `;
-      } else if (mode === 'bab') {
-        const activeBab = (atps.some(a => a.id === cfg.babSelected) ? cfg.babSelected : '') || (atps[0] ? atps[0].id : 'default_bab');
-        activeDatumKey = activeBab;
-        const babObj = atps.find(a => a.id === activeBab);
-        activeDatumLabel = babObj ? `Datum / Tanggal Pembuatan Soal (${cleanBabPrefix(babObj.lingkupMateri).slice(0, 28)})` : 'Datum / Tanggal Pembuatan Soal Bab';
-        const currentDatumVal = getActiveAsesmenDatum('bab', activeDatumKey);
+       } else if (mode === 'bab') {
+    const getBabNamaUtama = (item) => {
+      if (item.bab && String(item.bab).trim()) return String(item.bab).trim();
+      const lm = String(item.lingkupMateri || '').trim();
+      const m = lm.match(/^(BAB\s*\d+|UNIT\s*\d+|TEMA\s*\d+|MATERI\s*\d+)/i);
+      if (m) return m[1].toUpperCase().replace(/\s+/g, ' ');
+      return lm.split(/[-:]/)[0].trim() || 'Materi Umum';
+    };
 
-        selectorHtml = `
-          <div class="grid-2" style="gap:12px;align-items:end;">
-            <div class="form-group" style="margin-bottom:0;">
-              <label class="form-label">Pilih Lingkup Materi / Bab</label>
-              <select id="as-bab-select" class="form-control" onchange="appState.asesmenConfig.babSelected=this.value; saveState(); renderCurrentMenu();">
-                ${atps.map(a => `<option value="${a.id}" ${a.id === activeBab ? 'selected' : ''}>${escapeHtml(a.lingkupMateri)}</option>`).join('')}
-              </select>
-            </div>
-            <div class="form-group" style="margin-bottom:0;">
-              <label class="form-label">${escapeHtml(activeDatumLabel)}</label>
-              <input type="text" class="form-control" value="${escapeHtml(currentDatumVal)}" onchange="updateAsesmenDatum('bab', '${escapeHtml(activeDatumKey)}', this.value)" placeholder="Contoh: Pulubala, 18 September 2026" />
-            </div>
-          </div>
-        `;
+    const grupBabMap = new Map();
+    atps.forEach(a => {
+      const namaBab = getBabNamaUtama(a);
+      if (!grupBabMap.has(namaBab)) grupBabMap.set(namaBab, []);
+      grupBabMap.get(namaBab).push(a);
+    });
+    const daftarBabUnik = Array.from(grupBabMap.entries()).map(([namaBab, items]) => ({ namaBab, items }));
+
+    let activeBabNama = cfg.babSelected || '';
+    if (!grupBabMap.has(activeBabNama)) {
+      const foundById = atps.find(a => a.id === activeBabNama);
+      activeBabNama = foundById ? getBabNamaUtama(foundById) : (daftarBabUnik[0] ? daftarBabUnik[0].namaBab : 'default_bab');
+    }
+
+    activeDatumKey = 'bab_' + activeBabNama;
+    const tpDalamBab = grupBabMap.get(activeBabNama) || [];
+    activeDatumLabel = `Datum / Tanggal Pembuatan Soal (${activeBabNama})`;
+    const currentDatumVal = getActiveAsesmenDatum('bab', activeDatumKey);
+
+    const daftarTpBabPreview = tpDalamBab.length
+      ? `<div style="margin-top:8px;padding:8px 10px;background:#fff;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;color:#334155;">
+          <div style="font-weight:800;color:#0f4c81;margin-bottom:4px;">📚 Cakupan Materi &amp; TP pada ${escapeHtml(activeBabNama)} (${tpDalamBab.length} TP digabungkan dalam 1 paket soal):</div>
+          ${tpDalamBab.map(t => `<div style="margin-bottom:2px;">• <b>[${escapeHtml(t.kodeTp)}]</b> ${escapeHtml(t.tujuanPembelajaran)}</div>`).join('')}
+        </div>`
+      : '';
+
+    selectorHtml = `
+      <div class="grid-2" style="gap:12px;align-items:end;">
+        <div class="form-group" style="margin-bottom:0;">
+          <label class="form-label">Pilih Bab yang Diujikan (1 Paket per Bab)</label>
+          <select id="as-bab-select" class="form-control" onchange="appState.asesmenConfig.babSelected=this.value; saveState(); renderCurrentMenu();">
+            ${daftarBabUnik.map(b => `<option value="${escapeHtml(b.namaBab)}" ${b.namaBab === activeBabNama ? 'selected' : ''}>${escapeHtml(b.namaBab)} (${b.items.length} Materi / TP)</option>`).join('')}
+          </select>
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+          <label class="form-label">${escapeHtml(activeDatumLabel)}</label>
+          <input type="text" class="form-control" value="${escapeHtml(currentDatumVal)}" onchange="updateAsesmenDatum('bab', '${escapeHtml(activeDatumKey)}', this.value)">
+        </div>
+      </div>
+      ${daftarTpBabPreview}
+    `;
       } else {
         activeDatumKey = `sas_${kelas}_${semester}_${mapel}`;
         const currentDatumVal = getActiveAsesmenDatum('sas', activeDatumKey);
@@ -7251,9 +7280,23 @@ window.susunMateriAjarDenganGemini = async function() {
       if (mode === 'tp') {
         const found = atps.find(a => a.id === (cfg.tpSelected || (atps[0] && atps[0].id)));
         if (found) chosenAtps = [found];
-      } else if (mode === 'bab') {
-        const found = atps.find(a => a.id === (cfg.babSelected || (atps[0] && atps[0].id)));
-        if (found) chosenAtps = [found];
+     } else if (mode === 'bab') {
+    const getBabNamaUtama = (item) => {
+      if (item.bab && String(item.bab).trim()) return String(item.bab).trim();
+      const lm = String(item.lingkupMateri || '').trim();
+      const m = lm.match(/^(BAB\s*\d+|UNIT\s*\d+|TEMA\s*\d+|MATERI\s*\d+)/i);
+      if (m) return m[1].toUpperCase().replace(/\s+/g, ' ');
+      return lm.split(/[-:]/)[0].trim() || 'Materi Umum';
+    };
+    const daftarBab = Array.from(new Set(atps.map(getBabNamaUtama)));
+    let targetBab = cfg.babSelected || '';
+    if (!daftarBab.includes(targetBab)) {
+      const foundOld = atps.find(a => a.id === targetBab);
+      targetBab = foundOld ? getBabNamaUtama(foundOld) : (daftarBab[0] || '');
+    }
+    const filteredBab = atps.filter(a => getBabNamaUtama(a) === targetBab);
+    if (filteredBab.length) chosenAtps = filteredBab;
+
       } else {
         const checkedIds = cfg.sasCheckedTps && cfg.sasCheckedTps.length ? cfg.sasCheckedTps : atps.map(a => a.id);
         const filtered = atps.filter(a => checkedIds.includes(a.id));
