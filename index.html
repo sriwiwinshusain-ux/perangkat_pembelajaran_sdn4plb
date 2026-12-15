@@ -4873,13 +4873,13 @@ function salinTpERapor(idAtp, btnEl) {
                   <th style="width:160px;">Lingkup Materi</th>
                   <th style="width:95px;">Kode TP</th>
                   <th>Tujuan Pembelajaran</th>
-                                <th class="no-print" style="min-width:250px;background:#0f4c81;color:#fff;">TP Ringkas e-Rapor (Maks. 100 Karakter)</th>
                   <th style="width:80px;">Alokasi</th>
                   <th style="width:180px;">Asesmen (Teknik & Instrumen)</th>
                   <th style="width:165px;">Dimensi Profil Lulusan</th>
                   <th class="no-print" style="width:120px;">Aksi</th>
+                  <th class="no-print" style="min-width:250px;background:#0f4c81;color:#fff;">TP Ringkas e-Rapor (Maks. 100 Karakter)</th>
                 </tr>
-              </thead>
+                </thead>
               <tbody>
                 ${list.length ? list.map((item, idx) => `
                   <tr>
@@ -4888,7 +4888,16 @@ function salinTpERapor(idAtp, btnEl) {
                     <td>${escapeHtml(item.lingkupMateri)}</td>
                     <td><span class="badge badge-green">${escapeHtml(item.kodeTp)}</span></td>
                                    <td>${escapeHtml(item.tujuanPembelajaran)}</td>
-                                                 <td class="no-print" style="background:#f8fafc;vertical-align:top;">
+                                               
+
+                <td><strong>${escapeHtml(String(item.alokasiWaktu || (item.jp ? item.jp + ' JP' : '4 JP')).includes('JP') ? String(item.alokasiWaktu || (item.jp + ' JP')) : (String(item.alokasiWaktu) + ' JP'))}</strong></td>
+                    <td><strong>Teknik:</strong> ${escapeHtml(item.asesmenTeknik)}<br><strong>Instrumen:</strong> ${escapeHtml(item.asesmenInstrumen)}</td>
+                    <td>${escapeHtml(item.profilLulusan)}</td>
+                    <td class="no-print">
+                      <button type="button" class="btn btn-yellow btn-sm" onclick="openATPModal('${item.id}')">Edit</button>
+                      <button type="button" class="btn btn-pink btn-sm" onclick="deleteATP('${item.id}')">Hapus</button>
+                    </td>
+                      <td class="no-print" style="background:#f8fafc;vertical-align:top;">
                 ${(() => {
                   const valERapor = (item.tpERapor !== undefined && item.tpERapor !== null && String(item.tpERapor).trim() !== '')
                     ? String(item.tpERapor).slice(0, 100)
@@ -4902,14 +4911,6 @@ function salinTpERapor(idAtp, btnEl) {
                   `;
                 })()}
               </td>
-
-                <td><strong>${escapeHtml(String(item.alokasiWaktu || (item.jp ? item.jp + ' JP' : '4 JP')).includes('JP') ? String(item.alokasiWaktu || (item.jp + ' JP')) : (String(item.alokasiWaktu) + ' JP'))}</strong></td>
-                    <td><strong>Teknik:</strong> ${escapeHtml(item.asesmenTeknik)}<br><strong>Instrumen:</strong> ${escapeHtml(item.asesmenInstrumen)}</td>
-                    <td>${escapeHtml(item.profilLulusan)}</td>
-                    <td class="no-print">
-                      <button type="button" class="btn btn-yellow btn-sm" onclick="openATPModal('${item.id}')">Edit</button>
-                      <button type="button" class="btn btn-pink btn-sm" onclick="deleteATP('${item.id}')">Hapus</button>
-                    </td>
                   </tr>
                 `).join('') : `<tr><td colspan="10" style="text-align:center;">Belum ada data ATP. Klik "+ Tambah Baris ATP".</td></tr>`}
               </tbody>
