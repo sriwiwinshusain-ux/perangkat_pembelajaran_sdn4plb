@@ -3267,15 +3267,22 @@ function hitungRekapMapelDN(db, mapelNama, siswaId) {
   });
 
   // Hitung murni dari seluruh nilai Sumatif (TP, BAB, dan SAS)
-  const daftarSum = [];
+    const daftarSumTp = [];
+  const daftarSumBab = [];
   let tpTertinggi = null, tpTerendah = null;
 
   Object.keys(ns).forEach(function(k) {
-    const isSumatif = !/(_f_|_f\d+|formatif)/i.test(k) && (k.endsWith('_sam') || k.indexOf('_s_') !== -1 || /sumatif/i.test(k));
-    if (isSumatif) {
+    if (k === 'sas_utama' || /(_f_|_f\d+|formatif)/i.test(k)) return;
+    const isBab = k.endsWith('_sam') || /^bab/i.test(k);
+    const isTp = k.indexOf('_s_') !== -1 || /sumatif/i.test(k);
+    if (isBab || isTp) {
       const val = parseFloat(ns[k]);
       if (!isNaN(val)) {
-        daftarSum.push(val);
+        if (isBab && k.indexOf('_s_') === -1) {
+          daftarSumBab.push(val);
+        } else {
+          daftarSumTp.push(val);
+        }
 
         let kodeCocok = '';
         Object.keys(mapLabelTP).forEach(function(kd) {
@@ -3289,9 +3296,10 @@ function hitungRekapMapelDN(db, mapelNama, siswaId) {
     }
   });
 
-   // Pisahkan rata-rata Sumatif (TP & BAB) dengan Nilai SAS
-  const rataSumatifOnly = daftarSum.length
-    ? (daftarSum.reduce(function(a, b) { return a + b; }, 0) / daftarSum.length)
+  // Prioritas: Jika ada nilai Sumatif BAB, gunakan rata-rata BAB; jika tidak ada, gunakan rata-rata TP
+  const sumberSumatifAktif = daftarSumBab.length > 0 ? daftarSumBab : daftarSumTp;
+  const rataSumatifOnly = sumberSumatifAktif.length
+    ? (sumberSumatifAktif.reduce(function(a, b) { return a + b; }, 0) / sumberSumatifAktif.length)
     : null;
 
   const vSas = parseFloat(ns['sas_utama']);
