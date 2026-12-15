@@ -2879,7 +2879,7 @@ function viewDaftarNilaiBuiltIn() {
       ['<','th rowspan="2" style="width:105px;">Jenis Kelamin<','/th>'].join('') +
       ['<','th rowspan="2" style="width:115px;">NISN<','/th>'].join('') +
       ['<','th colspan="'].join('') + totalSubKolom + ['" style="text-align:center;background:#1e3a8a;color:#fff;">'].join('') + judulGrupNilai + ['<','/th>'].join('') +
-      ['<','th rowspan="2" style="width:95px;background:#dcfce7;color:#1e293b;">Nilai Akhir Rapor<','/th>'].join('') +
+     
       ['<','th rowspan="2" style="min-width:230px;text-align:left;">Deskripsi<','/th>'].join('') +
       ['<','/tr>'].join('') +
       ['<','tr>'].join('') +
@@ -2933,7 +2933,7 @@ function viewDaftarNilaiBuiltIn() {
             return `<td style="text-align:center;padding:3px;"><input type="number" min="0" max="100" value="${ns[km.id] ?? ''}" style="width:68px;text-align:center;padding:4px;border:1px solid #cbd5e1;border-radius:6px;font-weight:700;" onchange="const d=ensureDNStore(); const m=appState.context.mapel; if(!d.nilai[m])d.nilai[m]={}; if(!d.nilai[m]['${s.id}'])d.nilai[m]['${s.id}']={}; d.nilai[m]['${s.id}']['${km.id}']=this.value; saveState(); renderCurrentMenu();"></td>`;
           }).join('') +
           ['<','td style="text-align:center;font-weight:700;background:#eff6ff;">'].join('') + rataSumatif + ['<','/td>'].join('') +
-          ['<','td style="text-align:center;font-weight:700;background:#f0fdf4;font-size:14px;">'].join('') + nilaiRapor + ['<','/td>'].join('') +
+         
           ['<','td style="font-size:12px;">'].join('') + escapeHtml(deskripsi) + ['<','/td>'].join('') +
           ['<','/tr>'].join('');
       }).join('') : ['<','tr><','td colspan="'].join('') + (totalSubKolom + 6) + ['" style="text-align:center;padding:18px;">Silakan isi nama siswa terlebih dahulu pada tombol <','b>👥 Data Master Siswa<','/b>.<','/td><','/tr>'].join('')) +
