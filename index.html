@@ -2550,6 +2550,26 @@ function viewDaftarNilaiBuiltIn() {
     if (!db.analisisSas[mapel]) db.analisisSas[mapel] = { jmlSoal: 20, maxSkor: {}, skorSiswa: {} };
     const cfgSas = db.analisisSas[mapel];
     const jmlSoalSas = Math.max(5, Math.min(40, Number(cfgSas.jmlSoal) || 20));
+    if (cfgSas.remedialData) {
+      let totMaxSync = 0;
+      for (let q = 1; q <= jmlSoalSas; q++) totMaxSync += Math.max(1, Number(cfgSas.maxSkor[q]) || 1);
+      db.siswa.forEach(s => {
+        const rec = cfgSas.remedialData[s.id];
+        if (rec && rec.nilaiRem !== undefined && rec.nilaiRem !== '' && !isNaN(parseFloat(rec.nilaiRem))) {
+          const sSkor = cfgSas.skorSiswa[s.id] || {};
+          let totP = 0, adaB = false;
+          for (let q = 1; q <= jmlSoalSas; q++) {
+            const mx = Math.max(1, Number(cfgSas.maxSkor[q]) || 1);
+            const v = parseFloat(sSkor[q]);
+            if (!isNaN(v)) { totP += Math.min(mx, Math.max(0, v)); adaB = true; }
+          }
+          const baseVal = adaB ? Math.round((totP / Math.max(1, totMaxSync)) * 100) : (Number(nilaiMapel[s.id] && nilaiMapel[s.id]['sas_utama']) || 0);
+          const finVal = Math.max(baseVal, Math.min(100, Math.round(Number(rec.nilaiRem))));
+          if (!nilaiMapel[s.id]) nilaiMapel[s.id] = {};
+          nilaiMapel[s.id]['sas_utama'] = String(finVal);
+        }
+      });
+    }
 
         const barToggleSas = `
       <div class="no-print" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;background:#fef2f2;border:1.5px solid #fca5a5;border-radius:10px;padding:10px 12px;margin-bottom:10px;">
