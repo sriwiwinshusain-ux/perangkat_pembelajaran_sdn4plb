@@ -7353,14 +7353,14 @@ window.susunMateriAjarDenganGemini = async function() {
   ` : '';
 
   return `
-    <div class="card">
-      <div class="card-header no-print">
+         <div class="card-header no-print">
         <div class="card-title">${titleDoc}</div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <button type="button" class="btn btn-sm" ${totalVersi >= 5 ? 'disabled style="background:#94a3b8;color:#fff;font-weight:700;cursor:not-allowed;" title="Batas maksimal 5 kali pembuatan soal telah tercapai"' : 'style="background:#0284c7;color:#fff;font-weight:700;"'} onclick="if(getAsesmenHistoryList('${histKeyView}').length>=5){ alert('Batas maksimal 5 kali pembuatan soal telah tercapai!'); return; } window._forceRebuildAsesmen=true; renderCurrentMenu(); window._forceRebuildAsesmen=false;">🔄 Buat Ulang Soal (${totalVersi}/5)</button>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          <span style="background:${totalVersi >= 5 ? '#fee2e2' : '#e0f2fe'};color:${totalVersi >= 5 ? '#b91c1c' : '#0369a1'};padding:5px 10px;border-radius:7px;font-size:12px;font-weight:800;">✨ Gemini AI: ${totalVersi}/5</span>
           <button type="button" class="btn btn-yellow" onclick="window.print()">Cetak Kisi-Kisi, Soal &amp; Kunci Jawaban</button>
         </div>
       </div>
+
       ${tabsRiwayatHtml}
       ${bannerIntegrasiSas}
 
@@ -7419,7 +7419,7 @@ window.susunMateriAjarDenganGemini = async function() {
           <label class="form-label" style="color:#312e81;font-size:12px;margin-bottom:4px;">✨ Gemini AI Pembuat Soal Otomatis (Soal Unik Sesuai Buku Siswa &amp; TP)</label>
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
             <input type="password" id="inp-gemini-key" class="form-control" style="flex:1;min-width:180px;font-size:12px;" placeholder="Tempel Gemini API Key (AIzaSy...)" value="${escapeHtml(localStorage.getItem('gemini_api_key_sd') || '')}" onchange="localStorage.setItem('gemini_api_key_sd', this.value.trim())" />
-            <button type="button" class="btn btn-blue" id="btn-gen-gemini" style="font-size:12px;padding:6px 12px;" onclick="generateSoalDenganGemini('${mode}')">✨ Susun Soal via Gemini AI</button>
+                      <button type="button" class="btn btn-blue" id="btn-gen-gemini" ${totalVersi >= 5 ? 'disabled style="font-size:12px;padding:6px 12px;background:#94a3b8;cursor:not-allowed;" title="Batas maksimal 5 kali pembuatan soal Gemini AI telah tercapai"' : 'style="font-size:12px;padding:6px 12px;"'} onclick="if(getAsesmenHistoryList('${histKeyView}').length>=5){ alert('Batas maksimal 5 kali pembuatan soal Gemini AI telah tercapai!'); return; } generateSoalDenganGemini('${mode}')">✨ Susun Soal via Gemini AI (${totalVersi}/5)</button>
             ${(appState.geminiAsesmenCache && appState.geminiAsesmenCache[mode + '_' + kelas + '_' + semester + '_' + mapel]) ? `<button type="button" class="btn btn-red" style="font-size:11px;padding:6px 10px;" onclick="hapusCacheGeminiSoal('${mode}')">Reset</button>` : ''}
           </div>
           <div id="status-gemini-soal" style="font-size:11.5px;color:#4338ca;margin-top:4px;font-weight:600;">
@@ -10003,11 +10003,14 @@ window.generateSoalDenganGemini = async function(mode) {
       uraian: hasilParalel.at(1).uraian || []
     };
 
-    if (!appState.geminiAsesmenCache) appState.geminiAsesmenCache = {};
+      if (!appState.geminiAsesmenCache) appState.geminiAsesmenCache = {};
     var cacheKey = mode + '_' + kelas + '_' + semester + '_' + mapel;
     appState.geminiAsesmenCache[cacheKey] = parsed;
+    window._forceRebuildAsesmen = true;
     if (typeof saveState === 'function') saveState();
     if (typeof renderCurrentMenu === 'function') renderCurrentMenu();
+    window._forceRebuildAsesmen = false;
+
 
   } catch (err) {
     if (st) st.textContent = '❌ ' + (err && err.message ? err.message : String(err));
