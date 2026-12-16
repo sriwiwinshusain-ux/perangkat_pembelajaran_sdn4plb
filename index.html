@@ -1780,6 +1780,83 @@ function updateContext(key, val) {
   }
 
     const container = document.getElementById('main-content');
+  window.buatSoalGameGemini = async function() {
+    const apiKey = localStorage.getItem('gemini_api_key_sd') || (document.getElementById('inp-gemini-key') && document.getElementById('inp-gemini-key').value.trim()) || '';
+    if (!apiKey) {
+      alert('API Key Gemini AI belum tersimpan. Silakan masukkan API Key sekali di Menu 13 (Asesmen TP) atau Menu 14 (Asesmen Bab).');
+      return;
+    }
+    const gs = window._gameState || { sumberJenis: 'tp', filterId: 'ALL' };
+    const kls = appState.context.kelas || '5';
+    const sem = appState.context.semester || '1';
+    const mpl = appState.context.mapel || 'Pendidikan Pancasila';
+    const daftarAtp = (appState.atpList || new Array()).filter(a => a.kelas == kls && a.semester == sem && a.mapel === mpl);
+
+    let fokusMateri = 'Semua Tujuan Pembelajaran & Materi ' + mpl + ' Kelas ' + kls + ' Semester ' + sem;
+    if (gs.filterId && gs.filterId !== 'ALL') {
+      if (gs.sumberJenis === 'tp') {
+        const foundTp = daftarAtp.find(a => a.id === gs.filterId);
+        if (foundTp) fokusMateri = 'Tujuan Pembelajaran (' + foundTp.kodeTp + '): ' + foundTp.tujuanPembelajaran + ' (Materi: ' + (foundTp.lingkupMateri || foundTp.bab || '') + ')';
+      } else {
+        fokusMateri = 'Bab / Lingkup Materi: ' + gs.filterId;
+      }
+    } else if (daftarAtp.length) {
+      fokusMateri = daftarAtp.map(a => '[' + a.kodeTp + '] ' + a.tujuanPembelajaran).join('; ');
+    }
+
+    const btn = document.getElementById('btn-game-gemini');
+    if (btn) { btn.disabled = true; btn.innerHTML = '⏳ Gemini AI Sedang Meracik Soal Seru...'; }
+
+    const promptGame = 'Kamu adalah guru SD kreatif dan pembuat kuis cerdas cermat anak SD Kelas ' + kls + ' Semester ' + sem + ' mata pelajaran ' + mpl + '. ' +
+      'Buatlah tepat 10 soal pilihan ganda kuis interaktif yang SANGAT SERU, menarik, menggunakan ilustrasi cerita kehidupan sehari-hari anak SD, tebak peristiwa/tokoh/sikap, dan bahasa ramah anak SD sesuai fokus materi berikut:\n' +
+      fokusMateri + '\n\n' +
+      'Balas HANYA dengan JSON murni tanpa markdown ```json dengan format array persis seperti ini:\n' +
+      '[{"pertanyaan":"...","opsi":["pilihan A","pilihan B","pilihan C","pilihan D"],"kunciIdx":0,"pembahasan":"penjelasan singkat ceria untuk anak SD"}] ' +
+      'Pastikan kunciIdx adalah angka 0, 1, 2, atau 3 yang acak merata.';
+
+    try {
+                  const url = ['https://', 'generativelanguage', 'about:sanitized', encodeURIComponent(apiKey)].join('');
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ contents: [{ parts: [{ text: promptGame }] }] })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error((data.error && data.error.message) || 'Gagal menghubungi Gemini AI');
+      const cand0 = Array.isArray(data.candidates) ? data.candidates.at(0) : null;
+      const part0 = (cand0 && cand0.content && Array.isArray(cand0.content.parts)) ? cand0.content.parts.at(0) : null;
+      let rawText = (part0 && part0.text) ? part0.text : '';
+      rawText = rawText.replace(/```json/gi, '').replace(/```/g, '').trim();
+      const sIdx = rawText.indexOf('[');
+      const eIdx = rawText.lastIndexOf(']');
+      if (sIdx === -1 || eIdx === -1) throw new Error('Format soal AI tidak terbaca');
+      const soalArr = JSON.parse(rawText.slice(sIdx, eIdx + 1));
+
+      const hasilValid = soalArr.filter(x => x && x.pertanyaan && Array.isArray(x.opsi) && x.opsi.length === 4).map(x => ({
+        sumber: '✨ Kuis Seru Gemini AI • ' + mpl,
+        pertanyaan: String(x.pertanyaan).trim(),
+        opsi: x.opsi.map(o => String(o).trim()),
+        kunciIdx: Math.max(0, Math.min(3, Number(x.kunciIdx) || 0)),
+        pembahasan: String(x.pembahasan || 'Hebat! Jawabanmu sesuai dengan materi pembelajaran.').trim()
+      }));
+
+      if (!hasilValid.length) throw new Error('Tidak ada butir soal valid');
+      if (!appState.geminiGameCache) appState.geminiGameCache = {};
+      const cacheKeyGame = kls + '_' + sem + '_' + mpl + '_' + (gs.sumberJenis || 'tp') + '_' + (gs.filterId || 'ALL');
+      appState.geminiGameCache[cacheKeyGame] = hasilValid;
+      if (typeof saveState === 'function') saveState();
+
+      window._gameState.bankAktif = hasilValid;
+      window._gameState.idxSoal = 0;
+      window._gameState.sudahJawab = false;
+      window._gameState.pilihanUser = -1;
+      if (typeof window._playGameSound === 'function') window._playGameSound('benar');
+      renderCurrentMenu();
+    } catch (err) {
+      alert('Gagal membuat soal game Gemini AI: ' + (err && err.message ? err.message : err));
+      if (btn) { btn.disabled = false; btn.innerHTML = '✨ Buat Soal Game Seru via Gemini AI'; }
+    }
+  };
 
   window._playGameSound = function(type) {
     try {
@@ -2031,6 +2108,7 @@ function updateContext(key, val) {
       ['<','div style="display:flex;gap:8px;flex-wrap:wrap;">'].join(''),
       ['<','button type="button" class="btn btn-sm" style="background:', (gs.modeMain === 'roket' ? '#facc15' : 'rgba(255,255,255,0.2)'), ';color:', (gs.modeMain === 'roket' ? '#1e293b' : '#fff'), ';font-weight:800;" onclick="window._gameState.modeMain=\'roket\'; renderCurrentMenu();">🚀 Balap Roket Tim<','/button>'].join(''),
       ['<','button type="button" class="btn btn-sm" style="background:', (gs.modeMain === 'roda' ? '#facc15' : 'rgba(255,255,255,0.2)'), ';color:', (gs.modeMain === 'roda' ? '#1e293b' : '#fff'), ';font-weight:800;" onclick="window._gameState.modeMain=\'roda\'; window._putarRodaSiswa();">🎡 Roda Putar Siswa<','/button>'].join(''),
+      ['<','button type="button" id="btn-game-gemini" class="btn btn-sm" style="background:#10b981;color:#fff;font-weight:800;box-shadow:0 2px 6px rgba(0,0,0,0.2);" onclick="window.buatSoalGameGemini();">✨ Buat Soal Game Seru via Gemini AI<','/button>'].join(''),
       ['<','button type="button" class="btn btn-sm" style="background:#fff;color:#0f4c81;font-weight:700;" onclick="window._gameState.bankAktif=new Array(); window._gameState.skorSiswa={}; window._gameState.skorTim=new Array(0,0,0,0); renderCurrentMenu();">🔄 Reset Game<','/button>'].join(''),
       ['<','/div>'].join(''),
       ['<','/div>'].join(''),
