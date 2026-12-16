@@ -872,7 +872,8 @@
        { id: 'jurnal',       num: 16, label: 'Jurnal Harian Guru' },
   { id: 'supervisi',    num: 17, label: 'Perangkat Supervisi Guru' },
   { id: 'ujian_online', num: 18, label: 'Ujian Online & Rekap Nilai' },
-  { id: 'daftar_nilai', num: 19, label: 'Daftar Nilai & Kokurikuler' }
+  { id: 'daftar_nilai', num: 19, label: 'Daftar Nilai & Kokurikuler' },
+        { id: 'game_edukasi', num: 20, label: '🎮 Game Edukasi (TP & Materi)' }
 ];
 
     function kelasToFase(k) {
@@ -1778,7 +1779,214 @@ function updateContext(key, val) {
     wrapMapel.classList.remove('hidden');
   }
 
-  const container = document.getElementById('main-content');
+    const container = document.getElementById('main-content');
+
+  function kumpulkanSoalGameTpMateri(sumberJenis, filterId) {
+    const kls = appState.context.kelas;
+    const sem = appState.context.semester;
+    const mpl = appState.context.mapel;
+    const prefix = kls + '_' + sem + '_' + mpl + '_';
+    const daftarAtp = (appState.atpList || []).filter(a => a.kelas == kls && a.semester == sem && a.mapel === mpl);
+    const bankSoal = [];
+
+    const savedMap = appState.savedAsesmenMap || {};
+    Object.keys(savedMap).forEach(k => {
+      if (!k.startsWith(prefix)) return;
+      if (sumberJenis === 'tp' && !k.includes('_tp_')) return;
+      if (sumberJenis === 'materi' && !k.includes('_bab_') && !k.includes('_sas_')) return;
+      if (filterId && filterId !== 'ALL' && !k.includes(filterId)) return;
+
+      const pkt = savedMap[k];
+      if (!pkt || !pkt.naskahHtml) return;
+      const tmp = document.createElement('div');
+      tmp.innerHTML = pkt.naskahHtml;
+      const teksGabung = tmp.innerText || tmp.textContent || '';
+      const blokPg = teksGabung.split(/\n(?=\d+\.\s)/);
+      blokPg.forEach(b => {
+        const mPertanyaan = b.match(/^\d+\.\s+([\s\S]+?)(?=\n[Aa]\.\s)/);
+        const mA = b.match(/\n[Aa]\.\s+(.+)/);
+        const mB = b.match(/\n[Bb]\.\s+(.+)/);
+        const mC = b.match(/\n[Cc]\.\s+(.+)/);
+        const mD = b.match(/\n[Dd]\.\s+(.+)/);
+        if (mPertanyaan && mA && mB && mC && mD) {
+          let kunciHuruf = 'A';
+          if (Array.isArray(pkt.kunciRows)) {
+            const noSoal = (b.match(/^(\d+)\./) || [])[1];
+            const foundKunci = pkt.kunciRows.find(r => String(r.no) === String(noSoal));
+            if (foundKunci && foundKunci.kunci) {
+              const h = String(foundKunci.kunci).trim().toUpperCase().charAt(0);
+              if (['A', 'B', 'C', 'D'].includes(h)) kunciHuruf = h;
+            }
+          }
+          bankSoal.push({
+            sumber: k.includes('_tp_') ? 'Bank Soal TP' : 'Bank Soal Materi/Bab',
+            pertanyaan: mPertanyaan[1].trim(),
+            opsi: [mA[1].trim(), mB[1].trim(), mC[1].trim(), mD[1].trim()],
+            kunciIdx: ['A', 'B', 'C', 'D'].indexOf(kunciHuruf),
+            pembahasan: 'Diambil langsung dari paket soal ' + mpl + ' Kelas ' + kls
+          });
+        }
+      });
+    });
+
+    const targetAtp = daftarAtp.filter(a => {
+      if (!filterId || filterId === 'ALL') return true;
+      if (sumberJenis === 'tp') return a.id === filterId || a.kodeTp === filterId;
+      return String(a.lingkupMateri || '').includes(filterId) || String(a.bab || '').includes(filterId);
+    });
+
+    const sumberOtomatis = targetAtp.length ? targetAtp : daftarAtp;
+    sumberOtomatis.forEach((item, idx) => {
+      const tpBersih = String(item.tujuanPembelajaran || '').replace(/^(peserta didik|siswa|murid)\s+(dapat|mampu|bisa)\s+/i, '').trim();
+      const materiNama = String(item.lingkupMateri || item.bab || 'Materi Pokok').trim();
+      const distraktor = sumberOtomatis
+        .filter((_, i) => i !== idx)
+        .map(x => String(x.tujuanPembelajaran || '').replace(/^(peserta didik|siswa|murid)\s+(dapat|mampu|bisa)\s+/i, '').trim())
+        .filter(Boolean);
+      while (distraktor.length < 3) {
+        distraktor.push('Menghafal daftar istilah tanpa memahami penerapannya dalam kehidupan sehari-hari');
+        distraktor.push('Mengabaikan langkah pengamatan dan kerja sama dalam kelompok belajar');
+        distraktor.push('Menyalin jawaban teman tanpa membaca petunjuk kegiatan pembelajaran');
+      }
+      const opsiCampur = [
+        { teks: tpBersih.charAt(0).toUpperCase() + tpBersih.slice(1), benar: true },
+        { teks: distraktor[0].charAt(0).toUpperCase() + distraktor[0].slice(1), benar: false },
+        { teks: distraktor[1].charAt(0).toUpperCase() + distraktor[1].slice(1), benar: false },
+        { teks: distraktor[2].charAt(0).toUpperCase() + distraktor[2].slice(1), benar: false }
+      ].sort(() => Math.random() - 0.5);
+
+      bankSoal.push({
+        sumber: 'TP ' + (item.kodeTp || (idx + 1)) + ' • ' + materiNama,
+        pertanyaan: 'Pada pembelajaran materi "' + materiNama + '" (' + (item.kodeTp || 'TP') + '), kompetensi utama yang harus dikuasai peserta didik adalah...',
+        opsi: opsiCampur.map(o => o.teks),
+        kunciIdx: opsiCampur.findIndex(o => o.benar),
+        pembahasan: 'Sesuai rumusan Tujuan Pembelajaran (' + item.kodeTp + '): ' + item.tujuanPembelajaran
+      });
+    });
+
+    return bankSoal;
+  }
+
+  function viewGameEdukasi() {
+    const kls = appState.context.kelas;
+    const sem = appState.context.semester;
+    const mpl = appState.context.mapel;
+    const daftarAtp = (appState.atpList || []).filter(a => a.kelas == kls && a.semester == sem && a.mapel === mpl);
+    const daftarBabUnik = Array.from(new Set(daftarAtp.map(a => String(a.lingkupMateri || a.bab || 'Materi Umum').trim())));
+    const dbSiswa = (typeof ensureDNStore === 'function' && ensureDNStore().siswa) ? ensureDNStore().siswa : [];
+
+    if (!window._gameState) {
+      window._gameState = {
+        sumberJenis: 'tp',
+        filterId: 'ALL',
+        idxSoal: 0,
+        siswaAktif: dbSiswa[0] ? dbSiswa[0].nama : 'Semua Siswa',
+        skorSiswa: {},
+        sudahJawab: false,
+        pilihanUser: -1,
+        bankAktif: []
+      };
+    }
+    const gs = window._gameState;
+    if (!gs.bankAktif || gs.bankAktif.length === 0) {
+      gs.bankAktif = kumpulkanSoalGameTpMateri(gs.sumberJenis, gs.filterId);
+      gs.idxSoal = 0;
+      gs.sudahJawab = false;
+      gs.pilihanUser = -1;
+    }
+
+    const soalNow = gs.bankAktif[gs.idxSoal % Math.max(1, gs.bankAktif.length)];
+    const warnaTombol = ['#ef4444', '#2563eb', '#d97706', '#059669'];
+    const hurufOpsi = ['A', 'B', 'C', 'D'];
+    const klasemen = Object.entries(gs.skorSiswa).sort((a, b) => b[1] - a[1]).slice(0, 8);
+
+    const optFilterHtml = gs.sumberJenis === 'tp'
+      ? daftarAtp.map(a => '<option value="' + escapeHtml(a.id) + '" ' + (gs.filterId === a.id ? 'selected' : '') + '>[' + escapeHtml(a.kodeTp) + '] ' + escapeHtml(String(a.tujuanPembelajaran || '').slice(0, 75)) + '...</option>').join('')
+      : daftarBabUnik.map(b => '<option value="' + escapeHtml(b) + '" ' + (gs.filterId === b ? 'selected' : '') + '>' + escapeHtml(b) + '</option>').join('');
+
+    const optSiswaHtml = dbSiswa.length
+      ? dbSiswa.map(s => '<option value="' + escapeHtml(s.nama) + '" ' + (gs.siswaAktif === s.nama ? 'selected' : '') + '>' + escapeHtml(s.nama) + '</option>').join('')
+      : '<option value="Siswa Kelas">Siswa Kelas</option>';
+
+    const klasemenHtml = klasemen.length
+      ? klasemen.map((item, i) => '<div style="display:flex;justify-content:space-between;align-items:center;background:#fff;padding:7px 10px;border-radius:8px;margin-bottom:6px;border:1px solid #fef08a;font-size:12.5px;"><span><b>#' + (i + 1) + '</b> ' + escapeHtml(item[0]) + '</span><span style="background:#fef08a;color:#854d0e;padding:2px 8px;border-radius:999px;font-weight:800;">⭐ ' + item[1] + '</span></div>').join('')
+      : '<div style="font-size:12px;color:#a16207;text-align:center;padding:12px 6px;">Belum ada skor. Jawab pertanyaan di sebelah kiri untuk mengumpulkan Bintang ⭐!</div>';
+
+    const soalBoxHtml = soalNow
+      ? '<div style="font-size:15.5px;font-weight:700;color:#0f172a;line-height:1.5;margin-bottom:14px;background:#f8fafc;padding:12px 14px;border-radius:10px;border-left:4px solid #0f4c81;">' + escapeHtml(soalNow.pertanyaan) + '</div>' +
+        '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">' +
+        soalNow.opsi.map((teksOpsi, idx) => {
+          let bg = warnaTombol[idx];
+          let ikon = '';
+          if (gs.sudahJawab) {
+            if (idx === soalNow.kunciIdx) { bg = '#15803d'; ikon = ' ✅'; }
+            else if (idx === gs.pilihanUser) { bg = '#991b1b'; ikon = ' ❌'; }
+            else { bg = '#94a3b8'; }
+          }
+          return '<button type="button" ' + (gs.sudahJawab ? 'disabled' : '') + ' style="background:' + bg + ';color:#fff;border:none;border-radius:10px;padding:12px 14px;text-align:left;font-size:13.5px;font-weight:700;cursor:' + (gs.sudahJawab ? 'default' : 'pointer') + ';line-height:1.4;" onclick="const gs=window._gameState; gs.sudahJawab=true; gs.pilihanUser=' + idx + '; if(' + idx + '===' + soalNow.kunciIdx + '){ gs.skorSiswa[gs.siswaAktif]=(gs.skorSiswa[gs.siswaAktif]||0)+10; } renderCurrentMenu();"><span style="display:inline-block;background:rgba(255,255,255,0.25);padding:2px 8px;border-radius:6px;margin-right:6px;">' + hurufOpsi[idx] + '</span> ' + escapeHtml(teksOpsi) + ikon + '</button>';
+        }).join('') +
+        '</div>' +
+        (gs.sudahJawab
+          ? '<div style="margin-top:14px;padding:12px 14px;border-radius:10px;background:' + (gs.pilihanUser === soalNow.kunciIdx ? '#dcfce7' : '#fee2e2') + ';border:1.5px solid ' + (gs.pilihanUser === soalNow.kunciIdx ? '#86efac' : '#fca5a5') + ';color:' + (gs.pilihanUser === soalNow.kunciIdx ? '#14532d' : '#7f1d1d') + ';">' +
+            '<div style="font-weight:800;font-size:14px;margin-bottom:4px;">' + (gs.pilihanUser === soalNow.kunciIdx ? ('🎉 Hebat ' + escapeHtml(gs.siswaAktif) + '! Jawaban Benar (+10 Bintang ⭐)') : ('💡 Belum Tepat! Jawaban benar adalah ' + hurufOpsi[soalNow.kunciIdx] + '.')) + '</div>' +
+            '<div style="font-size:12.5px;">' + escapeHtml(soalNow.pembahasan) + '</div>' +
+            '<div style="margin-top:10px;text-align:right;"><button type="button" class="btn btn-sm" style="background:#0f4c81;color:#fff;font-weight:800;padding:6px 14px;" onclick="const gs=window._gameState; gs.idxSoal=(gs.idxSoal+1)%gs.bankAktif.length; gs.sudahJawab=false; gs.pilihanUser=-1; const d=(typeof ensureDNStore===\'function\'&&ensureDNStore().siswa)?ensureDNStore().siswa:[]; if(d.length){ gs.siswaAktif=d[Math.floor(Math.random()*d.length)].nama; } renderCurrentMenu();">Soal Berikutnya &amp; Acak Siswa ➡️</button></div>' +
+            '</div>'
+          : '')  
+      : ['<','div style="padding:20px;text-align:center;color:#64748b;">Silakan isi TP atau Materi terlebih dahulu pada Menu 4 / Menu 5.<','/div>'].join('');
+
+    return [
+      ['<','div class="card">'].join(''),
+      ['<','div class="card-header no-print" style="background:linear-gradient(135deg,#0f4c81,#1d4ed8);color:#fff;border-radius:10px 10px 0 0;padding:14px 16px;">'].join(''),
+      ['<','div>'].join(''),
+      ['<','div class="card-title" style="color:#fff;font-size:17px;">🎮 Game Kuis Edukasi Kelas (Berbasis TP &amp; Materi)<','/div>'].join(''),
+      ['<','div style="font-size:12px;opacity:0.9;">Kelas ', kls, ' &bull; Semester ', sem, ' &bull; ', escapeHtml(mpl), ' (', gs.bankAktif.length, ' Tantangan Soal Siap Main)<','/div>'].join(''),
+      ['<','/div>'].join(''),
+      ['<','div style="display:flex;gap:8px;flex-wrap:wrap;">'].join(''),
+      ['<','button type="button" class="btn btn-sm" style="background:#facc15;color:#1e293b;font-weight:800;" onclick="const d=(typeof ensureDNStore===\'function\'&&ensureDNStore().siswa)?ensureDNStore().siswa:new Array(); if(!d.length){alert(\'Isi nama siswa terlebih dahulu di Menu 19\');return;} const pilih=d[Math.floor(Math.random()*d.length)]; window._gameState.siswaAktif=pilih.nama; renderCurrentMenu();">🎡 Acak Nama Siswa<','/button>'].join(''),
+      ['<','button type="button" class="btn btn-sm" style="background:#fff;color:#0f4c81;font-weight:700;" onclick="window._gameState.bankAktif=new Array(); window._gameState.skorSiswa={}; renderCurrentMenu();">🔄 Reset Game<','/button>'].join(''),
+      ['<','/div>'].join(''),
+      ['<','/div>'].join(''),
+
+      ['<','div class="grid-2" style="gap:12px;background:#f8fafc;padding:12px;border-radius:10px;border:1px solid #cbd5e1;margin-top:12px;">'].join(''),
+      ['<','div class="form-group" style="margin-bottom:0;">'].join(''),
+      ['<','label class="form-label">1. Sumber Materi Permainan:<','/label>'].join(''),
+      ['<','select class="form-control" onchange="window._gameState.sumberJenis=this.value; window._gameState.filterId=\'ALL\'; window._gameState.bankAktif=new Array(); renderCurrentMenu();">'].join(''),
+      ['<','option value="tp" ', (gs.sumberJenis === 'tp' ? 'selected' : ''), '>🎯 Berdasarkan Tujuan Pembelajaran (TP)<','/option>'].join(''),
+      ['<','option value="materi" ', (gs.sumberJenis === 'materi' ? 'selected' : ''), '>📚 Berdasarkan Bab / Lingkup Materi<','/option>'].join(''),
+      ['<','/select>'].join(''),
+      ['<','/div>'].join(''),
+      ['<','div class="form-group" style="margin-bottom:0;">'].join(''),
+      ['<','label class="form-label">2. Pilih ', (gs.sumberJenis === 'tp' ? 'Tujuan Pembelajaran (TP)' : 'Bab / Materi'), ' Spesifik:<','/label>'].join(''),
+      ['<','select class="form-control" onchange="window._gameState.filterId=this.value; window._gameState.bankAktif=new Array(); renderCurrentMenu();">'].join(''),
+      ['<','option value="ALL" ', (gs.filterId === 'ALL' ? 'selected' : ''), '>🌟 Semua ', (gs.sumberJenis === 'tp' ? 'TP' : 'Bab / Materi'), ' (', escapeHtml(mpl), ')<','/option>'].join(''),
+      optFilterHtml,
+      ['<','/select>'].join(''),
+      ['<','/div>'].join(''),
+      ['<','/div>'].join(''),
+
+      ['<','div style="display:grid;grid-template-columns:2.2fr 1fr;gap:14px;margin-top:14px;align-items:start;">'].join(''),
+      ['<','div style="background:#fff;border:2px solid #93c5fd;border-radius:14px;padding:16px;box-shadow:0 4px 14px rgba(15,76,129,0.08);">'].join(''),
+      ['<','div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px;">'].join(''),
+      ['<','span style="background:#dbeafe;color:#1e3a8a;padding:4px 10px;border-radius:999px;font-size:11.5px;font-weight:800;">Soal ', ((gs.idxSoal % Math.max(1, gs.bankAktif.length)) + 1), ' dari ', gs.bankAktif.length, ' &bull; ', escapeHtml(soalNow ? soalNow.sumber : '-'), '<','/span>'].join(''),
+      ['<','span style="background:#fef3c7;color:#92400e;padding:5px 12px;border-radius:999px;font-size:12.5px;font-weight:800;border:1px solid #fcd34d;">🙋 Giliran Menjawab: ', escapeHtml(gs.siswaAktif), '<','/span>'].join(''),
+      ['<','/div>'].join(''),
+      soalBoxHtml,
+      ['<','/div>'].join(''),
+
+      ['<','div style="background:#fefce8;border:2px solid #fde047;border-radius:14px;padding:14px;">'].join(''),
+      ['<','div style="font-weight:800;font-size:14px;color:#854d0e;margin-bottom:10px;text-align:center;">🏆 Papan Skor Bintang Kelas<','/div>'].join(''),
+      ['<','div style="margin-bottom:10px;">'].join(''),
+      ['<','label style="font-size:11px;font-weight:700;color:#92400e;display:block;margin-bottom:4px;">Pilih Manual Siswa Penjawab:<','/label>'].join(''),
+      ['<','select class="form-control" style="font-size:12px;padding:6px;" onchange="window._gameState.siswaAktif=this.value; renderCurrentMenu();">', optSiswaHtml, '<','/select>'].join(''),
+      ['<','/div>'].join(''),
+      klasemenHtml,
+      ['<','/div>'].join(''),
+      ['<','/div>'].join(''),
+      ['<','/div>'].join('')
+    ].join('');
+  }
+
   const viewMap = {
     identitas: viewIdentitas,
     hari_efektif: viewHariEfektif,
@@ -1797,8 +2005,11 @@ function updateContext(key, val) {
     asesmen_sas: () => viewAsesmen('sas'),
     jurnal: viewJurnal,
     supervisi: viewSupervisi,
-    daftar_nilai: viewDaftarNilaiBuiltIn
+    ujian_online: viewUjianOnline,
+    daftar_nilai: viewDaftarNilaiBuiltIn,
+    game_edukasi: viewGameEdukasi
   };
+
 
   const fn = viewMap[appState.activeMenu] || viewIdentitas;
   container.innerHTML = fn();
