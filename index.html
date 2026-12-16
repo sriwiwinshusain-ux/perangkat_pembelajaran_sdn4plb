@@ -1781,13 +1781,63 @@ function updateContext(key, val) {
 
     const container = document.getElementById('main-content');
 
+  window._playGameSound = function(type) {
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      if (type === 'benar') {
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(523.25, ctx.currentTime);
+        osc.frequency.setValueAtTime(659.25, ctx.currentTime + 0.1);
+        osc.frequency.setValueAtTime(783.99, ctx.currentTime + 0.2);
+        gain.gain.setValueAtTime(0.25, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.45);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.45);
+      } else if (type === 'salah') {
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(180, ctx.currentTime);
+        osc.frequency.linearRampToValueAtTime(110, ctx.currentTime + 0.35);
+        gain.gain.setValueAtTime(0.2, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.35);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.35);
+      } else if (type === 'spin') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(440 + Math.random() * 300, ctx.currentTime);
+        gain.gain.setValueAtTime(0.12, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.08);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.08);
+      }
+    } catch (e) {}
+  };
+
+  window._putarRodaSiswa = function() {
+    const d = (typeof ensureDNStore === 'function' && ensureDNStore().siswa) ? ensureDNStore().siswa : new Array();
+    if (!d.length) { alert('Isi daftar nama siswa terlebih dahulu pada Menu 19.'); return; }
+    let putaran = 0;
+    const maxPutaran = 16;
+    const timer = setInterval(() => {
+      const acak = d[Math.floor(Math.random() * d.length)];
+      window._gameState.siswaAktif = acak.nama;
+      window._playGameSound('spin');
+      renderCurrentMenu();
+      putaran++;
+      if (putaran >= maxPutaran) clearInterval(timer);
+    }, 85);
+  };
+
   function kumpulkanSoalGameTpMateri(sumberJenis, filterId) {
     const kls = appState.context.kelas;
     const sem = appState.context.semester;
     const mpl = appState.context.mapel;
     const prefix = kls + '_' + sem + '_' + mpl + '_';
-    const daftarAtp = (appState.atpList || []).filter(a => a.kelas == kls && a.semester == sem && a.mapel === mpl);
-    const bankSoal = [];
+    const daftarAtp = (appState.atpList || new Array()).filter(a => a.kelas == kls && a.semester == sem && a.mapel === mpl);
+    const bankSoal = new Array();
 
     const savedMap = appState.savedAsesmenMap || {};
     Object.keys(savedMap).forEach(k => {
@@ -1800,30 +1850,31 @@ function updateContext(key, val) {
       if (!pkt || !pkt.naskahHtml) return;
       const tmp = document.createElement('div');
       tmp.innerHTML = pkt.naskahHtml;
-      const teksGabung = tmp.innerText || tmp.textContent || '';
-      const blokPg = teksGabung.split(/\n(?=\d+\.\s)/);
+      const teksGabung = (tmp.innerText || tmp.textContent || '').replace(/\r/g, '');
+      const blokPg = teksGabung.split(/\n(?=\s*\d+[\.\)]\s)/);
       blokPg.forEach(b => {
-        const mPertanyaan = b.match(/^\d+\.\s+([\s\S]+?)(?=\n[Aa]\.\s)/);
-        const mA = b.match(/\n[Aa]\.\s+(.+)/);
-        const mB = b.match(/\n[Bb]\.\s+(.+)/);
-        const mC = b.match(/\n[Cc]\.\s+(.+)/);
-        const mD = b.match(/\n[Dd]\.\s+(.+)/);
+        const barisBersih = b.trim();
+        const mPertanyaan = barisBersih.match(/^\d+[\.\)]\s+([\s\S]+?)(?=\n\s*[Aa][\.\)]\s)/);
+        const mA = barisBersih.match(/\n\s*[Aa][\.\)]\s+([^\n]+)/);
+        const mB = barisBersih.match(/\n\s*[Bb][\.\)]\s+([^\n]+)/);
+        const mC = barisBersih.match(/\n\s*[Cc][\.\)]\s+([^\n]+)/);
+        const mD = barisBersih.match(/\n\s*[Dd][\.\)]\s+([^\n]+)/);
         if (mPertanyaan && mA && mB && mC && mD) {
           let kunciHuruf = 'A';
           if (Array.isArray(pkt.kunciRows)) {
-            const noSoal = (b.match(/^(\d+)\./) || [])[1];
+            const noSoal = (barisBersih.match(/^(\d+)/) || new Array())[1];
             const foundKunci = pkt.kunciRows.find(r => String(r.no) === String(noSoal));
             if (foundKunci && foundKunci.kunci) {
-              const h = String(foundKunci.kunci).trim().toUpperCase().charAt(0);
+              const h = String(foundKunci.kunci).trim().toUpperCase().replace(/[^A-D]/g, '').charAt(0);
               if (['A', 'B', 'C', 'D'].includes(h)) kunciHuruf = h;
             }
           }
           bankSoal.push({
-            sumber: k.includes('_tp_') ? 'Bank Soal TP' : 'Bank Soal Materi/Bab',
-            pertanyaan: mPertanyaan[1].trim(),
+            sumber: k.includes('_tp_') ? '✨ Bank Soal TP' : '✨ Bank Soal Materi/Bab',
+            pertanyaan: mPertanyaan[1].replace(/\n+/g, ' ').trim(),
             opsi: [mA[1].trim(), mB[1].trim(), mC[1].trim(), mD[1].trim()],
             kunciIdx: ['A', 'B', 'C', 'D'].indexOf(kunciHuruf),
-            pembahasan: 'Diambil langsung dari paket soal ' + mpl + ' Kelas ' + kls
+            pembahasan: 'Soal diambil langsung dari paket asesmen ' + mpl + ' Kelas ' + kls
           });
         }
       });
@@ -1856,11 +1907,11 @@ function updateContext(key, val) {
       ].sort(() => Math.random() - 0.5);
 
       bankSoal.push({
-        sumber: 'TP ' + (item.kodeTp || (idx + 1)) + ' • ' + materiNama,
+        sumber: '🎯 TP ' + (item.kodeTp || (idx + 1)) + ' • ' + materiNama,
         pertanyaan: 'Pada pembelajaran materi "' + materiNama + '" (' + (item.kodeTp || 'TP') + '), kompetensi utama yang harus dikuasai peserta didik adalah...',
         opsi: opsiCampur.map(o => o.teks),
         kunciIdx: opsiCampur.findIndex(o => o.benar),
-        pembahasan: 'Sesuai rumusan Tujuan Pembelajaran (' + item.kodeTp + '): ' + item.tujuanPembelajaran
+        pembahasan: 'Sesuai Tujuan Pembelajaran (' + item.kodeTp + '): ' + item.tujuanPembelajaran
       });
     });
 
@@ -1871,20 +1922,23 @@ function updateContext(key, val) {
     const kls = appState.context.kelas;
     const sem = appState.context.semester;
     const mpl = appState.context.mapel;
-    const daftarAtp = (appState.atpList || []).filter(a => a.kelas == kls && a.semester == sem && a.mapel === mpl);
+    const daftarAtp = (appState.atpList || new Array()).filter(a => a.kelas == kls && a.semester == sem && a.mapel === mpl);
     const daftarBabUnik = Array.from(new Set(daftarAtp.map(a => String(a.lingkupMateri || a.bab || 'Materi Umum').trim())));
-    const dbSiswa = (typeof ensureDNStore === 'function' && ensureDNStore().siswa) ? ensureDNStore().siswa : [];
+    const dbSiswa = (typeof ensureDNStore === 'function' && ensureDNStore().siswa) ? ensureDNStore().siswa : new Array();
 
     if (!window._gameState) {
       window._gameState = {
+        modeMain: 'roket',
         sumberJenis: 'tp',
         filterId: 'ALL',
         idxSoal: 0,
-        siswaAktif: dbSiswa[0] ? dbSiswa[0].nama : 'Semua Siswa',
+        siswaAktif: dbSiswa[0] ? dbSiswa[0].nama : 'Siswa Kelas',
+        timAktif: 0,
+        skorTim:,
         skorSiswa: {},
         sudahJawab: false,
         pilihanUser: -1,
-        bankAktif: []
+        bankAktif: new Array()
       };
     }
     const gs = window._gameState;
@@ -1897,24 +1951,56 @@ function updateContext(key, val) {
 
     const soalNow = gs.bankAktif[gs.idxSoal % Math.max(1, gs.bankAktif.length)];
     const warnaTombol = ['#ef4444', '#2563eb', '#d97706', '#059669'];
+    const namaTim = ['🔴 Tim Merah', '🔵 Tim Biru', '🟡 Tim Kuning', '🟢 Tim Hijau'];
+    const warnaTimBg = ['#fee2e2', '#dbeafe', '#fef3c7', '#dcfce7'];
+    const warnaTimBorder = ['#ef4444', '#2563eb', '#d97706', '#059669'];
     const hurufOpsi = ['A', 'B', 'C', 'D'];
     const klasemen = Object.entries(gs.skorSiswa).sort((a, b) => b[1] - a[1]).slice(0, 8);
 
+    const lintasanRoketHtml = gs.modeMain === 'roket'
+      ? [
+          ['<','div style="background:linear-gradient(180deg,#0f172a,#1e293b);border-radius:14px;padding:14px 16px;margin-top:12px;color:#fff;border:2px solid #38bdf8;">'].join(''),
+            ['<','div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:6px;">'].join(''),
+              ['<','span style="font-weight:800;font-size:13.5px;color:#38bdf8;">🚀 Arena Balap Roket Antar Kelompok (Target Finis: 50 Poin 🏆)<','/span>'].join(''),
+              ['<','span style="font-size:12px;background:#334155;padding:3px 10px;border-radius:999px;">Giliran Menjawab: <','b style="color:#facc15;">', namaTim[gs.timAktif], '<','/b><','/span>'].join(''),
+            ['<','/div>'].join(''),
+            namaTim.map((nm, tIdx) => {
+              const p = gs.skorTim[tIdx] || 0;
+              const persen = Math.min(92, Math.round((p / 50) * 92));
+              const menang = p >= 50;
+              return [
+                ['<','div style="margin-bottom:8px;">'].join(''),
+                  ['<','div style="display:flex;justify-content:space-between;font-size:11.5px;margin-bottom:2px;">'].join(''),
+                    ['<','span style="font-weight:700;">', nm, (menang ? ' 🏆 JUARA!' : ''), '<','/span>'].join(''),
+                    ['<','span style="font-weight:800;color:#facc15;">', p, ' / 50 Poin<','/span>'].join(''),
+                  ['<','/div>'].join(''),
+                                  ['<','div style="background:#334155;height:24px;border-radius:999px;position:relative;overflow:hidden;border:1px solid #475569;">'].join(''),
+                    ['<','div style="width:', Math.max(8, persen + 8), '%;height:100%;background:', warnaTombol[tIdx], ';border-radius:999px;transition:width 0.4s ease;"><','/div>'].join(''),
+                    ['<','span style="position:absolute;left:', persen, '%;top:1px;font-size:16px;transition:left 0.4s ease;">🚀<','/span>'].join(''),
+                    ['<','span style="position:absolute;right:8px;top:2px;font-size:13px;">🏁<','/span>'].join(''),
+                  ['<','/div>'].join(''),
+                ['<','/div>'].join('')
+              ].join('');
+            }).join(''),
+          ['<','/div>'].join('')
+        ].join('')
+      : '';
+
     const optFilterHtml = gs.sumberJenis === 'tp'
-      ? daftarAtp.map(a => '<option value="' + escapeHtml(a.id) + '" ' + (gs.filterId === a.id ? 'selected' : '') + '>[' + escapeHtml(a.kodeTp) + '] ' + escapeHtml(String(a.tujuanPembelajaran || '').slice(0, 75)) + '...</option>').join('')
-      : daftarBabUnik.map(b => '<option value="' + escapeHtml(b) + '" ' + (gs.filterId === b ? 'selected' : '') + '>' + escapeHtml(b) + '</option>').join('');
+      ? daftarAtp.map(a => ['<','option value="'].join('') + escapeHtml(a.id) + '" ' + (gs.filterId === a.id ? 'selected' : '') + '>[' + escapeHtml(a.kodeTp) + '] ' + escapeHtml(String(a.tujuanPembelajaran || '').slice(0, 75)) + '...<' + '/option>').join('')
+      : daftarBabUnik.map(b => ['<','option value="'].join('') + escapeHtml(b) + '" ' + (gs.filterId === b ? 'selected' : '') + '>' + escapeHtml(b) + '<' + '/option>').join('');
 
     const optSiswaHtml = dbSiswa.length
-      ? dbSiswa.map(s => '<option value="' + escapeHtml(s.nama) + '" ' + (gs.siswaAktif === s.nama ? 'selected' : '') + '>' + escapeHtml(s.nama) + '</option>').join('')
-      : '<option value="Siswa Kelas">Siswa Kelas</option>';
+      ? dbSiswa.map(s => ['<','option value="'].join('') + escapeHtml(s.nama) + '" ' + (gs.siswaAktif === s.nama ? 'selected' : '') + '>' + escapeHtml(s.nama) + '<' + '/option>').join('')
+      : ['<','option value="Siswa Kelas">Siswa Kelas<','/option>'].join('');
 
     const klasemenHtml = klasemen.length
-      ? klasemen.map((item, i) => '<div style="display:flex;justify-content:space-between;align-items:center;background:#fff;padding:7px 10px;border-radius:8px;margin-bottom:6px;border:1px solid #fef08a;font-size:12.5px;"><span><b>#' + (i + 1) + '</b> ' + escapeHtml(item[0]) + '</span><span style="background:#fef08a;color:#854d0e;padding:2px 8px;border-radius:999px;font-weight:800;">⭐ ' + item[1] + '</span></div>').join('')
-      : '<div style="font-size:12px;color:#a16207;text-align:center;padding:12px 6px;">Belum ada skor. Jawab pertanyaan di sebelah kiri untuk mengumpulkan Bintang ⭐!</div>';
+      ? klasemen.map((item, i) => ['<','div style="display:flex;justify-content:space-between;align-items:center;background:#fff;padding:7px 10px;border-radius:8px;margin-bottom:6px;border:1px solid #fef08a;font-size:12.5px;"><','span><','b>#'].join('') + (i + 1) + ['<','/b> '].join('') + escapeHtml(item[0]) + ['<','/span><','span style="background:#fef08a;color:#854d0e;padding:2px 8px;border-radius:999px;font-weight:800;">⭐ '].join('') + item[1] + ['<','/span><','/div>'].join('')).join('')
+      : ['<','div style="font-size:12px;color:#a16207;text-align:center;padding:12px 6px;">Belum ada bintang. Jawab soal di kiri untuk mengumpulkan Bintang ⭐!<','/div>'].join('');
 
     const soalBoxHtml = soalNow
-      ? '<div style="font-size:15.5px;font-weight:700;color:#0f172a;line-height:1.5;margin-bottom:14px;background:#f8fafc;padding:12px 14px;border-radius:10px;border-left:4px solid #0f4c81;">' + escapeHtml(soalNow.pertanyaan) + '</div>' +
-        '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">' +
+      ? ['<','div style="font-size:16px;font-weight:700;color:#0f172a;line-height:1.5;margin-bottom:14px;background:#f8fafc;padding:14px 16px;border-radius:10px;border-left:5px solid #0f4c81;">'].join('') + escapeHtml(soalNow.pertanyaan) + ['<','/div>'].join('') +
+        ['<','div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">'].join('') +
         soalNow.opsi.map((teksOpsi, idx) => {
           let bg = warnaTombol[idx];
           let ikon = '';
@@ -1923,34 +2009,37 @@ function updateContext(key, val) {
             else if (idx === gs.pilihanUser) { bg = '#991b1b'; ikon = ' ❌'; }
             else { bg = '#94a3b8'; }
           }
-          return '<button type="button" ' + (gs.sudahJawab ? 'disabled' : '') + ' style="background:' + bg + ';color:#fff;border:none;border-radius:10px;padding:12px 14px;text-align:left;font-size:13.5px;font-weight:700;cursor:' + (gs.sudahJawab ? 'default' : 'pointer') + ';line-height:1.4;" onclick="const gs=window._gameState; gs.sudahJawab=true; gs.pilihanUser=' + idx + '; if(' + idx + '===' + soalNow.kunciIdx + '){ gs.skorSiswa[gs.siswaAktif]=(gs.skorSiswa[gs.siswaAktif]||0)+10; } renderCurrentMenu();"><span style="display:inline-block;background:rgba(255,255,255,0.25);padding:2px 8px;border-radius:6px;margin-right:6px;">' + hurufOpsi[idx] + '</span> ' + escapeHtml(teksOpsi) + ikon + '</button>';
+          return ['<','button type="button" '].join('') + (gs.sudahJawab ? 'disabled' : '') + ' style="background:' + bg + ';color:#fff;border:none;border-radius:12px;padding:13px 15px;text-align:left;font-size:13.5px;font-weight:700;cursor:' + (gs.sudahJawab ? 'default' : 'pointer') + ';line-height:1.4;box-shadow:0 3px 0 rgba(0,0,0,0.18);" onclick="const gs=window._gameState; gs.sudahJawab=true; gs.pilihanUser=' + idx + '; if(' + idx + '===' + soalNow.kunciIdx + '){ window._playGameSound(\'benar\'); gs.skorSiswa[gs.siswaAktif]=(gs.skorSiswa[gs.siswaAktif]||0)+10; gs.skorTim[gs.timAktif]=(gs.skorTim[gs.timAktif]||0)+10; } else { window._playGameSound(\'salah\'); } renderCurrentMenu();">' + ['<','span style="display:inline-block;background:rgba(255,255,255,0.28);padding:2px 9px;border-radius:6px;margin-right:7px;font-weight:900;">'].join('') + hurufOpsi[idx] + ['<','/span> '].join('') + escapeHtml(teksOpsi) + ikon + ['<','/button>'].join('');
         }).join('') +
-        '</div>' +
+        ['<','/div>'].join('') +
         (gs.sudahJawab
-          ? '<div style="margin-top:14px;padding:12px 14px;border-radius:10px;background:' + (gs.pilihanUser === soalNow.kunciIdx ? '#dcfce7' : '#fee2e2') + ';border:1.5px solid ' + (gs.pilihanUser === soalNow.kunciIdx ? '#86efac' : '#fca5a5') + ';color:' + (gs.pilihanUser === soalNow.kunciIdx ? '#14532d' : '#7f1d1d') + ';">' +
-            '<div style="font-weight:800;font-size:14px;margin-bottom:4px;">' + (gs.pilihanUser === soalNow.kunciIdx ? ('🎉 Hebat ' + escapeHtml(gs.siswaAktif) + '! Jawaban Benar (+10 Bintang ⭐)') : ('💡 Belum Tepat! Jawaban benar adalah ' + hurufOpsi[soalNow.kunciIdx] + '.')) + '</div>' +
-            '<div style="font-size:12.5px;">' + escapeHtml(soalNow.pembahasan) + '</div>' +
-            '<div style="margin-top:10px;text-align:right;"><button type="button" class="btn btn-sm" style="background:#0f4c81;color:#fff;font-weight:800;padding:6px 14px;" onclick="const gs=window._gameState; gs.idxSoal=(gs.idxSoal+1)%gs.bankAktif.length; gs.sudahJawab=false; gs.pilihanUser=-1; const d=(typeof ensureDNStore===\'function\'&&ensureDNStore().siswa)?ensureDNStore().siswa:[]; if(d.length){ gs.siswaAktif=d[Math.floor(Math.random()*d.length)].nama; } renderCurrentMenu();">Soal Berikutnya &amp; Acak Siswa ➡️</button></div>' +
-            '</div>'
-          : '')  
+          ? ['<','div style="margin-top:14px;padding:12px 14px;border-radius:10px;background:'].join('') + (gs.pilihanUser === soalNow.kunciIdx ? '#dcfce7' : '#fee2e2') + ';border:1.5px solid ' + (gs.pilihanUser === soalNow.kunciIdx ? '#86efac' : '#fca5a5') + ';color:' + (gs.pilihanUser === soalNow.kunciIdx ? '#14532d' : '#7f1d1d') + ';">' +
+            ['<','div style="font-weight:800;font-size:14px;margin-bottom:4px;">'].join('') + (gs.pilihanUser === soalNow.kunciIdx ? ('🎉 LUAR BIASA! ' + (gs.modeMain === 'roket' ? namaTim[gs.timAktif] + ' melaju +10 poin! 🚀' : escapeHtml(gs.siswaAktif) + ' mendapat +10 Bintang ⭐!')) : ('💡 Ups, belum tepat! Jawaban yang benar adalah ' + hurufOpsi[soalNow.kunciIdx] + '.')) + ['<','/div>'].join('') +
+            ['<','div style="font-size:12.5px;">'].join('') + escapeHtml(soalNow.pembahasan) + ['<','/div>'].join('') +
+            ['<','div style="margin-top:10px;text-align:right;"><','button type="button" class="btn btn-sm" style="background:#0f4c81;color:#fff;font-weight:800;padding:7px 16px;" onclick="const gs=window._gameState; gs.idxSoal=(gs.idxSoal+1)%gs.bankAktif.length; gs.sudahJawab=false; gs.pilihanUser=-1; gs.timAktif=(gs.timAktif+1)%4; if(gs.modeMain===\'roda\'){ window._putarRodaSiswa(); } else { renderCurrentMenu(); }">Lanjut Soal Berikutnya ➡️<','/button><','/div>'].join('') +
+            ['<','/div>'].join('')
+          : '')
       : ['<','div style="padding:20px;text-align:center;color:#64748b;">Silakan isi TP atau Materi terlebih dahulu pada Menu 4 / Menu 5.<','/div>'].join('');
 
     return [
       ['<','div class="card">'].join(''),
-      ['<','div class="card-header no-print" style="background:linear-gradient(135deg,#0f4c81,#1d4ed8);color:#fff;border-radius:10px 10px 0 0;padding:14px 16px;">'].join(''),
+      ['<','div class="card-header no-print" style="background:linear-gradient(135deg,#0f4c81,#2563eb);color:#fff;border-radius:10px 10px 0 0;padding:14px 16px;">'].join(''),
       ['<','div>'].join(''),
-      ['<','div class="card-title" style="color:#fff;font-size:17px;">🎮 Game Kuis Edukasi Kelas (Berbasis TP &amp; Materi)<','/div>'].join(''),
-      ['<','div style="font-size:12px;opacity:0.9;">Kelas ', kls, ' &bull; Semester ', sem, ' &bull; ', escapeHtml(mpl), ' (', gs.bankAktif.length, ' Tantangan Soal Siap Main)<','/div>'].join(''),
+      ['<','div class="card-title" style="color:#fff;font-size:17px;">🎮 Arena Game Edukasi Kelas SD (Berbasis TP &amp; Materi)<','/div>'].join(''),
+      ['<','div style="font-size:12px;opacity:0.92;">Kelas ', kls, ' &bull; Semester ', sem, ' &bull; ', escapeHtml(mpl), ' (', gs.bankAktif.length, ' Tantangan Soal Tersedia)<','/div>'].join(''),
       ['<','/div>'].join(''),
       ['<','div style="display:flex;gap:8px;flex-wrap:wrap;">'].join(''),
-      ['<','button type="button" class="btn btn-sm" style="background:#facc15;color:#1e293b;font-weight:800;" onclick="const d=(typeof ensureDNStore===\'function\'&&ensureDNStore().siswa)?ensureDNStore().siswa:new Array(); if(!d.length){alert(\'Isi nama siswa terlebih dahulu di Menu 19\');return;} const pilih=d[Math.floor(Math.random()*d.length)]; window._gameState.siswaAktif=pilih.nama; renderCurrentMenu();">🎡 Acak Nama Siswa<','/button>'].join(''),
-      ['<','button type="button" class="btn btn-sm" style="background:#fff;color:#0f4c81;font-weight:700;" onclick="window._gameState.bankAktif=new Array(); window._gameState.skorSiswa={}; renderCurrentMenu();">🔄 Reset Game<','/button>'].join(''),
+      ['<','button type="button" class="btn btn-sm" style="background:', (gs.modeMain === 'roket' ? '#facc15' : 'rgba(255,255,255,0.2)'), ';color:', (gs.modeMain === 'roket' ? '#1e293b' : '#fff'), ';font-weight:800;" onclick="window._gameState.modeMain=\'roket\'; renderCurrentMenu();">🚀 Balap Roket Tim<','/button>'].join(''),
+      ['<','button type="button" class="btn btn-sm" style="background:', (gs.modeMain === 'roda' ? '#facc15' : 'rgba(255,255,255,0.2)'), ';color:', (gs.modeMain === 'roda' ? '#1e293b' : '#fff'), ';font-weight:800;" onclick="window._gameState.modeMain=\'roda\'; window._putarRodaSiswa();">🎡 Roda Putar Siswa<','/button>'].join(''),
+      ['<','button type="button" class="btn btn-sm" style="background:#fff;color:#0f4c81;font-weight:700;" onclick="window._gameState.bankAktif=new Array(); window._gameState.skorSiswa={}; window._gameState.skorTim=new Array(0,0,0,0); renderCurrentMenu();">🔄 Reset Game<','/button>'].join(''),
       ['<','/div>'].join(''),
       ['<','/div>'].join(''),
 
+      lintasanRoketHtml,
+
       ['<','div class="grid-2" style="gap:12px;background:#f8fafc;padding:12px;border-radius:10px;border:1px solid #cbd5e1;margin-top:12px;">'].join(''),
       ['<','div class="form-group" style="margin-bottom:0;">'].join(''),
-      ['<','label class="form-label">1. Sumber Materi Permainan:<','/label>'].join(''),
+      ['<','label class="form-label">1. Sumber Soal Permainan:<','/label>'].join(''),
       ['<','select class="form-control" onchange="window._gameState.sumberJenis=this.value; window._gameState.filterId=\'ALL\'; window._gameState.bankAktif=new Array(); renderCurrentMenu();">'].join(''),
       ['<','option value="tp" ', (gs.sumberJenis === 'tp' ? 'selected' : ''), '>🎯 Berdasarkan Tujuan Pembelajaran (TP)<','/option>'].join(''),
       ['<','option value="materi" ', (gs.sumberJenis === 'materi' ? 'selected' : ''), '>📚 Berdasarkan Bab / Lingkup Materi<','/option>'].join(''),
@@ -1969,15 +2058,19 @@ function updateContext(key, val) {
       ['<','div style="background:#fff;border:2px solid #93c5fd;border-radius:14px;padding:16px;box-shadow:0 4px 14px rgba(15,76,129,0.08);">'].join(''),
       ['<','div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px;">'].join(''),
       ['<','span style="background:#dbeafe;color:#1e3a8a;padding:4px 10px;border-radius:999px;font-size:11.5px;font-weight:800;">Soal ', ((gs.idxSoal % Math.max(1, gs.bankAktif.length)) + 1), ' dari ', gs.bankAktif.length, ' &bull; ', escapeHtml(soalNow ? soalNow.sumber : '-'), '<','/span>'].join(''),
-      ['<','span style="background:#fef3c7;color:#92400e;padding:5px 12px;border-radius:999px;font-size:12.5px;font-weight:800;border:1px solid #fcd34d;">🙋 Giliran Menjawab: ', escapeHtml(gs.siswaAktif), '<','/span>'].join(''),
+      (gs.modeMain === 'roket'
+               ? ['<','span style="background:', warnaTimBg[gs.timAktif], ';color:#0f172a;padding:5px 12px;border-radius:999px;font-size:12.5px;font-weight:800;border:1.5px solid ', warnaTimBorder[gs.timAktif], ';">Giliran: ', namaTim[gs.timAktif], '<','/span>'].join('')
+        : ['<','span style="background:#fef3c7;color:#92400e;padding:5px 12px;border-radius:999px;font-size:12.5px;font-weight:800;border:1px solid #fcd34d;">🎡 Terpilih: ', escapeHtml(gs.siswaAktif), '<','/span>'].join('')),
       ['<','/div>'].join(''),
       soalBoxHtml,
       ['<','/div>'].join(''),
-
       ['<','div style="background:#fefce8;border:2px solid #fde047;border-radius:14px;padding:14px;">'].join(''),
-      ['<','div style="font-weight:800;font-size:14px;color:#854d0e;margin-bottom:10px;text-align:center;">🏆 Papan Skor Bintang Kelas<','/div>'].join(''),
+      ['<','div style="font-weight:800;font-size:14px;color:#854d0e;margin-bottom:8px;text-align:center;">', (gs.modeMain === 'roket' ? '🎮 Kontrol Tim & Siswa' : '🏆 Papan Bintang Kelas'), '<','/div>'].join(''),
+      (gs.modeMain === 'roket'
+        ? ['<','div style="margin-bottom:10px;"><','label style="font-size:11px;font-weight:700;color:#854d0e;display:block;margin-bottom:4px;">Pilih Tim Penjawab:<','/label><','div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;">', namaTim.map((nm, i) => ['<','button type="button" class="btn btn-sm" style="background:', (gs.timAktif === i ? warnaTombol[i] : '#fff'), ';color:', (gs.timAktif === i ? '#fff' : '#334155'), ';border:1px solid ', warnaTombol[i], ';font-size:11px;font-weight:800;" onclick="window._gameState.timAktif=', i, '; renderCurrentMenu();">', nm, '<','/button>'].join('')).join(''), '<','/div><','/div>'].join('')
+        : ['<','button type="button" class="btn btn-sm" style="width:100%;background:#f59e0b;color:#fff;font-weight:800;margin-bottom:8px;" onclick="window._putarRodaSiswa();">🎡 Putar Roda Nama Siswa!<','/button>'].join('')),
       ['<','div style="margin-bottom:10px;">'].join(''),
-      ['<','label style="font-size:11px;font-weight:700;color:#92400e;display:block;margin-bottom:4px;">Pilih Manual Siswa Penjawab:<','/label>'].join(''),
+      ['<','label style="font-size:11px;font-weight:700;color:#92400e;display:block;margin-bottom:4px;">Siswa Perwakilan Penjawab:<','/label>'].join(''),
       ['<','select class="form-control" style="font-size:12px;padding:6px;" onchange="window._gameState.siswaAktif=this.value; renderCurrentMenu();">', optSiswaHtml, '<','/select>'].join(''),
       ['<','/div>'].join(''),
       klasemenHtml,
