@@ -3312,18 +3312,34 @@ function hitungRekapMapelDN(db, mapelNama, siswaId) {
     ? Math.round(kompAkhir.reduce(function(a, b) { return a + b; }, 0) / kompAkhir.length)
     : null;
 
-  // Susun Deskripsi Otomatis Kurikulum Merdeka
+   // Susun Deskripsi Otomatis Kurikulum Merdeka (Standar e-Rapor)
+  const bersihkanFrasaTp = function(teks) {
+    let s = String(teks || '').replace(/\s+/g, ' ').replace(/\.+$/, '').trim();
+    s = s.replace(/^(peserta didik|siswa|murid)\s+(dapat|mampu|bisa)\s+/i, '');
+    s = s.replace(/^melalui\s+[^,]+,\s*(peserta didik|siswa|murid)?\s*(dapat|mampu|bisa)?\s*/i, '');
+    return s.trim();
+  };
+
   let deskripsi = '-';
   if (nilaiAkhir !== null) {
-    const target = tpTertinggi ? tpTertinggi.label : (listTP[0] ? (listTP[0].label || listTP[0].kode).toLowerCase() : 'materi pembelajaran');
+    const rawTertinggi = tpTertinggi ? tpTertinggi.label : (listTP[0] ? (listTP[0].label || listTP[0].kode) : 'materi pembelajaran');
+    const target = bersihkanFrasaTp(rawTertinggi) || 'materi pembelajaran';
     if (nilaiAkhir >= 85) deskripsi = 'Menunjukkan penguasaan sangat baik dalam ' + target + '.';
     else if (nilaiAkhir >= 66) deskripsi = 'Menunjukkan penguasaan baik dalam ' + target + '.';
     else deskripsi = 'Perlu bimbingan lebih lanjut dalam ' + target + '.';
 
-    if (tpTerendah && tpTertinggi && tpTerendah.label !== tpTertinggi.label && tpTerendah.nilai < 66) {
-      deskripsi += ' Perlu bimbingan lebih lanjut dalam ' + tpTerendah.label + '.';
+    if (tpTerendah && tpTertinggi && tpTerendah.label !== tpTertinggi.label) {
+      const targetRendah = bersihkanFrasaTp(tpTerendah.label);
+      if (targetRendah && targetRendah.toLowerCase() !== target.toLowerCase()) {
+        if (tpTerendah.nilai < 66) {
+          deskripsi += ' Perlu bimbingan lebih lanjut dalam ' + targetRendah + '.';
+        } else if (nilaiAkhir >= 85 && tpTerendah.nilai < 85) {
+          deskripsi += ' Baik dalam ' + targetRendah + '.';
+        }
+      }
     }
   }
+
 
   return {
     rataSumatif: rataSumatifOnly !== null ? Math.round(rataSumatifOnly) : '-',
