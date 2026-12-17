@@ -2067,9 +2067,48 @@ function updateContext(key, val) {
       ? daftarAtp.map(a => ['<','option value="'].join('') + escapeHtml(a.id) + '" ' + (gs.filterId === a.id ? 'selected' : '') + '>[' + escapeHtml(a.kodeTp) + '] ' + escapeHtml(String(a.tujuanPembelajaran || '').slice(0, 75)) + '...<' + '/option>').join('')
       : daftarBabUnik.map(b => ['<','option value="'].join('') + escapeHtml(b) + '" ' + (gs.filterId === b ? 'selected' : '') + '>' + escapeHtml(b) + '<' + '/option>').join('');
 
-    const optSiswaHtml = dbSiswa.length
-      ? dbSiswa.map(s => ['<','option value="'].join('') + escapeHtml(s.nama) + '" ' + (gs.siswaAktif === s.nama ? 'selected' : '') + '>' + escapeHtml(s.nama) + '<' + '/option>').join('')
+        if (!appState.gameTimAnggota) appState.gameTimAnggota = { 0: new Array(), 1: new Array(), 2: new Array(), 3: new Array() };
+    const timMap = appState.gameTimAnggota;
+    const anggotaTimIni = (gs.modeMain === 'roket' && Array.isArray(timMap[gs.timAktif]) && timMap[gs.timAktif].length)
+      ? dbSiswa.filter(s => timMap[gs.timAktif].includes(s.nama))
+      : dbSiswa;
+    if (anggotaTimIni.length && !anggotaTimIni.some(s => s.nama === gs.siswaAktif)) {
+      gs.siswaAktif = anggotaTimIni[0].nama;
+    }
+
+    const optSiswaHtml = anggotaTimIni.length
+      ? anggotaTimIni.map(s => ['<','option value="'].join('') + escapeHtml(s.nama) + '" ' + (gs.siswaAktif === s.nama ? 'selected' : '') + '>' + escapeHtml(s.nama) + '<' + '/option>').join('')
       : ['<','option value="Siswa Kelas">Siswa Kelas<','/option>'].join('');
+
+    const badgeTimSingkat = ['Merah', 'Biru', 'Kuning', 'Hijau'];
+    const ceklisAnggotaHtml = dbSiswa.length
+      ? [
+          ['<','div style="margin-bottom:10px;background:#fff;border:1px solid #fde047;border-radius:10px;padding:8px;">'].join(''),
+            ['<','div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:4px;">'].join(''),
+              ['<','span style="font-size:11px;font-weight:800;color:#854d0e;">✅ Ceklis Anggota ', namaTim[gs.timAktif], ' (', (timMap[gs.timAktif] ? timMap[gs.timAktif].length : 0), '):<','/span>'].join(''),
+              ['<','button type="button" class="btn btn-sm" style="background:#fef3c7;color:#92400e;border:1px solid #f59e0b;font-size:10px;padding:2px 6px;font-weight:800;" onclick="const d=(typeof ensureDNStore===\'function\'&&ensureDNStore().siswa)?ensureDNStore().siswa:new Array(); const tm={0:new Array(),1:new Array(),2:new Array(),3:new Array()}; d.forEach((s,idx)=>{ tm[idx%4].push(s.nama); }); appState.gameTimAnggota=tm; if(typeof saveState===\'function\') saveState(); renderCurrentMenu();">🔀 Bagi Rata<','/button>'].join(''),
+            ['<','/div>'].join(''),
+            ['<','div style="max-height:135px;overflow-y:auto;display:flex;flex-direction:column;gap:3px;padding-right:2px;">'].join(''),
+              dbSiswa.map(s => {
+                const isChecked = Array.isArray(timMap[gs.timAktif]) && timMap[gs.timAktif].includes(s.nama);
+                let timLain = '';
+                [0, 1, 2, 3].forEach(ti => {
+                  if (ti !== gs.timAktif && Array.isArray(timMap[ti]) && timMap[ti].includes(s.nama)) timLain = badgeTimSingkat[ti];
+                });
+                return [
+                  ['<','label style="display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:11.5px;padding:3px 6px;border-radius:6px;cursor:pointer;background:', (isChecked ? warnaTimBg[gs.timAktif] : '#f8fafc'), ';border:1px solid ', (isChecked ? warnaTimBorder[gs.timAktif] : '#e2e8f0'), ';">'].join(''),
+                    ['<','span style="display:flex;align-items:center;gap:5px;font-weight:', (isChecked ? '700' : '500'), ';color:#1e293b;">'].join(''),
+                      ['<','input type="checkbox" ', (isChecked ? 'checked' : ''), ' onchange="const nm=this.getAttribute(\'data-nm\'); const ti=window._gameState.timAktif; if(!appState.gameTimAnggota) appState.gameTimAnggota={0:new Array(),1:new Array(),2:new Array(),3:new Array()}; [0,1,2,3].forEach(i=>{ appState.gameTimAnggota[i]=(appState.gameTimAnggota[i]||new Array()).filter(x=>x!==nm); }); if(this.checked){ appState.gameTimAnggota[ti].push(nm); window._gameState.siswaAktif=nm; } if(typeof saveState===\'function\') saveState(); renderCurrentMenu();" data-nm="', escapeHtml(s.nama), '"> '].join(''),
+                      escapeHtml(s.nama),
+                    ['<','/span>'].join(''),
+                    (timLain ? ['<','span style="font-size:9.5px;background:#e2e8f0;color:#475569;padding:1px 5px;border-radius:4px;">', timLain, '<','/span>'].join('') : ''),
+                  ['<','/label>'].join('')
+                ].join('');
+              }).join(''),
+            ['<','/div>'].join(''),
+          ['<','/div>'].join('')
+        ].join('')
+      : '';
 
     const klasemenHtml = klasemen.length
       ? klasemen.map((item, i) => ['<','div style="display:flex;justify-content:space-between;align-items:center;background:#fff;padding:7px 10px;border-radius:8px;margin-bottom:6px;border:1px solid #fef08a;font-size:12.5px;"><','span><','b>#'].join('') + (i + 1) + ['<','/b> '].join('') + escapeHtml(item[0]) + ['<','/span><','span style="background:#fef08a;color:#854d0e;padding:2px 8px;border-radius:999px;font-weight:800;">⭐ '].join('') + item[1] + ['<','/span><','/div>'].join('')).join('')
@@ -2159,6 +2198,7 @@ function updateContext(key, val) {
       (gs.modeMain === 'roket'
         ? ['<','div style="margin-bottom:10px;"><','label style="font-size:11px;font-weight:700;color:#854d0e;display:block;margin-bottom:4px;">Pilih Tim Penjawab:<','/label><','div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;">', namaTim.map((nm, i) => ['<','button type="button" class="btn btn-sm" style="background:', (gs.timAktif === i ? warnaTombol[i] : '#fff'), ';color:', (gs.timAktif === i ? '#fff' : '#334155'), ';border:1px solid ', warnaTombol[i], ';font-size:11px;font-weight:800;" onclick="window._gameState.timAktif=', i, '; renderCurrentMenu();">', nm, '<','/button>'].join('')).join(''), '<','/div><','/div>'].join('')
         : ['<','button type="button" class="btn btn-sm" style="width:100%;background:#f59e0b;color:#fff;font-weight:800;margin-bottom:8px;" onclick="window._putarRodaSiswa();">🎡 Putar Roda Nama Siswa!<','/button>'].join('')),
+           (gs.modeMain === 'roket' ? ceklisAnggotaHtml : ''),
       ['<','div style="margin-bottom:10px;">'].join(''),
       ['<','label style="font-size:11px;font-weight:700;color:#92400e;display:block;margin-bottom:4px;">Siswa Perwakilan Penjawab:<','/label>'].join(''),
       ['<','select class="form-control" style="font-size:12px;padding:6px;" onchange="window._gameState.siswaAktif=this.value; renderCurrentMenu();">', optSiswaHtml, '<','/select>'].join(''),
