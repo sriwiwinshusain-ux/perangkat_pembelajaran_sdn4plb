@@ -1815,7 +1815,7 @@ function updateContext(key, val) {
       'Pastikan kunciIdx adalah angka 0, 1, 2, atau 3 yang acak merata.';
 
     try {
-      const url = ['https://', 'generativelanguage', '.', 'googleapis', '.', 'com', '/v1beta/models/gemini-2.5-flash:generateContent?key=', encodeURIComponent(apiKey)].join('');
+    const url = ['https://', 'generativelanguage', '.', 'googleapis', '.', 'com', '/v1beta/models/gemini-3.5-flash-lite:generateContent?key=', encodeURIComponent(apiKey)].join('');
       const res = await fetch(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
