@@ -2097,9 +2097,20 @@ function updateContext(key, val) {
             ['<','/div>'].join('')
           : '')
       : ['<','div style="padding:20px;text-align:center;color:#64748b;">Silakan isi TP atau Materi terlebih dahulu pada Menu 4 / Menu 5.<','/div>'].join('');
+  window.toggleModePid = function() {
+    window._pidFullMode = !window._pidFullMode;
+    try {
+      if (window._pidFullMode && document.documentElement.requestFullscreen && !document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      } else if (!window._pidFullMode && document.fullscreenElement && document.exitFullscreen) {
+        document.exitFullscreen().catch(() => {});
+      }
+    } catch (e) {}
+    renderCurrentMenu();
+  };
 
     return [
-      ['<','div class="card">'].join(''),
+         ['<','div class="card" style="', (window._pidFullMode ? 'position:fixed;inset:0;z-index:999999;margin:0;border-radius:0;overflow-y:auto;background:#f1f5f9;padding:16px 22px;font-size:112%;' : ''), '">'].join(''),
       ['<','div class="card-header no-print" style="background:linear-gradient(135deg,#0f4c81,#2563eb);color:#fff;border-radius:10px 10px 0 0;padding:14px 16px;">'].join(''),
       ['<','div>'].join(''),
       ['<','div class="card-title" style="color:#fff;font-size:17px;">🎮 Arena Game Edukasi Kelas SD (Berbasis TP &amp; Materi)<','/div>'].join(''),
@@ -2109,6 +2120,7 @@ function updateContext(key, val) {
       ['<','button type="button" class="btn btn-sm" style="background:', (gs.modeMain === 'roket' ? '#facc15' : 'rgba(255,255,255,0.2)'), ';color:', (gs.modeMain === 'roket' ? '#1e293b' : '#fff'), ';font-weight:800;" onclick="window._gameState.modeMain=\'roket\'; renderCurrentMenu();">🚀 Balap Roket Tim<','/button>'].join(''),
       ['<','button type="button" class="btn btn-sm" style="background:', (gs.modeMain === 'roda' ? '#facc15' : 'rgba(255,255,255,0.2)'), ';color:', (gs.modeMain === 'roda' ? '#1e293b' : '#fff'), ';font-weight:800;" onclick="window._gameState.modeMain=\'roda\'; window._putarRodaSiswa();">🎡 Roda Putar Siswa<','/button>'].join(''),
       ['<','button type="button" id="btn-game-gemini" class="btn btn-sm" style="background:#10b981;color:#fff;font-weight:800;box-shadow:0 2px 6px rgba(0,0,0,0.2);" onclick="window.buatSoalGameGemini();">✨ Buat Soal Game Seru via Gemini AI<','/button>'].join(''),
+       ['<','button type="button" class="btn btn-sm" style="background:', (window._pidFullMode ? '#ef4444' : '#0ea5e9'), ';color:#fff;font-weight:800;box-shadow:0 2px 6px rgba(0,0,0,0.2);" onclick="window.toggleModePid();">', (window._pidFullMode ? '❌ Keluar Layar PID' : '🖥️ Layar Penuh PID'), '<','/button>'].join(''),
       ['<','button type="button" class="btn btn-sm" style="background:#fff;color:#0f4c81;font-weight:700;" onclick="window._gameState.bankAktif=new Array(); window._gameState.skorSiswa={}; window._gameState.skorTim=new Array(0,0,0,0); renderCurrentMenu();">🔄 Reset Game<','/button>'].join(''),
       ['<','/div>'].join(''),
       ['<','/div>'].join(''),
