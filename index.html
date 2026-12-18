@@ -2431,7 +2431,7 @@ function updateContext(key, val) {
       '\x3C/div>' +
       '\x3Cdiv style="font-size:13.5px;color:#1e293b;">' + escapeHtml(soalNow.pembahasan) + '\x3C/div>' +
       '\x3Cdiv style="margin-top:10px;text-align:right;">' +
-       '\x3Cbutton type="button" class="btn btn-sm" style="background:#0f4c81;color:#fff;font-weight:800;padding:8px 18px;font-size:14px;" onclick="window._gameState.idxSoal++; window._gameState.sudahJawab=false; window._gameState.pilihanUser=-1; window._gameState.kotakAktif=-1; window._gameState.infoKejutan=\'\'; const pArr=window._gameState.siswaTerpilih; if(pArr && pArr.length){ window._gameState.siswaAktif = pArr.at((pArr.indexOf(window._gameState.siswaAktif)+1) % pArr.length); } renderCurrentMenu();">Lanjut Soal Berikutnya ➡️\x3C/button>' +
+    '\x3Cbutton type="button" class="btn btn-sm" style="background:#0f4c81;color:#fff;font-weight:800;padding:8px 18px;font-size:14px;" onclick="window._gameState.idxSoal++; window._gameState.sudahJawab=false; window._gameState.pilihanUser=-1; window._gameState.kotakAktif=-1; window._gameState.infoKejutan=\'\'; const pArr=window._gameState.siswaTerpilih; if(pArr && pArr.length){ const idxNext = [\'roket\',\'panjat_pinang\',\'tangga_ular\',\'kotak\'].includes(window._gameState.modeMain) ? (window._gameState.timAktif % pArr.length) : ((pArr.indexOf(window._gameState.siswaAktif)+1) % pArr.length); window._gameState.siswaAktif = pArr.at(idxNext); } renderCurrentMenu();">Lanjut Soal Berikutnya ➡️\x3C/button>' +
       '\x3C/div>' +
     '\x3C/div>' : '');
   }
@@ -2444,11 +2444,14 @@ function updateContext(key, val) {
       '\x3C/div>').join('')
     : '\x3Cdiv style="font-size:12px;color:#a16207;text-align:center;padding:10px;">Belum ada bintang siswa ⭐\x3C/div>';
 
-  const timSkorHtml = modeTim4
-    ? namaTim.map((nm, idx) => '\x3Cdiv onclick="window._gameState.timAktif=' + idx + '; renderCurrentMenu();" style="cursor:pointer;display:flex;justify-content:space-between;align-items:center;background:' + (gs.timAktif === idx ? warnaTimBg[idx] : '#fff') + ';padding:8px 10px;border-radius:8px;margin-bottom:5px;border:2px solid ' + (gs.timAktif === idx ? warnaTimBorder[idx] : '#e2e8f0') + ';">' +
-        '\x3Cspan style="font-size:12.5px;font-weight:800;">' + nm + '\x3C/span>' +
-        '\x3Cspan style="font-size:13px;font-weight:900;color:' + warnaTombol[idx] + ';">' + (gs.skorTim[idx] || 0) + ' Poin\x3C/span>' +
-      '\x3C/div>').join('')
+    const timSkorHtml = modeTim4
+    ? namaTim.map((nm, idx) => {
+        const anggotaTim = daftarPemainAktif.length ? daftarPemainAktif.at(idx % daftarPemainAktif.length) : gs.siswaAktif;
+        return '\x3Cdiv onclick="window._gameState.timAktif=' + idx + '; window._gameState.siswaAktif=\'' + escapeHtml(anggotaTim).replace(/'/g, "\\'") + '\'; renderCurrentMenu();" style="cursor:pointer;display:flex;justify-content:space-between;align-items:center;background:' + (gs.timAktif === idx ? warnaTimBg.at(idx) : '#fff') + ';padding:8px 10px;border-radius:8px;margin-bottom:5px;border:2px solid ' + (gs.timAktif === idx ? warnaTimBorder.at(idx) : '#e2e8f0') + ';">' +
+          '\x3Cdiv>\x3Cdiv style="font-size:12.5px;font-weight:800;">' + nm + '\x3C/div>\x3Cdiv style="font-size:11px;color:#475569;font-weight:700;">👤 ' + escapeHtml(anggotaTim) + '\x3C/div>\x3C/div>' +
+          '\x3Cspan style="font-size:13px;font-weight:900;color:' + warnaTombol.at(idx) + ';">' + (gs.skorTim.at(idx) || 0) + ' Poin\x3C/span>' +
+        '\x3C/div>';
+      }).join('')
     : '';
 
   const judulMap = {
