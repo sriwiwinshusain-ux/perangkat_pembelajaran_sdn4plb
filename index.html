@@ -2021,7 +2021,8 @@ function updateContext(key, val) {
       kotakIsi: [],
       kotakAktif: -1,
       pernyataanBS: null,
-      infoKejutan: ''
+      infoKejutan: '',
+      belDitekan: false
     };
   }
   const gs = window._gameState;  const semuaNamaSiswa = dbSiswa.length ? dbSiswa.map(s => s.nama) : ['Siswa Kelas'];
@@ -2068,6 +2069,7 @@ function updateContext(key, val) {
     if (mode !== 'kamera_bs' && window._stopKameraPid) window._stopKameraPid();
     gs.modeMain = mode;
     gs.sudahJawab = false;
+    gs.belDitekan = false;
     gs.pilihanUser = -1;
     gs.infoKejutan = '';
     if (mode === 'tarik_tambang') gs.taliPosisi = 50;
@@ -2404,36 +2406,59 @@ function updateContext(key, val) {
           '\x3C/button>';
         }).join('') +
       '\x3C/div>';
-  } else if (soalNow) {
+   } else if (soalNow) {
     const isBalon = (gs.modeMain === 'balon');
     const benarJawab = (gs.pilihanUser === soalNow.kunciIdx);
-    areaInteraksiHtml = '\x3Cdiv style="font-size:18px;font-weight:800;color:#0f172a;line-height:1.5;margin-bottom:14px;background:#f8fafc;padding:16px 18px;border-radius:12px;border-left:6px solid #2563eb;">' +
-      escapeHtml(soalNow.pertanyaan) +
-    '\x3C/div>' +
-    '\x3Cdiv style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">' +
-      soalNow.opsi.map((teksOpsi, idx) => {
-        let bg = warnaTombol[idx];
-        let ikon = isBalon ? '🎈 ' : '';
-        if (gs.sudahJawab) {
-          if (idx === soalNow.kunciIdx) { bg = '#15803d'; ikon = '✅ '; }
-          else if (idx === gs.pilihanUser) { bg = '#991b1b'; ikon = '❌ '; }
-          else { bg = '#94a3b8'; }
-        }
-        return '\x3Cbutton type="button" ' + (gs.sudahJawab ? 'disabled' : '') + ' onclick="window._jawabGamePid(' + idx + ')" style="background:' + bg + ';color:#fff;border:none;border-radius:' + (isBalon ? '28px' : '14px') + ';padding:16px 18px;font-size:16px;font-weight:800;text-align:left;cursor:pointer;box-shadow:0 4px 10px rgba(0,0,0,0.12);">' +
-          ikon + '\x3Cb>' + hurufOpsi[idx] + '.\x3C/b> ' + escapeHtml(teksOpsi) +
-        '\x3C/button>';
-      }).join('') +
-    '\x3C/div>' +
-    (gs.sudahJawab ? '\x3Cdiv style="margin-top:14px;padding:14px 16px;border-radius:12px;background:' + (benarJawab ? '#dcfce7' : '#fee2e2') + ';border:2px solid ' + (benarJawab ? '#16a34a' : '#ef4444') + ';">' +
-      '\x3Cdiv style="font-weight:900;font-size:16px;margin-bottom:4px;">' +
-        (benarJawab ? '🎉 LUAR BIASA! Jawaban Benar!' : '💡 Belum Tepat! Kunci Jawaban: ' + hurufOpsi[soalNow.kunciIdx]) +
-        (gs.infoKejutan ? ' • \x3Cspan style="color:#b45309;">' + gs.infoKejutan + '\x3C/span>' : '') +
+    const butuhBel = ['roket', 'panjat_pinang', 'tangga_ular', 'kotak', 'tarik_tambang', 'balon'].includes(gs.modeMain);
+    const jmlTimBel = gs.modeMain === 'tarik_tambang' ? 2 : 4;
+    const kunciJawaban = butuhBel && !gs.belDitekan && !gs.sudahJawab;
+
+    const panelBelHtml = butuhBel ? (
+      '\x3Cdiv style="margin-bottom:14px;padding:12px;background:#f1f5f9;border-radius:12px;border:2px dashed #64748b;">' +
+        '\x3Cdiv style="font-size:13px;font-weight:900;color:#1e293b;margin-bottom:8px;text-align:center;">' +
+          (gs.belDitekan ? '🔔 BEL DITEKAN OLEH: ' + namaTim.at(gs.timAktif) + ' (' + escapeHtml(gs.siswaAktif) + ') — Silakan Pilih Jawaban!' : '⚡ ADU CEPAT! Tekan Tombol Bel Tim Anda di Bawah Sebelum Menjawab:') +
+        '\x3C/div>' +
+        '\x3Cdiv style="display:grid;grid-template-columns:repeat(' + jmlTimBel + ',1fr);gap:8px;">' +
+          Array.from({ length: jmlTimBel }, (_, idx) => {
+            const nmSiswaBel = daftarPemainAktif.length ? daftarPemainAktif.at(idx % daftarPemainAktif.length) : gs.siswaAktif;
+            const nmAman = escapeHtml(nmSiswaBel).replace(/'/g, "\\'");
+            const aktifBel = gs.belDitekan && gs.timAktif === idx;
+            return '\x3Cbutton type="button" ' + (gs.sudahJawab ? 'disabled' : '') + ' onclick="window._gameState.timAktif=' + idx + '; window._gameState.siswaAktif=\'' + nmAman + '\'; window._gameState.belDitekan=true; renderCurrentMenu();" style="background:' + (aktifBel ? warnaTombol.at(idx) : '#fff') + ';color:' + (aktifBel ? '#fff' : warnaTombol.at(idx)) + ';border:3px solid ' + warnaTombol.at(idx) + ';border-radius:12px;padding:10px 6px;font-weight:900;font-size:13px;cursor:pointer;box-shadow:0 3px 6px rgba(0,0,0,0.08);">' +
+              '🔔 ' + namaTim.at(idx) + '\x3Cbr>\x3Cspan style="font-size:11.5px;font-weight:700;">👤 ' + escapeHtml(nmSiswaBel) + '\x3C/span>' +
+            '\x3C/button>';
+          }).join('') +
+        '\x3C/div>' +
+      '\x3C/div>'
+    ) : '';
+
+    areaInteraksiHtml = panelBelHtml +
+      '\x3Cdiv style="font-size:18px;font-weight:800;color:#0f172a;line-height:1.5;margin-bottom:14px;background:#f8fafc;padding:16px 18px;border-radius:12px;border-left:6px solid #2563eb;">' +
+        escapeHtml(soalNow.pertanyaan) +
       '\x3C/div>' +
-      '\x3Cdiv style="font-size:13.5px;color:#1e293b;">' + escapeHtml(soalNow.pembahasan) + '\x3C/div>' +
-      '\x3Cdiv style="margin-top:10px;text-align:right;">' +
-    '\x3Cbutton type="button" class="btn btn-sm" style="background:#0f4c81;color:#fff;font-weight:800;padding:8px 18px;font-size:14px;" onclick="window._gameState.idxSoal++; window._gameState.sudahJawab=false; window._gameState.pilihanUser=-1; window._gameState.kotakAktif=-1; window._gameState.infoKejutan=\'\'; const pArr=window._gameState.siswaTerpilih; if(pArr && pArr.length){ const idxNext = [\'roket\',\'panjat_pinang\',\'tangga_ular\',\'kotak\'].includes(window._gameState.modeMain) ? (window._gameState.timAktif % pArr.length) : ((pArr.indexOf(window._gameState.siswaAktif)+1) % pArr.length); window._gameState.siswaAktif = pArr.at(idxNext); } renderCurrentMenu();">Lanjut Soal Berikutnya ➡️\x3C/button>' +
+      '\x3Cdiv style="display:grid;grid-template-columns:1fr 1fr;gap:12px;opacity:' + (kunciJawaban ? '0.45' : '1') + ';">' +
+        soalNow.opsi.map((teksOpsi, idx) => {
+          let bg = warnaTombol.at(idx);
+          let ikon = isBalon ? '🎈 ' : (kunciJawaban ? '🔒 ' : '');
+          if (gs.sudahJawab) {
+            if (idx === soalNow.kunciIdx) { bg = '#15803d'; ikon = '✅ '; }
+            else if (idx === gs.pilihanUser) { bg = '#991b1b'; ikon = '❌ '; }
+            else { bg = '#94a3b8'; }
+          }
+          return '\x3Cbutton type="button" ' + ((gs.sudahJawab || kunciJawaban) ? 'disabled' : '') + ' onclick="window._jawabGamePid(' + idx + ')" style="background:' + bg + ';color:#fff;border:none;border-radius:' + (isBalon ? '28px' : '14px') + ';padding:16px 18px;font-size:16px;font-weight:800;text-align:left;cursor:' + (kunciJawaban ? 'not-allowed' : 'pointer') + ';box-shadow:0 4px 10px rgba(0,0,0,0.12);">' +
+            ikon + '\x3Cb>' + hurufOpsi.at(idx) + '.\x3C/b> ' + escapeHtml(teksOpsi) +
+          '\x3C/button>';
+        }).join('') +
       '\x3C/div>' +
-    '\x3C/div>' : '');
+      (gs.sudahJawab ? '\x3Cdiv style="margin-top:14px;padding:14px 16px;border-radius:12px;background:' + (benarJawab ? '#dcfce7' : '#fee2e2') + ';border:2px solid ' + (benarJawab ? '#16a34a' : '#ef4444') + ';">' +
+        '\x3Cdiv style="font-weight:900;font-size:16px;margin-bottom:4px;">' +
+          (benarJawab ? '🎉 LUAR BIASA! ' + escapeHtml(gs.siswaAktif) + ' Benar!' : '💡 Belum Tepat! Kunci Jawaban: ' + hurufOpsi.at(soalNow.kunciIdx)) +
+          (gs.infoKejutan ? ' • \x3Cspan style="color:#b45309;">' + gs.infoKejutan + '\x3C/span>' : '') +
+        '\x3C/div>' +
+        '\x3Cdiv style="font-size:13.5px;color:#1e293b;">' + escapeHtml(soalNow.pembahasan) + '\x3C/div>' +
+        '\x3Cdiv style="margin-top:10px;text-align:right;">' +
+          '\x3Cbutton type="button" class="btn btn-sm" style="background:#0f4c81;color:#fff;font-weight:800;padding:8px 18px;font-size:14px;" onclick="window._gameState.idxSoal++; window._gameState.sudahJawab=false; window._gameState.belDitekan=false; window._gameState.pilihanUser=-1; window._gameState.kotakAktif=-1; window._gameState.infoKejutan=\'\'; renderCurrentMenu();">Lanjut Soal Berikutnya ➡️\x3C/button>' +
+        '\x3C/div>' +
+      '\x3C/div>' : '');
   }
 
     const optSiswaHtml = daftarPemainAktif.map(nm => '\x3Coption value="' + escapeHtml(nm) + '" ' + (gs.siswaAktif === nm ? 'selected' : '') + '>' + escapeHtml(nm) + '\x3C/option>').join('');
