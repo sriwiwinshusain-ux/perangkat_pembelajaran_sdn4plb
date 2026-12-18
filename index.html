@@ -3168,8 +3168,8 @@ function viewDaftarNilaiBuiltIn() {
           : (nilaiMapel[s.id] && nilaiMapel[s.id]['sas_utama'] !== '' && !isNaN(parseFloat(nilaiMapel[s.id]['sas_utama'])) ? Number(nilaiMapel[s.id]['sas_utama']) : null);
 
         if (nilaiMurni === null) return;
-        const rec = cfgSas.remedialData[s.id] || {};
-        if (nilaiMurni < kkmLokal || (rec.nilaiRem !== undefined && rec.nilaiRem !== '')) {
+               const rec = cfgSas.remedialData[s.id] || {};
+        if (nilaiMurni < kkmLokal) {
           daftarRem.push({ siswa: s, nilaiMurni, rec });
         } else {
           daftarPeng.push({ siswa: s, nilaiMurni, rec });
