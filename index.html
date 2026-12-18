@@ -2024,7 +2024,15 @@ function updateContext(key, val) {
       infoKejutan: ''
     };
   }
-  const gs = window._gameState;
+  const gs = window._gameState;  const semuaNamaSiswa = dbSiswa.length ? dbSiswa.map(s => s.nama) : ['Siswa Kelas'];
+  if (!Array.isArray(window._gameState.siswaTerpilih)) {
+    window._gameState.siswaTerpilih = semuaNamaSiswa.slice();
+  }
+  const daftarPemainAktif = window._gameState.siswaTerpilih.length ? window._gameState.siswaTerpilih : semuaNamaSiswa;
+  if (!daftarPemainAktif.includes(window._gameState.siswaAktif)) {
+    window._gameState.siswaAktif = daftarPemainAktif.at(0);
+  }
+
   if (!gs.bankAktif || gs.bankAktif.length === 0) {
     gs.bankAktif = kumpulkanSoalGameTpMateri(gs.sumberJenis, gs.filterId);
     gs.idxSoal = 0;
@@ -2255,7 +2263,26 @@ function updateContext(key, val) {
             optFilterHtml +
           '\x3C/select>' +
         '\x3C/div>' +
+      '\x3C/div>' +      '\x3Cdiv style="background:#f8fafc;border:1.5px solid #93c5fd;border-radius:12px;padding:12px 14px;margin-top:12px;">' +
+        '\x3Cdiv style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">' +
+          '\x3Cspan style="font-weight:800;font-size:13.5px;color:#1e3a8a;">👥 3. Centang Siswa yang Ikut Bermain (' + gs.siswaTerpilih.length + ' / ' + semuaNamaSiswa.length + ' Siswa):\x3C/span>' +
+          '\x3Cdiv style="display:flex;gap:6px;">' +
+            '\x3Cbutton type="button" class="btn btn-sm" style="background:#2563eb;color:#fff;font-size:11.5px;padding:4px 10px;" onclick="window._gameState.siswaTerpilih=' + JSON.stringify(semuaNamaSiswa).replace(/"/g, '&quot;') + '; renderCurrentMenu();">✅ Pilih Semua\x3C/button>' +
+            '\x3Cbutton type="button" class="btn btn-sm" style="background:#64748b;color:#fff;font-size:11.5px;padding:4px 10px;" onclick="window._gameState.siswaTerpilih=[]; renderCurrentMenu();">🔄 Kosongkan\x3C/button>' +
+          '\x3C/div>' +
+        '\x3C/div>' +
+        '\x3Cdiv style="display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:6px;max-height:155px;overflow-y:auto;padding-right:4px;">' +
+          semuaNamaSiswa.map(nm => {
+            const aktif = gs.siswaTerpilih.includes(nm);
+            const nmAman = escapeHtml(nm).replace(/'/g, "\\'");
+            return '\x3Clabel style="display:flex;align-items:center;gap:6px;background:' + (aktif ? '#eff6ff' : '#fff') + ';border:1.5px solid ' + (aktif ? '#2563eb' : '#cbd5e1') + ';padding:6px 10px;border-radius:8px;cursor:pointer;font-size:12.5px;font-weight:' + (aktif ? '800' : '600') + ';color:#1e293b;">' +
+              '\x3Cinput type="checkbox" ' + (aktif ? 'checked' : '') + ' onchange="const arr=window._gameState.siswaTerpilih; const idx=arr.indexOf(\'' + nmAman + '\'); if(this.checked && idx===-1) arr.push(\'' + nmAman + '\'); else if(!this.checked && idx>-1) arr.splice(idx,1); renderCurrentMenu();" style="width:16px;height:16px;accent-color:#2563eb;">' +
+              '\x3Cspan>' + escapeHtml(nm) + '\x3C/span>' +
+            '\x3C/label>';
+          }).join('') +
+        '\x3C/div>' +
       '\x3C/div>' +
+
       '\x3Cdiv style="margin-top:16px;font-weight:800;font-size:15px;color:#1e293b;">👇 Sentuh Kartu Game di Bawah untuk Membuka Layar Arena PID:\x3C/div>' +
       '\x3Cdiv style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-top:10px;">' +
         kartuGameHtml +
@@ -2404,15 +2431,12 @@ function updateContext(key, val) {
       '\x3C/div>' +
       '\x3Cdiv style="font-size:13.5px;color:#1e293b;">' + escapeHtml(soalNow.pembahasan) + '\x3C/div>' +
       '\x3Cdiv style="margin-top:10px;text-align:right;">' +
-        '\x3Cbutton type="button" class="btn btn-sm" style="background:#0f4c81;color:#fff;font-weight:800;padding:8px 18px;font-size:14px;" onclick="window._gameState.idxSoal++; window._gameState.sudahJawab=false; window._gameState.pilihanUser=-1; window._gameState.kotakAktif=-1; window._gameState.infoKejutan=\'\'; renderCurrentMenu();">Lanjut Soal Berikutnya ➡️\x3C/button>' +
+       '\x3Cbutton type="button" class="btn btn-sm" style="background:#0f4c81;color:#fff;font-weight:800;padding:8px 18px;font-size:14px;" onclick="window._gameState.idxSoal++; window._gameState.sudahJawab=false; window._gameState.pilihanUser=-1; window._gameState.kotakAktif=-1; window._gameState.infoKejutan=\'\'; const pArr=window._gameState.siswaTerpilih; if(pArr && pArr.length){ window._gameState.siswaAktif = pArr.at((pArr.indexOf(window._gameState.siswaAktif)+1) % pArr.length); } renderCurrentMenu();">Lanjut Soal Berikutnya ➡️\x3C/button>' +
       '\x3C/div>' +
     '\x3C/div>' : '');
   }
 
-  const optSiswaHtml = dbSiswa.length
-    ? dbSiswa.map(s => '\x3Coption value="' + escapeHtml(s.nama) + '" ' + (gs.siswaAktif === s.nama ? 'selected' : '') + '>' + escapeHtml(s.nama) + '\x3C/option>').join('')
-    : '\x3Coption value="Siswa Kelas">Siswa Kelas\x3C/option>';
-
+    const optSiswaHtml = daftarPemainAktif.map(nm => '\x3Coption value="' + escapeHtml(nm) + '" ' + (gs.siswaAktif === nm ? 'selected' : '') + '>' + escapeHtml(nm) + '\x3C/option>').join('');
   const klasemenHtml = klasemen.length
     ? klasemen.map((item, i) => '\x3Cdiv style="display:flex;justify-content:space-between;align-items:center;background:#fff;padding:7px 10px;border-radius:8px;margin-bottom:5px;border:1px solid #fde047;">' +
                '\x3Cspan style="font-size:12.5px;font-weight:700;">#' + (i + 1) + ' ' + escapeHtml(item.at(0)) + '\x3C/span>' +
