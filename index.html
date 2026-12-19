@@ -2451,18 +2451,20 @@ function updateContext(key, val) {
         '\x3Cdiv style="background:#dcfce7;border:3px solid #16a34a;border-radius:14px;padding:12px 16px;font-weight:900;color:#15803d;font-size:15px;">MIRING KANAN ➡️\x3Cbr>✅ BENAR\x3C/div>' +
       '\x3C/div>' +
       '\x3Cdiv style="font-size:18px;font-weight:800;color:#0f172a;background:#f8fafc;padding:16px;border-radius:12px;border-left:6px solid #7c3aed;margin-bottom:14px;">"' + escapeHtml(pbs.teks) + '"\x3C/div>' +
-           '\x3Cdiv style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">' +
-        '\x3Cdiv style="background:' + (gs.sudahJawab && gs.pilihanUser === 0 ? '#ef4444' : '#fee2e2') + ';color:' + (gs.sudahJawab && gs.pilihanUser === 0 ? '#fff' : '#991b1b') + ';border:3px solid #ef4444;border-radius:14px;padding:16px;font-size:18px;font-weight:900;opacity:' + (gs.sudahJawab && gs.pilihanUser !== 0 ? '0.35' : '1') + ';">' +
-          (gs.sudahJawab && gs.pilihanUser === 0 ? '👈 ANDA MIRING KIRI: ❌ SALAH' : '⬅️ Miring Kiri = SALAH') +
-        '\x3C/div>' +
-        '\x3Cdiv style="background:' + (gs.sudahJawab && gs.pilihanUser === 1 ? '#16a34a' : '#dcfce7') + ';color:' + (gs.sudahJawab && gs.pilihanUser === 1 ? '#fff' : '#166534') + ';border:3px solid #16a34a;border-radius:14px;padding:16px;font-size:18px;font-weight:900;opacity:' + (gs.sudahJawab && gs.pilihanUser !== 1 ? '0.35' : '1') + ';">' +
-          (gs.sudahJawab && gs.pilihanUser === 1 ? '👉 ANDA MIRING KANAN: ✅ BENAR' : 'Miring Kanan = BENAR ➡️') +
-        '\x3C/div>' +
-      '\x3C/div>' +
-      (gs.sudahJawab ? '\x3Cdiv style="margin-top:12px;padding:12px;border-radius:10px;background:' + (tepat ? '#dcfce7' : '#fee2e2') + ';font-weight:800;font-size:15px;">' +
-        (tepat ? '🎉 TEPAT SEKALI! +10 Poin!' : '💡 Kurang tepat! Jawaban yang benar adalah: ' + (pbs.kunciBenar ? 'BENAR' : 'SALAH')) +
-        ' \x3Cbutton type="button" class="btn btn-sm" style="margin-left:12px;background:#0f4c81;color:#fff;" onclick="window._gameState.idxSoal++; window._gameState.sudahJawab=false; renderCurrentMenu(); setTimeout(()=>window._mulaiKameraPid&&window._mulaiKameraPid(),200);">Soal Berikutnya ➡️\x3C/button>' +
-      '\x3C/div>' : '') +
+                 (gs.sudahJawab
+        ? '\x3Cdiv style="padding:16px 20px;border-radius:14px;background:' + (tepat ? '#16a34a' : '#ef4444') + ';color:#fff;font-weight:900;font-size:20px;box-shadow:0 4px 12px rgba(0,0,0,0.15);">' +
+            (tepat ? '✅ JAWABAN ANDA: BENAR! (+10 Poin)' : '❌ JAWABAN ANDA: SALAH! (Seharusnya: ' + (pbs.kunciBenar ? 'BENAR' : 'SALAH') + ')') +
+            '\x3Cdiv style="margin-top:10px;">' +
+              '\x3Cbutton type="button" class="btn btn-sm" style="background:#facc15;color:#1e293b;font-weight:900;padding:8px 20px;font-size:14px;" onclick="window._gameState.idxSoal++; window._gameState.sudahJawab=false; renderCurrentMenu(); setTimeout(()=>window._mulaiKameraPid&&window._mulaiKameraPid(),250);">Soal Berikutnya ➡️\x3C/button>' +
+            '\x3C/div>' +
+          '\x3C/div>'
+        : '\x3Cdiv style="padding:14px 18px;border-radius:14px;background:#f1f5f9;border:2px dashed #94a3b8;color:#475569;font-weight:800;font-size:15px;">' +
+            '⏳ Silakan miringkan badan ke Kiri atau Kanan di depan kamera...' +
+            '\x3Cdiv style="margin-top:8px;">' +
+              '\x3Cbutton type="button" class="btn btn-sm" style="background:#0f4c81;color:#fff;font-weight:800;padding:6px 16px;" onclick="window._gameState.idxSoal++; window._gameState.sudahJawab=false; renderCurrentMenu(); setTimeout(()=>window._mulaiKameraPid&&window._mulaiKameraPid(),250);">Soal Berikutnya ➡️\x3C/button>' +
+            '\x3C/div>' +
+          '\x3C/div>'
+      ) +
     '\x3C/div>';
   } else if (gs.modeMain === 'kotak' && gs.kotakAktif === -1) {
     areaInteraksiHtml = '\x3Cdiv style="text-align:center;font-weight:800;font-size:15px;color:#92400e;margin-bottom:10px;">🎁 Sentuh Salah Satu Kotak Misteri di Layar PID untuk Membuka Soal & Hadiah!\x3C/div>' +
