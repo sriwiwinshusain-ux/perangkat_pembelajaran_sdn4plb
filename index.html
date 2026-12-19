@@ -2147,62 +2147,102 @@ function updateContext(key, val) {
     if (window._camInterval) { clearInterval(window._camInterval); window._camInterval = null; }
     if (window._camStream) { window._camStream.getTracks().forEach(t => t.stop()); window._camStream = null; }
   };
-  window._mulaiKameraPid = async function() {
+   window._mulaiKameraPid = async function() {
     const video = document.getElementById('pid-cam-video');
     const statusEl = document.getElementById('pid-cam-status');
     if (!video || !navigator.mediaDevices) {
-      if (statusEl) statusEl.innerHTML = 'Kamera tidak terdeteksi, gunakan tombol sentuh di bawah.';
+      if (statusEl) statusEl.innerHTML = '⚠️ Kamera tidak terdeteksi di perangkat ini.';
       return;
     }
     try {
       window._stopKameraPid();
-      const stream = await navigator.mediaDevices.getUserMedia({ video: { width: 320, height: 240 } });
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { width: 480, height: 320 } });
       window._camStream = stream;
       video.srcObject = stream;
       await video.play();
-      if (statusEl) statusEl.innerHTML = 'Kamera Aktif! Miringkan badan ke <b>KIRI (SALAH)</b> atau <b>KANAN (BENAR)</b>';
+
+      const pemainCam = daftarPemainAktif.length ? daftarPemainAktif : ['Siswa Kelas'];
+      const jmlZona = pemainCam.length;
+      const cols = jmlZona === 1 ? 1 : (jmlZona <= 3 ? jmlZona : Math.ceil(jmlZona / 2));
+      const rows = jmlZona <= 3 ? 1 : 2;
+      gs.camPilihanArr = new Array(jmlZona).fill(false);
+      gs.camSisaDetik = 6;
 
       const canvas = document.createElement('canvas');
       canvas.width = 64; canvas.height = 48;
       const ctx = canvas.getContext('2d');
       let prevFrame = null;
-      let tahanKiri = 0, tahanKanan = 0;
+      let tickCounter = 0;
 
       window._camInterval = setInterval(() => {
         if (gs.modeMain !== 'kamera_bs' || gs.sudahJawab || !video.videoWidth) return;
         ctx.drawImage(video, 0, 0, 64, 48);
         const frame = ctx.getImageData(0, 0, 64, 48).data;
+
         if (prevFrame) {
-          let gerakKiri = 0, gerakKanan = 0;
+          const gerakZona = new Array(jmlZona).fill(0);
           for (let y = 0; y < 48; y++) {
             for (let x = 0; x < 64; x++) {
               const idx = (y * 64 + x) * 4;
               const diff = Math.abs(frame[idx] - prevFrame[idx]) + Math.abs(frame[idx + 1] - prevFrame[idx + 1]);
               if (diff > 65) {
-                if (x >= 32) gerakKiri++; else gerakKanan++;
+                const xMirror = 63 - x;
+                const cIdx = Math.min(cols - 1, Math.floor((xMirror / 64) * cols));
+                const rIdx = Math.min(rows - 1, Math.floor((y / 48) * rows));
+                const zIdx = rIdx * cols + cIdx;
+                if (zIdx < jmlZona) gerakZona[zIdx]++;
               }
             }
           }
-          if (gerakKiri > 95 && gerakKiri > gerakKanan * 1.4) { tahanKiri++; tahanKanan = 0; }
-          else if (gerakKanan > 95 && gerakKanan > gerakKiri * 1.4) { tahanKanan++; tahanKiri = 0; }
-          else { tahanKiri = Math.max(0, tahanKiri - 1); tahanKanan = Math.max(0, tahanKanan - 1); }
-
-          if (tahanKiri >= 4) window._jawabKameraBS(false);
-          else if (tahanKanan >= 4) window._jawabKameraBS(true);
+          const batasGerak = Math.max(22, Math.floor(150 / jmlZona));
+          for (let z = 0; z < jmlZona; z++) {
+            const sedangAngkat = gerakZona[z] > batasGerak;
+            gs.camPilihanArr[z] = sedangAngkat;
+            const kotakEl = document.getElementById('pid-cam-zona-' + z);
+            if (kotakEl) {
+              kotakEl.style.borderColor = sedangAngkat ? '#22c55e' : '#ef4444';
+              kotakEl.style.background = sedangAngkat ? 'rgba(22,163,74,0.28)' : 'rgba(239,68,68,0.12)';
+              const badgeEl = document.getElementById('pid-cam-badge-' + z);
+              if (badgeEl) {
+                badgeEl.style.background = sedangAngkat ? '#16a34a' : '#ef4444';
+                badgeEl.innerHTML = sedangAngkat ? '🙌 BENAR' : '🧍 SALAH';
+              }
+            }
+          }
         }
         prevFrame = new Uint8ClampedArray(frame);
-      }, 220);
+
+        tickCounter++;
+        if (tickCounter % 4 === 0) {
+          gs.camSisaDetik--;
+          if (statusEl) {
+            statusEl.innerHTML = '⏱️ Waktu: <b style="font-size:17px;color:#dc2626;">' + Math.max(0, gs.camSisaDetik) + ' Detik</b> — 🙌 <b>Angkat Tangan = BENAR</b> | 🧍 <b>Diam = SALAH</b>';
+          }
+          if (gs.camSisaDetik <= 0) {
+            window._jawabKameraBS();
+          }
+        }
+      }, 250);
     } catch (e) {
-      if (statusEl) statusEl.innerHTML = 'Izin kamera belum aktif. Silakan gunakan tombol sentuh SALAH / BENAR.';
+      if (statusEl) statusEl.innerHTML = '⚠️ Izin kamera belum aktif. Klik tombol Aktifkan Kamera.';
     }
   };
-  window._jawabKameraBS = function(pilihanBenar) {
+
+  window._jawabKameraBS = function() {
     if (gs.sudahJawab || !gs.pernyataanBS) return;
+    window._stopKameraPid();
     gs.sudahJawab = true;
-    gs.pilihanUser = pilihanBenar ? 1 : 0;
-    const tepat = (pilihanBenar === gs.pernyataanBS.kunciBenar);
-    const sAktif = gs.siswaAktif || 'Siswa Kelas';
-    if (tepat) gs.skorSiswa[sAktif] = (gs.skorSiswa[sAktif] || 0) + 10;
+    const pemainCam = daftarPemainAktif.length ? daftarPemainAktif : ['Siswa Kelas'];
+    const hasilList = [];
+    pemainCam.forEach((nm, idx) => {
+      const jawabBenar = Boolean(gs.camPilihanArr && gs.camPilihanArr[idx]);
+      const tepat = (jawabBenar === gs.pernyataanBS.kunciBenar);
+      if (tepat) {
+        gs.skorSiswa[nm] = (gs.skorSiswa[nm] || 0) + 10;
+      }
+      hasilList.push({ nama: nm, jawabBenar, tepat });
+    });
+    gs.camHasilList = hasilList;
     renderCurrentMenu();
   };
 
@@ -2442,30 +2482,53 @@ function updateContext(key, val) {
 
   if (gs.modeMain === 'kamera_bs' && gs.pernyataanBS) {
     const pbs = gs.pernyataanBS;
-    const tepat = (gs.pilihanUser === 1) === pbs.kunciBenar;
+    const pemainCam = daftarPemainAktif.length ? daftarPemainAktif : ['Siswa Kelas'];
+    const jmlZona = pemainCam.length;
+    const cols = jmlZona === 1 ? 1 : (jmlZona <= 3 ? jmlZona : Math.ceil(jmlZona / 2));
+    const rows = jmlZona <= 3 ? 1 : 2;
+    const hasilArr = gs.camHasilList || [];
+
+    const overlayZonaHtml = pemainCam.map((nm, z) => {
+      const res = hasilArr[z];
+      const borderCol = gs.sudahJawab ? (res && res.tepat ? '#22c55e' : '#ef4444') : '#ef4444';
+      const bgCol = gs.sudahJawab ? (res && res.tepat ? 'rgba(22,163,74,0.32)' : 'rgba(239,68,68,0.28)') : 'rgba(239,68,68,0.12)';
+      const badgeBg = gs.sudahJawab ? (res && res.tepat ? '#16a34a' : '#dc2626') : '#ef4444';
+      const badgeTxt = gs.sudahJawab
+        ? (res && res.tepat ? '✅ TEPAT (+10)' : '❌ KELIRU')
+        : '🧍 SALAH';
+      return '\x3Cdiv id="pid-cam-zona-' + z + '" style="border:3px solid ' + borderCol + ';background:' + bgCol + ';display:flex;flex-direction:column;justify-content:space-between;padding:8px;box-sizing:border-box;">' +
+        '\x3Cdiv style="background:rgba(15,23,42,0.82);color:#fff;font-size:12.5px;font-weight:900;padding:4px 8px;border-radius:8px;text-align:center;">👤 ' + escapeHtml(nm) + '\x3C/div>' +
+        '\x3Cdiv id="pid-cam-badge-' + z + '" style="align-self:center;background:' + badgeBg + ';color:#fff;font-size:13px;font-weight:900;padding:4px 12px;border-radius:999px;box-shadow:0 2px 6px rgba(0,0,0,0.35);">' + badgeTxt + '\x3C/div>' +
+      '\x3C/div>';
+    }).join('');
+
     areaInteraksiHtml = '\x3Cdiv style="text-align:center;">' +
-            '\x3Cdiv id="pid-cam-status" style="background:#f5f3ff;border:1.5px solid #8b5cf6;color:#5b21b6;padding:8px 12px;border-radius:10px;font-size:13px;font-weight:700;margin-bottom:10px;">📷 Menyiapkan Kamera PID... \x3Cbutton type="button" class="btn btn-sm" style="margin-left:8px;background:#7c3aed;color:#fff;padding:2px 10px;" onclick="window._mulaiKameraPid();">🔄 Aktifkan Kamera\x3C/button>\x3C/div>' +
-      '\x3Cdiv style="display:flex;justify-content:center;align-items:center;gap:16px;margin-bottom:12px;">' +
-        '\x3Cdiv style="background:#fee2e2;border:3px solid #ef4444;border-radius:14px;padding:12px 16px;font-weight:900;color:#b91c1c;font-size:15px;">⬅️ MIRING KIRI\x3Cbr>❌ SALAH\x3C/div>' +
-        '\x3Cvideo id="pid-cam-video" autoplay playsinline muted style="width:220px;height:165px;background:#0f172a;border-radius:14px;border:3px solid #7c3aed;transform:scaleX(-1);object-fit:cover;">\x3C/video>' +
-        '\x3Cdiv style="background:#dcfce7;border:3px solid #16a34a;border-radius:14px;padding:12px 16px;font-weight:900;color:#15803d;font-size:15px;">MIRING KANAN ➡️\x3Cbr>✅ BENAR\x3C/div>' +
+      '\x3Cdiv id="pid-cam-status" style="background:#f5f3ff;border:1.5px solid #8b5cf6;color:#5b21b6;padding:8px 12px;border-radius:10px;font-size:13.5px;font-weight:800;margin-bottom:10px;">' +
+        '📷 Menyiapkan Kamera (' + jmlZona + ' Kotak Siswa)... \x3Cbutton type="button" class="btn btn-sm" style="margin-left:8px;background:#7c3aed;color:#fff;padding:3px 10px;" onclick="window._mulaiKameraPid();">🔄 Mulai / Ulangi Timer\x3C/button>' +
       '\x3C/div>' +
-      '\x3Cdiv style="font-size:18px;font-weight:800;color:#0f172a;background:#f8fafc;padding:16px;border-radius:12px;border-left:6px solid #7c3aed;margin-bottom:14px;">"' + escapeHtml(pbs.teks) + '"\x3C/div>' +
-                 (gs.sudahJawab
-        ? '\x3Cdiv style="padding:16px 20px;border-radius:14px;background:' + (tepat ? '#16a34a' : '#ef4444') + ';color:#fff;font-weight:900;font-size:20px;box-shadow:0 4px 12px rgba(0,0,0,0.15);">' +
-            (tepat ? '✅ JAWABAN ANDA: BENAR! (+10 Poin)' : '❌ JAWABAN ANDA: SALAH! (Seharusnya: ' + (pbs.kunciBenar ? 'BENAR' : 'SALAH') + ')') +
+      '\x3Cdiv style="position:relative;width:100%;max-width:560px;height:' + (rows === 1 ? '230px' : '310px') + ';margin:0 auto 12px auto;border-radius:16px;overflow:hidden;border:3.5px solid #7c3aed;background:#0f172a;">' +
+        '\x3Cvideo id="pid-cam-video" autoplay playsinline muted style="width:100%;height:100%;object-fit:cover;transform:scaleX(-1);">\x3C/video>' +
+        '\x3Cdiv style="position:absolute;inset:0;display:grid;grid-template-columns:repeat(' + cols + ',1fr);grid-template-rows:repeat(' + rows + ',1fr);">' +
+          overlayZonaHtml +
+        '\x3C/div>' +
+      '\x3C/div>' +
+      '\x3Cdiv style="font-size:17.5px;font-weight:800;color:#0f172a;background:#f8fafc;padding:14px 16px;border-radius:12px;border-left:6px solid #7c3aed;margin-bottom:12px;">"' + escapeHtml(pbs.teks) + '"\x3C/div>' +
+      (gs.sudahJawab
+        ? '\x3Cdiv style="padding:14px 18px;border-radius:14px;background:#1e293b;color:#fff;font-weight:800;font-size:15px;">' +
+            '📢 Kunci Pernyataan: \x3Cspan style="color:#facc15;font-size:17px;">' + (pbs.kunciBenar ? '✅ BENAR' : '❌ SALAH') + '\x3C/span>' +
             '\x3Cdiv style="margin-top:10px;">' +
-              '\x3Cbutton type="button" class="btn btn-sm" style="background:#facc15;color:#1e293b;font-weight:900;padding:8px 20px;font-size:14px;" onclick="window._gameState.idxSoal++; window._gameState.sudahJawab=false; renderCurrentMenu(); setTimeout(()=>window._mulaiKameraPid&&window._mulaiKameraPid(),250);">Soal Berikutnya ➡️\x3C/button>' +
+              '\x3Cbutton type="button" class="btn btn-sm" style="background:#facc15;color:#1e293b;font-weight:900;padding:8px 20px;font-size:14px;" onclick="window._gameState.idxSoal++; window._gameState.sudahJawab=false; window._gameState.camHasilList=[]; renderCurrentMenu(); setTimeout(()=>window._mulaiKameraPid&&window._mulaiKameraPid(),250);">Soal Berikutnya ➡️\x3C/button>' +
             '\x3C/div>' +
           '\x3C/div>'
-        : '\x3Cdiv style="padding:14px 18px;border-radius:14px;background:#f1f5f9;border:2px dashed #94a3b8;color:#475569;font-weight:800;font-size:15px;">' +
-            '⏳ Silakan miringkan badan ke Kiri atau Kanan di depan kamera...' +
+        : '\x3Cdiv style="padding:12px 16px;border-radius:14px;background:#f1f5f9;border:2px dashed #94a3b8;color:#334155;font-weight:800;font-size:14px;">' +
+            '🙌 Angkat Tangan di Kotakmu jika <b>BENAR</b> • 🧍 Diam saja jika <b>SALAH</b>' +
             '\x3Cdiv style="margin-top:8px;">' +
-              '\x3Cbutton type="button" class="btn btn-sm" style="background:#0f4c81;color:#fff;font-weight:800;padding:6px 16px;" onclick="window._gameState.idxSoal++; window._gameState.sudahJawab=false; renderCurrentMenu(); setTimeout(()=>window._mulaiKameraPid&&window._mulaiKameraPid(),250);">Soal Berikutnya ➡️\x3C/button>' +
+              '\x3Cbutton type="button" class="btn btn-sm" style="background:#0f4c81;color:#fff;font-weight:800;padding:6px 16px;" onclick="window._gameState.idxSoal++; window._gameState.sudahJawab=false; renderCurrentMenu(); setTimeout(()=>window._mulaiKameraPid&&window._mulaiKameraPid(),250);">Lewati Soal ➡️\x3C/button>' +
             '\x3C/div>' +
           '\x3C/div>'
       ) +
     '\x3C/div>';
+  }
   } else if (gs.modeMain === 'kotak' && gs.kotakAktif === -1) {
     areaInteraksiHtml = '\x3Cdiv style="text-align:center;font-weight:800;font-size:15px;color:#92400e;margin-bottom:10px;">🎁 Sentuh Salah Satu Kotak Misteri di Layar PID untuk Membuka Soal & Hadiah!\x3C/div>' +
       '\x3Cdiv style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;">' +
