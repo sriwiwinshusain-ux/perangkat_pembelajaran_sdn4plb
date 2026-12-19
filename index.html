@@ -2178,12 +2178,13 @@ function updateContext(key, val) {
     }, 320);
   };
 
-  window._bukaSoalPetakUT = function(noPetak) {
-    if (!gs.utMenungguKlikPetak || noPetak !== gs.utTargetPetak) return;
-    gs.idxSoal = (noPetak - 1) % Math.max(1, bankSoal.length);
-    gs.utSoalTerbuka = true;
-    gs.sudahJawab = false;
-    gs.pilihanUser = -1;
+   window._bukaSoalPetakUT = function(noPetak) {
+    const soalList = window._gameState.bankAktif || [];
+    window._gameState.idxSoal = (Math.max(1, Number(noPetak) || 1) - 1) % Math.max(1, soalList.length);
+    window._gameState.utMenungguKlikPetak = true;
+    window._gameState.utSoalTerbuka = true;
+    window._gameState.sudahJawab = false;
+    window._gameState.pilihanUser = -1;
     renderCurrentMenu();
   };
 
@@ -2532,8 +2533,8 @@ function updateContext(key, val) {
                 const posTim = gs.skorTim.at(idx) || 1;
                 return posTim === val ? '\x3Cspan style="position:relative;z-index:5;display:inline-block;font-size:19px;filter:drop-shadow(0 2px 3px rgba(0,0,0,0.5));animation:bidakPantul 0.7s ' + (idx * 0.15) + 's infinite;">' + ['🔴', '🔵', '🟡', '🟢'].at(idx) + '\x3C/span>' : '';
               }).join('');
-                           const isTargetKlik = gs.utMenungguKlikPetak && gs.utTargetPetak === val;
-              return '\x3Cdiv ' + (isTargetKlik ? 'onclick="window._bukaSoalPetakUT(' + val + ');"' : '') + ' style="position:relative;z-index:' + (isTargetKlik ? '6' : '2') + ';background:' + (isTargetKlik ? '#fef08a' : bgCell) + ';border:' + (isTargetKlik ? '3px solid #dc2626' : '1px solid rgba(146,64,14,0.35)') + ';height:58px;padding:3px 6px;display:flex;flex-direction:column;justify-content:space-between;cursor:' + (isTargetKlik ? 'pointer' : 'default') + ';' + (isTargetKlik ? 'animation:bidakPantul 0.6s infinite;' : '') + '">' +
+                                        const isTargetKlik = gs.utMenungguKlikPetak && gs.utTargetPetak === val;
+              return '\x3Cdiv ' + (isTargetKlik ? 'onclick="window._bukaSoalPetakUT(' + val + ');"' : '') + ' style="position:relative;z-index:' + (isTargetKlik ? '10' : '2') + ';background:' + (isTargetKlik ? '#fef08a' : bgCell) + ';border:' + (isTargetKlik ? '3.5px solid #dc2626' : '1px solid rgba(146,64,14,0.35)') + ';height:58px;padding:3px 6px;display:flex;flex-direction:column;justify-content:space-between;cursor:' + (isTargetKlik ? 'pointer' : 'default') + ';pointer-events:auto;box-shadow:' + (isTargetKlik ? '0 0 12px rgba(220,38,38,0.65)' : 'none') + ';">' +
                 '\x3Cdiv style="font-size:12px;font-weight:900;color:#1e293b;display:flex;justify-content:space-between;">' +
                   '\x3Cspan>' + (val === 1 ? '🚩1' : (val === 20 ? '🏆20' : val)) + '\x3C/span>' +
                   (isTargetKlik ? '\x3Cspan style="background:#dc2626;color:#fff;font-size:9px;padding:1px 4px;border-radius:4px;">KLIK!\x3C/span>' : '') +
