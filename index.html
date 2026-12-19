@@ -2499,8 +2499,15 @@ function updateContext(key, val) {
           '\x3C/div>';
         }).join('') +
       '\x3C/div>';
-    } else if (gs.modeMain === 'roda') {
-    const pemainRoda = daftarPemainAktif.length ? daftarPemainAktif : ['Siswa Kelas'];
+  } else if (gs.modeMain === 'roda') {
+    const semuaTercentang = daftarPemainAktif.length ? daftarPemainAktif : ['Siswa Kelas'];
+    if (!Array.isArray(gs.rodaSudahTampil)) gs.rodaSudahTampil = [];
+    let pemainRoda = semuaTercentang.filter(nm => !gs.rodaSudahTampil.includes(nm));
+    if (pemainRoda.length === 0) {
+      gs.rodaSudahTampil = [];
+      pemainRoda = semuaTercentang.slice();
+    }
+
     const jmlSeg = pemainRoda.length;
     const sudutPerSeg = 360 / jmlSeg;
     const paletRoda = ['#ef4444', '#3b82f6', '#eab308', '#22c55e', '#a855f7', '#f97316', '#06b6d4', '#ec4899'];
@@ -2522,6 +2529,7 @@ function updateContext(key, val) {
       if (gs.rodaSedangPutar) return;
       gs.rodaSedangPutar = true;
       const idxTerpilih = Math.floor(Math.random() * jmlSeg);
+      const namaPemenang = pemainRoda.at(idxTerpilih);
       const sudutTengahTarget = (idxTerpilih * sudutPerSeg) + (sudutPerSeg / 2);
       const putaranEkstra = 360 * (5 + Math.floor(Math.random() * 3));
       const basePutaran = Math.ceil((gs.rodaDerajat || 0) / 360) * 360;
@@ -2535,15 +2543,20 @@ function updateContext(key, val) {
         wheelEl.style.transform = 'rotate(' + targetDerajat + 'deg)';
       }
       if (statusRodaEl) {
-        statusRodaEl.innerHTML = '⏳ Roda sedang berputar mencari siswa terpilih...';
+        statusRodaEl.innerHTML = '⏳ Roda sedang berputar mencari siswa berikutnya...';
       }
 
       setTimeout(() => {
         gs.rodaSedangPutar = false;
-        gs.siswaAktif = pemainRoda.at(idxTerpilih);
+        gs.siswaAktif = namaPemenang;
+        if (!gs.rodaSudahTampil.includes(namaPemenang)) {
+          gs.rodaSudahTampil.push(namaPemenang);
+        }
         renderCurrentMenu();
       }, 4100);
     };
+
+    const sisaInfo = 'Sisa di Roda: <b>' + jmlSeg + '</b> dari <b>' + semuaTercentang.length + '</b> Siswa (Sudah Maju: ' + gs.rodaSudahTampil.length + ')';
 
     arenaGameHtml = '\x3Cdiv style="background:linear-gradient(135deg,#fff7ed 0%,#fef3c7 50%,#ffedd5 100%);border-radius:16px;padding:16px 20px;border:2.5px solid #ea580c;display:flex;align-items:center;justify-content:space-around;flex-wrap:wrap;gap:18px;box-shadow:0 6px 16px rgba(234,88,12,0.12);">' +
       '\x3Cdiv style="position:relative;width:270px;height:270px;flex-shrink:0;">' +
@@ -2554,13 +2567,18 @@ function updateContext(key, val) {
         '\x3C/div>' +
       '\x3C/div>' +
       '\x3Cdiv style="flex:1;min-width:240px;text-align:center;">' +
-        '\x3Cdiv style="font-size:14px;font-weight:800;color:#9a3412;margin-bottom:6px;">🎡 Roda Keberuntungan Kelas (' + jmlSeg + ' Siswa Terpilih)\x3C/div>' +
+        '\x3Cdiv style="font-size:13.5px;font-weight:800;color:#9a3412;margin-bottom:6px;">🎡 ' + sisaInfo + '\x3C/div>' +
         '\x3Cdiv id="pid-roda-hasil" style="background:#fff;border:2.5px solid #f97316;border-radius:14px;padding:12px 16px;font-size:20px;font-weight:900;color:#c2410c;margin-bottom:14px;box-shadow:0 3px 8px rgba(0,0,0,0.06);">' +
           '🎯 Terpilih: ' + escapeHtml(gs.siswaAktif) +
         '\x3C/div>' +
-        '\x3Cbutton type="button" onclick="window._aksiPutarRodaBesar();" style="background:linear-gradient(135deg,#ea580c,#dc2626);color:#fff;border:none;border-radius:999px;padding:14px 28px;font-size:17px;font-weight:900;cursor:pointer;box-shadow:0 5px 14px rgba(220,38,38,0.35);">' +
-          '🎡 PUTAR RODA SEKARANG!' +
-        '\x3C/button>' +
+        '\x3Cdiv style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap;">' +
+          '\x3Cbutton type="button" onclick="window._aksiPutarRodaBesar();" style="background:linear-gradient(135deg,#ea580c,#dc2626);color:#fff;border:none;border-radius:999px;padding:14px 24px;font-size:16px;font-weight:900;cursor:pointer;box-shadow:0 5px 14px rgba(220,38,38,0.35);">' +
+            '🎡 PUTAR RODA SEKARANG!' +
+          '\x3C/button>' +
+          '\x3Cbutton type="button" onclick="window._gameState.rodaSudahTampil=[]; renderCurrentMenu();" style="background:#fff;color:#9a3412;border:2px solid #f97316;border-radius:999px;padding:12px 16px;font-size:13px;font-weight:800;cursor:pointer;">' +
+            '🔄 Ulangi Semua Nama' +
+          '\x3C/button>' +
+        '\x3C/div>' +
       '\x3C/div>' +
     '\x3C/div>';
   }
