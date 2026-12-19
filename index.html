@@ -2465,67 +2465,65 @@ function updateContext(key, val) {
         }).join('') +
       '\x3C/div>' +
     '\x3C/div>';
-    } else if (gs.modeMain === 'tangga_ular') {
+     } else if (gs.modeMain === 'tangga_ular') {
     const barisPapan = [
       new Array(20, 19, 18, 17, 16),
       new Array(11, 12, 13, 14, 15),
       new Array(10, 9, 8, 7, 6),
       new Array(1, 2, 3, 4, 5)
     ];
-    const warnaPetak = ['#fef3c7', '#dbeafe', '#fce7f3', '#dcfce7', '#ffedd5'];
+    const warnaPetak = ['#fde68a', '#bfdbfe', '#fbcfe8', '#bbf7d0', '#fed7aa'];
     const wajahDadu = ['🎲', '⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
     const daduVal = gs.hasilDadu || 0;
 
-    const svgUlarTangga = '\x3Csvg viewBox="0 0 500 240" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;">' +
-      '\x3Cg opacity="0.88">' +
-        '\x3Cline x1="235" y1="205" x2="45" y2="95" stroke="#92400e" stroke-width="6" stroke-linecap="round"/>' +
-        '\x3Cline x1="255" y1="205" x2="65" y2="95" stroke="#92400e" stroke-width="6" stroke-linecap="round"/>' +
-        '\x3Cline x1="235" y1="205" x2="45" y2="95" stroke="#f59e0b" stroke-width="2.5" stroke-dasharray="6,14"/>' +
-        '\x3Cline x1="255" y1="205" x2="65" y2="95" stroke="#f59e0b" stroke-width="2.5" stroke-dasharray="6,14"/>' +
-        '\x3Cline x1="240" y1="145" x2="440" y2="35" stroke="#78350f" stroke-width="6" stroke-linecap="round"/>' +
-        '\x3Cline x1="260" y1="145" x2="460" y2="35" stroke="#78350f" stroke-width="6" stroke-linecap="round"/>' +
-        '\x3Cline x1="240" y1="145" x2="440" y2="35" stroke="#fbbf24" stroke-width="2.5" stroke-dasharray="6,14"/>' +
-        '\x3Cline x1="260" y1="145" x2="460" y2="35" stroke="#fbbf24" stroke-width="2.5" stroke-dasharray="6,14"/>' +
+    const svgUlarTangga = '\x3Csvg viewBox="0 0 500 240" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:4;">' +
+      '\x3Cg>' +
+        '\x3Cline x1="242" y1="210" x2="42" y2="90" stroke="#78350f" stroke-width="7" stroke-linecap="round"/>' +
+        '\x3Cline x1="262" y1="210" x2="62" y2="90" stroke="#78350f" stroke-width="7" stroke-linecap="round"/>' +
+        '\x3Cline x1="242" y1="210" x2="42" y2="90" stroke="#fbbf24" stroke-width="3" stroke-dasharray="6,14"/>' +
+        '\x3Cline x1="262" y1="210" x2="62" y2="90" stroke="#fbbf24" stroke-width="3" stroke-dasharray="6,14"/>' +
+        '\x3Cline x1="242" y1="150" x2="442" y2="30" stroke="#065f46" stroke-width="7" stroke-linecap="round"/>' +
+        '\x3Cline x1="262" y1="150" x2="462" y2="30" stroke="#065f46" stroke-width="7" stroke-linecap="round"/>' +
+        '\x3Cline x1="242" y1="150" x2="442" y2="30" stroke="#34d399" stroke-width="3" stroke-dasharray="6,14"/>' +
+        '\x3Cline x1="262" y1="150" x2="462" y2="30" stroke="#34d399" stroke-width="3" stroke-dasharray="6,14"/>' +
       '\x3C/g>' +
-      '\x3Cg opacity="0.92">' +
-        '\x3Cpath d="M 250 32 Q 190 55, 220 90 T 155 148" fill="none" stroke="#dc2626" stroke-width="9" stroke-linecap="round"/>' +
-        '\x3Cpath d="M 250 32 Q 190 55, 220 90 T 155 148" fill="none" stroke="#fef08a" stroke-width="3" stroke-dasharray="5,9" stroke-linecap="round"/>' +
-        '\x3Ccircle cx="250" cy="30" r="9" fill="#b91c1c"/>' +
-        '\x3Ccircle cx="247" cy="27" r="2" fill="#fff"/>\x3Ccircle cx="253" cy="27" r="2" fill="#fff"/>' +
-        '\x3Cpath d="M 350 92 Q 410 118, 395 145 T 445 205" fill="none" stroke="#7c3aed" stroke-width="9" stroke-linecap="round"/>' +
-        '\x3Cpath d="M 350 92 Q 410 118, 395 145 T 445 205" fill="none" stroke="#fde047" stroke-width="3" stroke-dasharray="5,9" stroke-linecap="round"/>' +
-        '\x3Ccircle cx="350" cy="90" r="9" fill="#5b21b6"/>' +
-        '\x3Ccircle cx="347" cy="87" r="2" fill="#fff"/>\x3Ccircle cx="353" cy="87" r="2" fill="#fff"/>' +
+      '\x3Cg>' +
+        '\x3Cpath d="M 250 32 C 190 50, 225 95, 150 150" fill="none" stroke="#dc2626" stroke-width="11" stroke-linecap="round"/>' +
+        '\x3Cpath d="M 250 32 C 190 50, 225 95, 150 150" fill="none" stroke="#fef08a" stroke-width="4" stroke-dasharray="6,10" stroke-linecap="round"/>' +
+        '\x3Ccircle cx="250" cy="30" r="11" fill="#b91c1c"/>' +
+        '\x3Ccircle cx="246" cy="27" r="2.5" fill="#fff"/>\x3Ccircle cx="254" cy="27" r="2.5" fill="#fff"/>' +
+        '\x3Cpath d="M 350 92 C 415 115, 390 155, 450 210" fill="none" stroke="#7c3aed" stroke-width="11" stroke-linecap="round"/>' +
+        '\x3Cpath d="M 350 92 C 415 115, 390 155, 450 210" fill="none" stroke="#fde047" stroke-width="4" stroke-dasharray="6,10" stroke-linecap="round"/>' +
+        '\x3Ccircle cx="350" cy="90" r="11" fill="#5b21b6"/>' +
+        '\x3Ccircle cx="346" cy="87" r="2.5" fill="#fff"/>\x3Ccircle cx="354" cy="87" r="2.5" fill="#fff"/>' +
       '\x3C/g>' +
     '\x3C/svg>';
 
     arenaGameHtml = animCssUmum +
-      '\x3Cdiv style="background:linear-gradient(135deg,#fef9c3 0%,#dcfce7 50%,#e0f2fe 100%);border-radius:16px;padding:12px 14px;border:2.5px solid #16a34a;display:grid;grid-template-columns:1fr 185px;gap:12px;align-items:center;">' +
+      '\x3Cdiv style="background:linear-gradient(135deg,#fef9c3 0%,#dcfce7 50%,#e0f2fe 100%);border-radius:16px;padding:12px 14px;border:2.5px solid #16a34a;display:grid;grid-template-columns:1fr 195px;gap:12px;align-items:center;">' +
         '\x3Cdiv style="position:relative;border-radius:12px;overflow:hidden;border:3px solid #92400e;box-shadow:0 4px 12px rgba(0,0,0,0.18);">' +
           svgUlarTangga +
           barisPapan.map((row, rIdx) => '\x3Cdiv style="display:grid;grid-template-columns:repeat(5,1fr);">' +
             row.map((val, cIdx) => {
-              const bgCell = val === 20 ? '#fde047' : (val === 1 ? '#bbf7d0' : warnaPetak.at((rIdx + cIdx) % warnaPetak.length));
+              const bgCell = val === 20 ? '#fde047' : (val === 1 ? '#86efac' : warnaPetak.at((rIdx + cIdx) % warnaPetak.length));
               const bidakHtml = namaTim.map((_, idx) => {
                 const posTim = gs.skorTim.at(idx) || 1;
-                return posTim === val ? '\x3Cspan style="display:inline-block;font-size:18px;filter:drop-shadow(0 2px 3px rgba(0,0,0,0.45));animation:bidakPantul 0.7s ' + (idx * 0.15) + 's infinite;">' + ['🔴', '🔵', '🟡', '🟢'].at(idx) + '\x3C/span>' : '';
+                return posTim === val ? '\x3Cspan style="position:relative;z-index:5;display:inline-block;font-size:19px;filter:drop-shadow(0 2px 3px rgba(0,0,0,0.5));animation:bidakPantul 0.7s ' + (idx * 0.15) + 's infinite;">' + ['🔴', '🔵', '🟡', '🟢'].at(idx) + '\x3C/span>' : '';
               }).join('');
-              return '\x3Cdiv style="position:relative;z-index:3;background:' + bgCell + ';border:1px solid rgba(146,64,14,0.28);height:56px;padding:3px 5px;display:flex;flex-direction:column;justify-content:space-between;">' +
-                '\x3Cdiv style="font-size:11px;font-weight:900;color:#1e293b;display:flex;justify-content:space-between;">' +
-                  '\x3Cspan>' + (val === 1 ? '🚩1' : (val === 20 ? '🏆20' : val)) + '\x3C/span>' +
-                '\x3C/div>' +
+              return '\x3Cdiv style="position:relative;z-index:2;background:' + bgCell + ';border:1px solid rgba(146,64,14,0.35);height:58px;padding:3px 6px;display:flex;flex-direction:column;justify-content:space-between;">' +
+                '\x3Cdiv style="font-size:12px;font-weight:900;color:#1e293b;">' + (val === 1 ? '🚩1' : (val === 20 ? '🏆20' : val)) + '\x3C/div>' +
                 '\x3Cdiv style="text-align:center;line-height:1;">' + bidakHtml + '\x3C/div>' +
               '\x3C/div>';
             }).join('') +
           '\x3C/div>').join('') +
         '\x3C/div>' +
         '\x3Cdiv style="background:#fff;border-radius:14px;padding:12px 10px;border:2.5px solid #f59e0b;text-align:center;box-shadow:0 4px 10px rgba(0,0,0,0.08);">' +
-          '\x3Cdiv style="font-size:12px;font-weight:900;color:#92400e;margin-bottom:4px;">🎲 DADU LANGKAH\x3C/div>' +
+          '\x3Cdiv style="font-size:12px;font-weight:900;color:#92400e;margin-bottom:2px;">🎲 DADU LANGKAH\x3C/div>' +
           '\x3Cdiv style="font-size:74px;line-height:1.05;color:#dc2626;margin:4px 0;filter:drop-shadow(0 3px 5px rgba(0,0,0,0.2));' + (gs.butuhKocokDadu ? 'animation:bidakPantul 0.6s infinite;' : '') + '">' +
             wajahDadu.at(daduVal) +
           '\x3C/div>' +
           '\x3Cdiv style="font-size:12px;font-weight:800;color:#334155;margin-bottom:8px;">' +
-            (daduVal > 0 ? 'Keluar Angka: \x3Cb style="color:#dc2626;font-size:15px;">' + daduVal + '\x3C/b>' : 'Jawab Benar Dulu') +
+            (daduVal > 0 ? 'Keluar Angka: \x3Cb style="color:#dc2626;font-size:15px;">' + daduVal + '\x3C/b>' : '1. Jawab Soal Benar\x3Cbr>2. Klik Kocok Dadu') +
           '\x3C/div>' +
           (gs.butuhKocokDadu
             ? '\x3Cbutton type="button" onclick="window._kocokDaduUlarTangga();" style="width:100%;background:linear-gradient(135deg,#f59e0b,#ea580c);color:#fff;border:none;border-radius:10px;padding:10px 8px;font-size:13px;font-weight:900;cursor:pointer;box-shadow:0 3px 8px rgba(234,88,12,0.35);">🎲 KOCOK DADU!\x3C/button>'
