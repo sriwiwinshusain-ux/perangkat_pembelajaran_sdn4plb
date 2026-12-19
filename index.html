@@ -1850,6 +1850,7 @@ function updateContext(key, val) {
       window._gameState.idxSoal = 0;
       window._gameState.sudahJawab = false;
       window._gameState.pilihanUser = -1;
+      window._gameState.pernyataanBS = null;
       if (typeof window._playGameSound === 'function') window._playGameSound('benar');
       renderCurrentMenu();
     } catch (err) {
@@ -1913,6 +1914,10 @@ function updateContext(key, val) {
     const sem = appState.context.semester;
     const mpl = appState.context.mapel;
     const prefix = kls + '_' + sem + '_' + mpl + '_';
+      const cacheKeyGame = prefix + (sumberJenis || 'tp') + '_' + (filterId || 'ALL');
+  if (appState.geminiGameCache && Array.isArray(appState.geminiGameCache[cacheKeyGame]) && appState.geminiGameCache[cacheKeyGame].length > 0) {
+    return appState.geminiGameCache[cacheKeyGame];
+  }
     const daftarAtp = (appState.atpList || new Array()).filter(a => a.kelas == kls && a.semester == sem && a.mapel === mpl);
     const bankSoal = new Array();
 
