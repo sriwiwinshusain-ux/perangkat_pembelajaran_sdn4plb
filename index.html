@@ -2129,7 +2129,7 @@ function updateContext(key, val) {
         }
       }
       gs.timAktif = (tAktif + 1) % 4;
-    } else if (gs.modeMain === 'roket') {
+        } else if (gs.modeMain === 'roket' || gs.modeMain === 'balon') {
       if (benar) gs.skorTim[tAktif] = (gs.skorTim[tAktif] || 0) + 10;
       gs.timAktif = (tAktif + 1) % 4;
     }
@@ -2371,7 +2371,31 @@ function updateContext(key, val) {
         }).join('') +
       '\x3C/div>' +
     '\x3C/div>';
+    } else if (gs.modeMain === 'balon') {
+    arenaGameHtml = '\x3Cdiv style="background:linear-gradient(180deg,#38bdf8,#e0f2fe);border-radius:14px;padding:14px 16px;border:2px solid #0284c7;">' +
+      '\x3Cdiv style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">' +
+        '\x3Cspan style="font-weight:900;font-size:15px;color:#0c4a6e;">🎈 Festival Balon Udara Kelas (Target Langit: 50 Poin)\x3C/span>' +
+        '\x3Cspan style="font-size:13px;background:#0c4a6e;color:#facc15;padding:4px 12px;border-radius:999px;">Giliran: \x3Cb>' + namaTim.at(gs.timAktif) + '\x3C/b>\x3C/span>' +
+      '\x3C/div>' +
+      '\x3Cdiv style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;text-align:center;">' +
+        namaTim.map((nm, tIdx) => {
+          const p = gs.skorTim.at(tIdx) || 0;
+          const terbang = Math.min(78, Math.round((p / 50) * 78));
+          const nmSiswa = daftarPemainAktif.length ? daftarPemainAktif.at(tIdx % daftarPemainAktif.length) : '';
+          return '\x3Cdiv style="background:rgba(255,255,255,0.82);border-radius:12px;padding:8px;border:2px solid ' + warnaTombol.at(tIdx) + ';">' +
+            '\x3Cdiv style="font-weight:800;font-size:12px;">' + nm + '\x3C/div>' +
+            '\x3Cdiv style="font-size:11px;color:#475569;margin-bottom:4px;">👤 ' + escapeHtml(nmSiswa) + '\x3C/div>' +
+            '\x3Cdiv style="position:relative;height:110px;display:flex;justify-content:center;">' +
+              '\x3Cdiv style="position:absolute;top:2px;font-size:16px;opacity:0.7;">☁️☀️☁️\x3C/div>' +
+              '\x3Cdiv style="position:absolute;bottom:' + terbang + '%;font-size:34px;transition:bottom 0.4s ease;">🎈\x3C/div>' +
+            '\x3C/div>' +
+            '\x3Cdiv style="font-weight:900;font-size:12.5px;color:' + warnaTombol.at(tIdx) + ';">' + p + ' / 50 Poin\x3C/div>' +
+          '\x3C/div>';
+        }).join('') +
+      '\x3C/div>' +
+    '\x3C/div>';
   }
+
 
   let areaInteraksiHtml = '';
 
@@ -2461,12 +2485,16 @@ function updateContext(key, val) {
   }
 
     const optSiswaHtml = daftarPemainAktif.map(nm => '\x3Coption value="' + escapeHtml(nm) + '" ' + (gs.siswaAktif === nm ? 'selected' : '') + '>' + escapeHtml(nm) + '\x3C/option>').join('');
-  const klasemenHtml = klasemen.length
-    ? klasemen.map((item, i) => '\x3Cdiv style="display:flex;justify-content:space-between;align-items:center;background:#fff;padding:7px 10px;border-radius:8px;margin-bottom:5px;border:1px solid #fde047;">' +
-               '\x3Cspan style="font-size:12.5px;font-weight:700;">#' + (i + 1) + ' ' + escapeHtml(item.at(0)) + '\x3C/span>' +
+   const daftarPeringkat = daftarPemainAktif
+    .map(nm => [nm, gs.skorSiswa[nm] || 0])
+    .sort((a, b) => b.at(1) - a.at(1));
+
+  const klasemenHtml = daftarPeringkat.length
+    ? daftarPeringkat.map((item, i) => '\x3Cdiv style="display:flex;justify-content:space-between;align-items:center;background:' + (gs.siswaAktif === item.at(0) ? '#fef3c7' : '#fff') + ';padding:7px 10px;border-radius:8px;margin-bottom:5px;border:1.5px solid ' + (gs.siswaAktif === item.at(0) ? '#f59e0b' : '#fde047') + ';">' +
+        '\x3Cspan style="font-size:12.5px;font-weight:800;">#' + (i + 1) + ' ' + escapeHtml(item.at(0)) + '\x3C/span>' +
         '\x3Cspan style="font-size:12.5px;font-weight:900;color:#b45309;">⭐ ' + item.at(1) + '\x3C/span>' +
       '\x3C/div>').join('')
-    : '\x3Cdiv style="font-size:12px;color:#a16207;text-align:center;padding:10px;">Belum ada bintang siswa ⭐\x3C/div>';
+    : '\x3Cdiv style="font-size:12px;color:#a16207;text-align:center;padding:10px;">Belum ada siswa dicentang di Lobi\x3C/div>';
 
     const timSkorHtml = modeTim4
     ? namaTim.map((nm, idx) => {
