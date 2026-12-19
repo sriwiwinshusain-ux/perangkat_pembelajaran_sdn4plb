@@ -2444,16 +2444,20 @@ function updateContext(key, val) {
     const pbs = gs.pernyataanBS;
     const tepat = (gs.pilihanUser === 1) === pbs.kunciBenar;
     areaInteraksiHtml = '\x3Cdiv style="text-align:center;">' +
-      '\x3Cdiv id="pid-cam-status" style="background:#f5f3ff;border:1.5px solid #8b5cf6;color:#5b21b6;padding:8px 12px;border-radius:10px;font-size:13px;font-weight:700;margin-bottom:10px;">📷 Menyiapkan Kamera PID...\x3C/div>' +
+            '\x3Cdiv id="pid-cam-status" style="background:#f5f3ff;border:1.5px solid #8b5cf6;color:#5b21b6;padding:8px 12px;border-radius:10px;font-size:13px;font-weight:700;margin-bottom:10px;">📷 Menyiapkan Kamera PID... \x3Cbutton type="button" class="btn btn-sm" style="margin-left:8px;background:#7c3aed;color:#fff;padding:2px 10px;" onclick="window._mulaiKameraPid();">🔄 Aktifkan Kamera\x3C/button>\x3C/div>' +
       '\x3Cdiv style="display:flex;justify-content:center;align-items:center;gap:16px;margin-bottom:12px;">' +
         '\x3Cdiv style="background:#fee2e2;border:3px solid #ef4444;border-radius:14px;padding:12px 16px;font-weight:900;color:#b91c1c;font-size:15px;">⬅️ MIRING KIRI\x3Cbr>❌ SALAH\x3C/div>' +
         '\x3Cvideo id="pid-cam-video" autoplay playsinline muted style="width:220px;height:165px;background:#0f172a;border-radius:14px;border:3px solid #7c3aed;transform:scaleX(-1);object-fit:cover;">\x3C/video>' +
         '\x3Cdiv style="background:#dcfce7;border:3px solid #16a34a;border-radius:14px;padding:12px 16px;font-weight:900;color:#15803d;font-size:15px;">MIRING KANAN ➡️\x3Cbr>✅ BENAR\x3C/div>' +
       '\x3C/div>' +
       '\x3Cdiv style="font-size:18px;font-weight:800;color:#0f172a;background:#f8fafc;padding:16px;border-radius:12px;border-left:6px solid #7c3aed;margin-bottom:14px;">"' + escapeHtml(pbs.teks) + '"\x3C/div>' +
-      '\x3Cdiv style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">' +
-        '\x3Cbutton type="button" ' + (gs.sudahJawab ? 'disabled' : '') + ' onclick="window._jawabKameraBS(false)" style="background:#ef4444;color:#fff;border:none;border-radius:14px;padding:16px;font-size:18px;font-weight:900;cursor:pointer;">❌ Sentuh: SALAH\x3C/button>' +
-        '\x3Cbutton type="button" ' + (gs.sudahJawab ? 'disabled' : '') + ' onclick="window._jawabKameraBS(true)" style="background:#16a34a;color:#fff;border:none;border-radius:14px;padding:16px;font-size:18px;font-weight:900;cursor:pointer;">✅ Sentuh: BENAR\x3C/button>' +
+           '\x3Cdiv style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">' +
+        '\x3Cdiv style="background:' + (gs.sudahJawab && gs.pilihanUser === 0 ? '#ef4444' : '#fee2e2') + ';color:' + (gs.sudahJawab && gs.pilihanUser === 0 ? '#fff' : '#991b1b') + ';border:3px solid #ef4444;border-radius:14px;padding:16px;font-size:18px;font-weight:900;opacity:' + (gs.sudahJawab && gs.pilihanUser !== 0 ? '0.35' : '1') + ';">' +
+          (gs.sudahJawab && gs.pilihanUser === 0 ? '👈 ANDA MIRING KIRI: ❌ SALAH' : '⬅️ Miring Kiri = SALAH') +
+        '\x3C/div>' +
+        '\x3Cdiv style="background:' + (gs.sudahJawab && gs.pilihanUser === 1 ? '#16a34a' : '#dcfce7') + ';color:' + (gs.sudahJawab && gs.pilihanUser === 1 ? '#fff' : '#166534') + ';border:3px solid #16a34a;border-radius:14px;padding:16px;font-size:18px;font-weight:900;opacity:' + (gs.sudahJawab && gs.pilihanUser !== 1 ? '0.35' : '1') + ';">' +
+          (gs.sudahJawab && gs.pilihanUser === 1 ? '👉 ANDA MIRING KANAN: ✅ BENAR' : 'Miring Kanan = BENAR ➡️') +
+        '\x3C/div>' +
       '\x3C/div>' +
       (gs.sudahJawab ? '\x3Cdiv style="margin-top:12px;padding:12px;border-radius:10px;background:' + (tepat ? '#dcfce7' : '#fee2e2') + ';font-weight:800;font-size:15px;">' +
         (tepat ? '🎉 TEPAT SEKALI! +10 Poin!' : '💡 Kurang tepat! Jawaban yang benar adalah: ' + (pbs.kunciBenar ? 'BENAR' : 'SALAH')) +
