@@ -2528,8 +2528,7 @@ function updateContext(key, val) {
           '\x3C/div>'
       ) +
     '\x3C/div>';
-  }
-  } else if (gs.modeMain === 'kotak' && gs.kotakAktif === -1) {
+    } else if (gs.modeMain === 'kotak' && gs.kotakAktif === -1) {
     areaInteraksiHtml = '\x3Cdiv style="text-align:center;font-weight:800;font-size:15px;color:#92400e;margin-bottom:10px;">🎁 Sentuh Salah Satu Kotak Misteri di Layar PID untuk Membuka Soal & Hadiah!\x3C/div>' +
       '\x3Cdiv style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;">' +
         gs.kotakIsi.map((isi, idx) => {
