@@ -2465,47 +2465,74 @@ function updateContext(key, val) {
         }).join('') +
       '\x3C/div>' +
     '\x3C/div>';
-   } else if (gs.modeMain === 'tangga_ular') {
+    } else if (gs.modeMain === 'tangga_ular') {
     const barisPapan = [
       new Array(20, 19, 18, 17, 16),
       new Array(11, 12, 13, 14, 15),
       new Array(10, 9, 8, 7, 6),
       new Array(1, 2, 3, 4, 5)
     ];
-    const tanggaInfo = { 3: '🪜→11', 8: '🪜→16' };
-    const ularInfo = { 14: '🐍→6', 18: '🐍→9' };
+    const warnaPetak = ['#fef3c7', '#dbeafe', '#fce7f3', '#dcfce7', '#ffedd5'];
+    const wajahDadu = ['🎲', '⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
+    const daduVal = gs.hasilDadu || 0;
+
+    const svgUlarTangga = '\x3Csvg viewBox="0 0 500 240" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;">' +
+      '\x3Cg opacity="0.88">' +
+        '\x3Cline x1="235" y1="205" x2="45" y2="95" stroke="#92400e" stroke-width="6" stroke-linecap="round"/>' +
+        '\x3Cline x1="255" y1="205" x2="65" y2="95" stroke="#92400e" stroke-width="6" stroke-linecap="round"/>' +
+        '\x3Cline x1="235" y1="205" x2="45" y2="95" stroke="#f59e0b" stroke-width="2.5" stroke-dasharray="6,14"/>' +
+        '\x3Cline x1="255" y1="205" x2="65" y2="95" stroke="#f59e0b" stroke-width="2.5" stroke-dasharray="6,14"/>' +
+        '\x3Cline x1="240" y1="145" x2="440" y2="35" stroke="#78350f" stroke-width="6" stroke-linecap="round"/>' +
+        '\x3Cline x1="260" y1="145" x2="460" y2="35" stroke="#78350f" stroke-width="6" stroke-linecap="round"/>' +
+        '\x3Cline x1="240" y1="145" x2="440" y2="35" stroke="#fbbf24" stroke-width="2.5" stroke-dasharray="6,14"/>' +
+        '\x3Cline x1="260" y1="145" x2="460" y2="35" stroke="#fbbf24" stroke-width="2.5" stroke-dasharray="6,14"/>' +
+      '\x3C/g>' +
+      '\x3Cg opacity="0.92">' +
+        '\x3Cpath d="M 250 32 Q 190 55, 220 90 T 155 148" fill="none" stroke="#dc2626" stroke-width="9" stroke-linecap="round"/>' +
+        '\x3Cpath d="M 250 32 Q 190 55, 220 90 T 155 148" fill="none" stroke="#fef08a" stroke-width="3" stroke-dasharray="5,9" stroke-linecap="round"/>' +
+        '\x3Ccircle cx="250" cy="30" r="9" fill="#b91c1c"/>' +
+        '\x3Ccircle cx="247" cy="27" r="2" fill="#fff"/>\x3Ccircle cx="253" cy="27" r="2" fill="#fff"/>' +
+        '\x3Cpath d="M 350 92 Q 410 118, 395 145 T 445 205" fill="none" stroke="#7c3aed" stroke-width="9" stroke-linecap="round"/>' +
+        '\x3Cpath d="M 350 92 Q 410 118, 395 145 T 445 205" fill="none" stroke="#fde047" stroke-width="3" stroke-dasharray="5,9" stroke-linecap="round"/>' +
+        '\x3Ccircle cx="350" cy="90" r="9" fill="#5b21b6"/>' +
+        '\x3Ccircle cx="347" cy="87" r="2" fill="#fff"/>\x3Ccircle cx="353" cy="87" r="2" fill="#fff"/>' +
+      '\x3C/g>' +
+    '\x3C/svg>';
 
     arenaGameHtml = animCssUmum +
-      '\x3Cdiv style="background:linear-gradient(135deg,#064e3b 0%,#0f766e 100%);border-radius:16px;padding:12px 16px;border:2.5px solid #10b981;">' +
-      '\x3Cdiv style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">' +
-        '\x3Cspan style="font-weight:900;font-size:15px;color:#fff;">🎲 Papan Ular Tangga Edukasi (Petak 1 → 20)\x3C/span>' +
-        (gs.butuhKocokDadu
-          ? '\x3Cbutton type="button" onclick="window._kocokDaduUlarTangga();" style="background:#facc15;color:#1e293b;border:none;border-radius:999px;padding:7px 18px;font-size:14px;font-weight:900;cursor:pointer;animation:bidakPantul 0.7s infinite;box-shadow:0 4px 10px rgba(0,0,0,0.3);">🎲 KOCOK DADU SEKARANG!\x3C/button>'
-          : '\x3Cspan style="font-size:12.5px;background:rgba(255,255,255,0.18);color:#fef08a;padding:4px 12px;border-radius:999px;font-weight:800;">' + (gs.hasilDadu ? '🎲 Dadu Terakhir: ' + gs.hasilDadu : 'Jawab benar untuk kocok dadu!') + '\x3C/span>'
-        ) +
-      '\x3C/div>' +
-      '\x3Cdiv style="display:flex;flex-direction:column;gap:5px;">' +
-        barisPapan.map(row => '\x3Cdiv style="display:grid;grid-template-columns:repeat(5,1fr);gap:5px;">' +
-          row.map(val => {
-            const isT = Boolean(tanggaInfo[val]);
-            const isU = Boolean(ularInfo[val]);
-            const isFinis = val === 20;
-            const bgPetak = isFinis ? '#fef08a' : (isT ? '#bbf7d0' : (isU ? '#fecaca' : '#f8fafc'));
-            const bidakHtml = namaTim.map((_, idx) => {
-              const posTim = gs.skorTim.at(idx) || 1;
-              return posTim === val ? '\x3Cspan style="display:inline-block;font-size:17px;animation:bidakPantul 0.7s ' + (idx * 0.15) + 's infinite;">' + ['🔴', '🔵', '🟡', '🟢'].at(idx) + '\x3C/span>' : '';
-            }).join('');
-            return '\x3Cdiv style="background:' + bgPetak + ';border:2px solid ' + (isFinis ? '#eab308' : '#34d399') + ';border-radius:9px;padding:5px 6px;min-height:46px;display:flex;flex-direction:column;justify-content:space-between;">' +
-              '\x3Cdiv style="display:flex;justify-content:space-between;font-size:11.5px;font-weight:900;color:#0f172a;">' +
-                '\x3Cspan>' + (val === 1 ? '🚩1' : (isFinis ? '🏆20' : val)) + '\x3C/span>' +
-                '\x3Cspan style="font-size:10.5px;">' + (tanggaInfo[val] || ularInfo[val] || '') + '\x3C/span>' +
-              '\x3C/div>' +
-              '\x3Cdiv style="text-align:center;min-height:20px;">' + (bidakHtml || '\x3Cspan style="opacity:0.25;font-size:11px;">•\x3C/span>') + '\x3C/div>' +
-            '\x3C/div>';
-          }).join('') +
-        '\x3C/div>').join('') +
-      '\x3C/div>' +
-    '\x3C/div>';
+      '\x3Cdiv style="background:linear-gradient(135deg,#fef9c3 0%,#dcfce7 50%,#e0f2fe 100%);border-radius:16px;padding:12px 14px;border:2.5px solid #16a34a;display:grid;grid-template-columns:1fr 185px;gap:12px;align-items:center;">' +
+        '\x3Cdiv style="position:relative;border-radius:12px;overflow:hidden;border:3px solid #92400e;box-shadow:0 4px 12px rgba(0,0,0,0.18);">' +
+          svgUlarTangga +
+          barisPapan.map((row, rIdx) => '\x3Cdiv style="display:grid;grid-template-columns:repeat(5,1fr);">' +
+            row.map((val, cIdx) => {
+              const bgCell = val === 20 ? '#fde047' : (val === 1 ? '#bbf7d0' : warnaPetak.at((rIdx + cIdx) % warnaPetak.length));
+              const bidakHtml = namaTim.map((_, idx) => {
+                const posTim = gs.skorTim.at(idx) || 1;
+                return posTim === val ? '\x3Cspan style="display:inline-block;font-size:18px;filter:drop-shadow(0 2px 3px rgba(0,0,0,0.45));animation:bidakPantul 0.7s ' + (idx * 0.15) + 's infinite;">' + ['🔴', '🔵', '🟡', '🟢'].at(idx) + '\x3C/span>' : '';
+              }).join('');
+              return '\x3Cdiv style="position:relative;z-index:3;background:' + bgCell + ';border:1px solid rgba(146,64,14,0.28);height:56px;padding:3px 5px;display:flex;flex-direction:column;justify-content:space-between;">' +
+                '\x3Cdiv style="font-size:11px;font-weight:900;color:#1e293b;display:flex;justify-content:space-between;">' +
+                  '\x3Cspan>' + (val === 1 ? '🚩1' : (val === 20 ? '🏆20' : val)) + '\x3C/span>' +
+                '\x3C/div>' +
+                '\x3Cdiv style="text-align:center;line-height:1;">' + bidakHtml + '\x3C/div>' +
+              '\x3C/div>';
+            }).join('') +
+          '\x3C/div>').join('') +
+        '\x3C/div>' +
+        '\x3Cdiv style="background:#fff;border-radius:14px;padding:12px 10px;border:2.5px solid #f59e0b;text-align:center;box-shadow:0 4px 10px rgba(0,0,0,0.08);">' +
+          '\x3Cdiv style="font-size:12px;font-weight:900;color:#92400e;margin-bottom:4px;">🎲 DADU LANGKAH\x3C/div>' +
+          '\x3Cdiv style="font-size:74px;line-height:1.05;color:#dc2626;margin:4px 0;filter:drop-shadow(0 3px 5px rgba(0,0,0,0.2));' + (gs.butuhKocokDadu ? 'animation:bidakPantul 0.6s infinite;' : '') + '">' +
+            wajahDadu.at(daduVal) +
+          '\x3C/div>' +
+          '\x3Cdiv style="font-size:12px;font-weight:800;color:#334155;margin-bottom:8px;">' +
+            (daduVal > 0 ? 'Keluar Angka: \x3Cb style="color:#dc2626;font-size:15px;">' + daduVal + '\x3C/b>' : 'Jawab Benar Dulu') +
+          '\x3C/div>' +
+          (gs.butuhKocokDadu
+            ? '\x3Cbutton type="button" onclick="window._kocokDaduUlarTangga();" style="width:100%;background:linear-gradient(135deg,#f59e0b,#ea580c);color:#fff;border:none;border-radius:10px;padding:10px 8px;font-size:13px;font-weight:900;cursor:pointer;box-shadow:0 3px 8px rgba(234,88,12,0.35);">🎲 KOCOK DADU!\x3C/button>'
+            : '\x3Cdiv style="font-size:11px;color:#64748b;background:#f1f5f9;padding:6px;border-radius:8px;font-weight:700;">Giliran: ' + namaTim.at(gs.timAktif) + '\x3C/div>'
+          ) +
+        '\x3C/div>' +
+      '\x3C/div>';
 
       } else if (gs.modeMain === 'balon') {
     const timBaruJawab = (gs.sudahJawab && soalNow && gs.pilihanUser === soalNow.kunciIdx) ? ((gs.timAktif + 3) % 4) : -1;
