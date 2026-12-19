@@ -2294,24 +2294,39 @@ function updateContext(key, val) {
   let arenaGameHtml = '';
   const modeTim4 = ['roket', 'panjat_pinang', 'tangga_ular', 'kotak'].includes(gs.modeMain);
 
+   const animCssUmum = '\x3Cstyle>' +
+    '@keyframes apiRoket { 0%,100% { transform: scaleX(1) scaleY(1); opacity: 0.95; } 50% { transform: scaleX(1.35) scaleY(0.85); opacity: 0.7; } }' +
+    '@keyframes bintangJalan { 0% { background-position: 0 0; } 100% { background-position: -120px 0; } }' +
+    '@keyframes tarikGoyang { 0%,100% { transform: rotate(-8deg) translateX(-3px); } 50% { transform: rotate(8deg) translateX(3px); } }' +
+    '@keyframes panjatGoyang { 0%,100% { transform: translateX(-50%) rotate(-7deg) scale(1.05); } 50% { transform: translateX(-50%) rotate(7deg) scale(0.98); } }' +
+    '@keyframes hadiahAyun { 0%,100% { transform: translateX(-50%) rotate(-10deg); } 50% { transform: translateX(-50%) rotate(10deg); } }' +
+    '@keyframes bidakPantul { 0%,100% { transform: translateY(0px) scale(1); } 50% { transform: translateY(-6px) scale(1.12); } }' +
+    '@keyframes ularGoyang { 0%,100% { transform: rotate(-10deg); } 50% { transform: rotate(10deg); } }' +
+    '\x3C/style>';
+
   if (gs.modeMain === 'roket') {
-    arenaGameHtml = '\x3Cdiv style="background:linear-gradient(180deg,#0f172a,#1e293b);border-radius:14px;padding:14px 16px;color:#fff;border:2px solid #38bdf8;">' +
+    arenaGameHtml = animCssUmum +
+      '\x3Cdiv style="background:radial-gradient(circle at top right,#1e3a8a,#090d16);background-image:radial-gradient(#fff 1px,transparent 1px),radial-gradient(#38bdf8 1px,transparent 1px);background-size:40px 40px;animation:bintangJalan 3s linear infinite;border-radius:14px;padding:14px 16px;color:#fff;border:2px solid #38bdf8;">' +
       '\x3Cdiv style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">' +
-        '\x3Cspan style="font-weight:800;font-size:15px;color:#38bdf8;">🚀 Arena Balap Roket (Target Finis: 50 Poin)\x3C/span>' +
-        '\x3Cspan style="font-size:13px;background:#334155;padding:4px 12px;border-radius:999px;">Giliran: \x3Cb style="color:#facc15;">' + namaTim[gs.timAktif] + '\x3C/b>\x3C/span>' +
+        '\x3Cspan style="font-weight:800;font-size:15px;color:#38bdf8;">🚀 Arena Balap Roket Luar Angkasa (Target Finis: 50 Poin)\x3C/span>' +
+        '\x3Cspan style="font-size:13px;background:#1e293b;padding:4px 12px;border-radius:999px;border:1px solid #38bdf8;">Giliran: \x3Cb style="color:#facc15;">' + namaTim.at(gs.timAktif) + '\x3C/b>\x3C/span>' +
       '\x3C/div>' +
       namaTim.map((nm, tIdx) => {
-        const p = gs.skorTim[tIdx] || 0;
-        const persen = Math.min(92, Math.round((p / 50) * 92));
+        const p = gs.skorTim.at(tIdx) || 0;
+        const persen = Math.min(88, Math.round((p / 50) * 88));
+        const nmSiswa = daftarPemainAktif.length ? daftarPemainAktif.at(tIdx % daftarPemainAktif.length) : '';
         return '\x3Cdiv style="margin-bottom:8px;">' +
           '\x3Cdiv style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:2px;">' +
-            '\x3Cspan style="font-weight:700;">' + nm + (p >= 50 ? ' 🏆 JUARA!' : '') + '\x3C/span>' +
+            '\x3Cspan style="font-weight:700;">' + nm + ' • 👤 ' + escapeHtml(nmSiswa) + (p >= 50 ? ' 🏆 JUARA!' : '') + '\x3C/span>' +
             '\x3Cspan style="font-weight:800;color:#facc15;">' + p + ' / 50 Poin\x3C/span>' +
           '\x3C/div>' +
-          '\x3Cdiv style="background:#334155;height:24px;border-radius:999px;position:relative;overflow:hidden;">' +
-            '\x3Cdiv style="width:' + Math.max(8, persen + 8) + '%;height:100%;background:' + warnaTombol[tIdx] + ';border-radius:999px;transition:width 0.4s ease;">\x3C/div>' +
-            '\x3Cspan style="position:absolute;left:' + persen + '%;top:1px;font-size:16px;">🚀\x3C/span>' +
-            '\x3Cspan style="position:absolute;right:8px;top:2px;font-size:13px;">🏁\x3C/span>' +
+          '\x3Cdiv style="background:rgba(30,41,59,0.85);height:26px;border-radius:999px;position:relative;overflow:hidden;border:1px solid #475569;">' +
+            '\x3Cdiv style="width:' + Math.max(10, persen + 10) + '%;height:100%;background:' + warnaTombol.at(tIdx) + ';border-radius:999px;transition:width 0.5s cubic-bezier(0.34,1.56,0.64,1);opacity:0.45;">\x3C/div>' +
+            '\x3Cdiv style="position:absolute;left:' + persen + '%;top:1px;display:flex;align-items:center;transition:left 0.5s cubic-bezier(0.34,1.56,0.64,1);">' +
+              '\x3Cspan style="font-size:13px;display:inline-block;animation:apiRoket 0.25s infinite;">🔥\x3C/span>' +
+              '\x3Cspan style="font-size:19px;">🚀\x3C/span>' +
+            '\x3C/div>' +
+            '\x3Cspan style="position:absolute;right:8px;top:2px;font-size:14px;">🪐🏁\x3C/span>' +
           '\x3C/div>' +
         '\x3C/div>';
       }).join('') +
@@ -2319,34 +2334,42 @@ function updateContext(key, val) {
   } else if (gs.modeMain === 'tarik_tambang') {
     const pos = gs.taliPosisi ?? 50;
     const pemenang = pos <= 10 ? '🔴 TIM MERAH MENANG!' : (pos >= 90 ? '🔵 TIM BIRU MENANG!' : '');
-    arenaGameHtml = '\x3Cdiv style="background:linear-gradient(135deg,#fef2f2 0%,#f8fafc 50%,#eff6ff 100%);border-radius:14px;padding:16px;border:2.5px solid #64748b;">' +
+    const sMerah = daftarPemainAktif.length ? daftarPemainAktif.at(0) : 'Tim Merah';
+    const sBiru = daftarPemainAktif.length ? daftarPemainAktif.at(1 % daftarPemainAktif.length) : 'Tim Biru';
+    arenaGameHtml = animCssUmum +
+      '\x3Cdiv style="background:linear-gradient(135deg,#fee2e2 0%,#f8fafc 50%,#dbeafe 100%);border-radius:14px;padding:16px;border:2.5px solid #64748b;">' +
       '\x3Cdiv style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">' +
-        '\x3Cspan style="font-weight:900;font-size:16px;color:#dc2626;">🔴 TIM MERAH (' + (gs.skorTim[0] || 0) + ' Poin)\x3C/span>' +
-        '\x3Cspan style="font-weight:800;font-size:14px;background:#1e293b;color:#facc15;padding:4px 14px;border-radius:999px;">' + (pemenang || 'Giliran: ' + namaTim[gs.timAktif % 2]) + '\x3C/span>' +
-        '\x3Cspan style="font-weight:900;font-size:16px;color:#2563eb;">🔵 TIM BIRU (' + (gs.skorTim[1] || 0) + ' Poin)\x3C/span>' +
+        '\x3Cspan style="font-weight:900;font-size:15px;color:#dc2626;">🔴 ' + escapeHtml(sMerah) + ' (' + (gs.skorTim.at(0) || 0) + ' Poin)\x3C/span>' +
+        '\x3Cspan style="font-weight:800;font-size:14px;background:#1e293b;color:#facc15;padding:4px 14px;border-radius:999px;">' + (pemenang || 'Giliran: ' + namaTim.at(gs.timAktif % 2)) + '\x3C/span>' +
+        '\x3Cspan style="font-weight:900;font-size:15px;color:#2563eb;">🔵 ' + escapeHtml(sBiru) + ' (' + (gs.skorTim.at(1) || 0) + ' Poin)\x3C/span>' +
       '\x3C/div>' +
-      '\x3Cdiv style="position:relative;height:54px;background:#e2e8f0;border-radius:999px;border:2px solid #94a3b8;display:flex;align-items:center;overflow:hidden;">' +
+      '\x3Cdiv style="position:relative;height:66px;background:#f1f5f9;border-radius:999px;border:2px solid #94a3b8;display:flex;align-items:center;overflow:hidden;padding:0 16px;">' +
         '\x3Cdiv style="position:absolute;left:50%;top:0;bottom:0;width:4px;background:#ef4444;z-index:1;">\x3C/div>' +
-        '\x3Cdiv style="width:100%;height:10px;background:repeating-linear-gradient(45deg,#b45309,#b45309 10px,#d97706 10px,#d97706 20px);">\x3C/div>' +
-        '\x3Cdiv style="position:absolute;left:calc(' + pos + '% - 22px);font-size:34px;transition:left 0.4s ease;z-index:2;">🪢\x3C/div>' +
+        '\x3Cdiv style="font-size:30px;z-index:2;animation:tarikGoyang 0.6s ease-in-out infinite;">🏃‍♂️🔴\x3C/div>' +
+        '\x3Cdiv style="flex:1;height:10px;background:repeating-linear-gradient(45deg,#b45309,#b45309 10px,#d97706 10px,#d97706 20px);border-radius:4px;">\x3C/div>' +
+        '\x3Cdiv style="font-size:30px;z-index:2;animation:tarikGoyang 0.6s ease-in-out 0.3s infinite;">🔵🏃‍♀️\x3C/div>' +
+        '\x3Cdiv style="position:absolute;left:calc(' + pos + '% - 20px);font-size:34px;transition:left 0.5s cubic-bezier(0.34,1.56,0.64,1);z-index:3;animation:tarikGoyang 0.4s infinite;">🚩🪢\x3C/div>' +
       '\x3C/div>' +
     '\x3C/div>';
   } else if (gs.modeMain === 'panjat_pinang') {
-    arenaGameHtml = '\x3Cdiv style="background:linear-gradient(180deg,#bae6fd,#dcfce7);border-radius:14px;padding:14px 16px;border:2px solid #16a34a;">' +
+    arenaGameHtml = animCssUmum +
+      '\x3Cdiv style="background:linear-gradient(180deg,#bae6fd,#dcfce7);border-radius:14px;padding:14px 16px;border:2px solid #16a34a;">' +
       '\x3Cdiv style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">' +
-        '\x3Cspan style="font-weight:900;font-size:15px;color:#14532d;">🌴 Lomba Panjat Pinang (Puncak Hadiah: 50 Poin)\x3C/span>' +
-        '\x3Cspan style="font-size:13px;background:#14532d;color:#facc15;padding:4px 12px;border-radius:999px;">Giliran: \x3Cb>' + namaTim[gs.timAktif] + '\x3C/b>\x3C/span>' +
+        '\x3Cspan style="font-weight:900;font-size:15px;color:#14532d;">🌴 Lomba Panjat Pinang 17-an (Puncak Hadiah: 50 Poin)\x3C/span>' +
+        '\x3Cspan style="font-size:13px;background:#14532d;color:#facc15;padding:4px 12px;border-radius:999px;">Giliran: \x3Cb>' + namaTim.at(gs.timAktif) + '\x3C/b>\x3C/span>' +
       '\x3C/div>' +
       '\x3Cdiv style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;text-align:center;">' +
         namaTim.map((nm, tIdx) => {
-          const p = gs.skorTim[tIdx] || 0;
-          const tinggi = Math.min(82, Math.round((p / 50) * 82));
-          return '\x3Cdiv style="background:rgba(255,255,255,0.75);border-radius:12px;padding:8px;">' +
-            '\x3Cdiv style="font-weight:800;font-size:12px;margin-bottom:4px;">' + nm + '\x3C/div>' +
-            '\x3Cdiv style="position:relative;height:130px;display:flex;justify-content:center;">' +
-              '\x3Cdiv style="width:12px;height:100%;background:#b45309;border-radius:6px;">\x3C/div>' +
-              '\x3Cdiv style="position:absolute;top:0;font-size:18px;">🚲🎁\x3C/div>' +
-              '\x3Cdiv style="position:absolute;bottom:' + tinggi + '%;font-size:24px;transition:bottom 0.4s ease;">🧗\x3C/div>' +
+          const p = gs.skorTim.at(tIdx) || 0;
+          const tinggi = Math.min(76, Math.round((p / 50) * 76));
+          const nmSiswa = daftarPemainAktif.length ? daftarPemainAktif.at(tIdx % daftarPemainAktif.length) : '';
+          return '\x3Cdiv style="background:rgba(255,255,255,0.82);border-radius:12px;padding:8px;border:2px solid ' + warnaTombol.at(tIdx) + ';">' +
+            '\x3Cdiv style="font-weight:800;font-size:12px;">' + nm + '\x3C/div>' +
+            '\x3Cdiv style="font-size:11px;color:#475569;margin-bottom:4px;">👤 ' + escapeHtml(nmSiswa) + '\x3C/div>' +
+            '\x3Cdiv style="position:relative;height:135px;display:flex;justify-content:center;">' +
+              '\x3Cdiv style="width:12px;height:100%;background:linear-gradient(90deg,#92400e,#d97706);border-radius:6px;">\x3C/div>' +
+              '\x3Cdiv style="position:absolute;top:0;left:50%;font-size:20px;animation:hadiahAyun 2s ease-in-out infinite;">🚲🎁\x3C/div>' +
+              '\x3Cdiv style="position:absolute;bottom:' + tinggi + '%;left:50%;font-size:26px;transition:bottom 0.5s cubic-bezier(0.34,1.56,0.64,1);animation:panjatGoyang 0.8s ease-in-out infinite;">🧗\x3C/div>' +
             '\x3C/div>' +
             '\x3Cdiv style="font-weight:900;font-size:12px;color:#15803d;margin-top:4px;">' + p + ' / 50 Poin\x3C/div>' +
           '\x3C/div>';
@@ -2355,18 +2378,21 @@ function updateContext(key, val) {
     '\x3C/div>';
   } else if (gs.modeMain === 'tangga_ular') {
     const petakArr = Array.from({ length: 10 }, (_, i) => (i + 1) * 5);
-    arenaGameHtml = '\x3Cdiv style="background:#f0fdfa;border-radius:14px;padding:14px 16px;border:2px solid #0d9488;">' +
+    arenaGameHtml = animCssUmum +
+      '\x3Cdiv style="background:#f0fdfa;border-radius:14px;padding:14px 16px;border:2px solid #0d9488;">' +
       '\x3Cdiv style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">' +
         '\x3Cspan style="font-weight:900;font-size:15px;color:#115e59;">🎲 Tangga Ular Edukasi (🪜 10->25, 30->45 | 🐍 20->10, 40->25)\x3C/span>' +
-        '\x3Cspan style="font-size:13px;background:#115e59;color:#facc15;padding:4px 12px;border-radius:999px;">Giliran: \x3Cb>' + namaTim[gs.timAktif] + '\x3C/b>\x3C/span>' +
+        '\x3Cspan style="font-size:13px;background:#115e59;color:#facc15;padding:4px 12px;border-radius:999px;">Giliran: \x3Cb>' + namaTim.at(gs.timAktif) + '\x3C/b>\x3C/span>' +
       '\x3C/div>' +
       '\x3Cdiv style="display:grid;grid-template-columns:repeat(10,1fr);gap:6px;">' +
         petakArr.map(val => {
-          const ikonKhusus = val === 10 || val === 30 ? '🪜' : (val === 20 || val === 40 ? '🐍' : (val === 50 ? '🏆' : ''));
-          const timDiSini = namaTim.map((_, idx) => (gs.skorTim[idx] || 0) === val ? ['🔴', '🔵', '🟡', '🟢'][idx] : '').join('');
-          return '\x3Cdiv style="background:#fff;border:2px solid #14b8a6;border-radius:10px;padding:8px 4px;text-align:center;">' +
+          const isTangga = (val === 10 || val === 30);
+          const isUlar = (val === 20 || val === 40);
+          const ikonKhusus = isTangga ? '\x3Cspan style="display:inline-block;animation:bidakPantul 1.2s infinite;">🪜\x3C/span>' : (isUlar ? '\x3Cspan style="display:inline-block;animation:ularGoyang 0.8s infinite;">🐍\x3C/span>' : (val === 50 ? '🏆' : ''));
+          const timDiSini = namaTim.map((_, idx) => (gs.skorTim.at(idx) || 0) === val ? '\x3Cspan style="display:inline-block;animation:bidakPantul 0.7s ' + (idx * 0.15) + 's infinite;">' + ['🔴', '🔵', '🟡', '🟢'].at(idx) + '\x3C/span>' : '').join('');
+          return '\x3Cdiv style="background:' + (isTangga ? '#dcfce7' : (isUlar ? '#fee2e2' : '#fff')) + ';border:2px solid #14b8a6;border-radius:10px;padding:8px 4px;text-align:center;">' +
             '\x3Cdiv style="font-weight:900;font-size:13px;color:#0f766e;">' + val + ' ' + ikonKhusus + '\x3C/div>' +
-            '\x3Cdiv style="font-size:16px;min-height:22px;">' + (timDiSini || '·') + '\x3C/div>' +
+            '\x3Cdiv style="font-size:17px;min-height:24px;">' + (timDiSini || '·') + '\x3C/div>' +
           '\x3C/div>';
         }).join('') +
       '\x3C/div>' +
