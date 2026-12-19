@@ -2246,7 +2246,6 @@ function updateContext(key, val) {
           '\x3Cdiv style="font-size:12.5px;opacity:0.92;">Kelas ' + kls + ' • Semester ' + sem + ' • ' + escapeHtml(mpl) + ' (\x3Cb>' + gs.bankAktif.length + '\x3C/b> Tantangan Soal Siap)\x3C/div>' +
         '\x3C/div>' +
         '\x3Cdiv style="display:flex;gap:8px;flex-wrap:wrap;">' +
-          '\x3Cbutton type="button" id="btn-game-gemini" class="btn btn-sm" style="background:#10b981;color:#fff;font-weight:800;" onclick="window.buatSoalGameGemini();">✨ Buat Soal Seru via Gemini AI\x3C/button>' +
           '\x3Cbutton type="button" class="btn btn-sm" style="background:' + (window._pidFullMode ? '#ef4444' : '#0ea5e9') + ';color:#fff;font-weight:800;" onclick="window.toggleModePid();">' + (window._pidFullMode ? '❌ Keluar Layar Penuh' : '🖥️ Layar Penuh PID') + '\x3C/button>' +
         '\x3C/div>' +
       '\x3C/div>' +
@@ -2497,6 +2496,7 @@ function updateContext(key, val) {
         '\x3Cdiv class="card-title" style="color:#fff;font-size:17px;margin:0;">' + (judulMap[gs.modeMain] || '🎮 Arena Game PID') + ' • ' + escapeHtml(mpl) + '\x3C/div>' +
       '\x3C/div>' +
       '\x3Cdiv style="display:flex;gap:8px;flex-wrap:wrap;">' +
+            '\x3Cbutton type="button" id="btn-game-gemini" class="btn btn-sm" style="background:#10b981;color:#fff;font-weight:800;" onclick="window.buatSoalGameGemini();">✨ Buat Soal Seru via Gemini AI\x3C/button>' +
         '\x3Cbutton type="button" class="btn btn-sm" style="background:' + (window._pidFullMode ? '#ef4444' : '#0ea5e9') + ';color:#fff;font-weight:800;" onclick="window.toggleModePid();">' + (window._pidFullMode ? '❌ Keluar Layar PID' : '🖥️ Layar Penuh PID') + '\x3C/button>' +
         '\x3Cbutton type="button" class="btn btn-sm" style="background:#fff;color:#0f4c81;font-weight:800;" onclick="window._gameState.skorSiswa={}; window._gameState.skorTim=[0,0,0,0]; window._gameState.taliPosisi=50; window._gameState.kotakIsi=[]; renderCurrentMenu();">🔄 Reset Skor\x3C/button>' +
       '\x3C/div>' +
