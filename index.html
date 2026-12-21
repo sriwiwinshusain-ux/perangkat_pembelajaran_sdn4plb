@@ -7045,6 +7045,72 @@ function viewProsem() {
     ? appState.geminiRpmIntiMap[rpmAiKey]
     : build12LangkahIntiRPM(materiBersih);
   const guru = getActiveGuru();
+  window.downloadDocWord = function(jenisDok) {
+    const cardEl = document.querySelector('#main-content .card') || document.querySelector('.card');
+    if (!cardEl) {
+      alert('Dokumen belum siap diunduh.');
+      return;
+    }
+    const clone = cardEl.cloneNode(true);
+    clone.querySelectorAll('.no-print, button, select, input').forEach(el => el.remove());
+
+    const origImgs = cardEl.querySelectorAll('img');
+    const cloneImgs = clone.querySelectorAll('img');
+    origImgs.forEach((img, idx) => {
+      try {
+        if (img.complete && img.naturalWidth > 0 && cloneImgs.at(idx)) {
+          const c = document.createElement('canvas');
+          c.width = img.naturalWidth;
+          c.height = img.naturalHeight;
+          c.getContext('2d').drawImage(img, 0, 0);
+          cloneImgs.at(idx).src = c.toDataURL('image/png');
+          cloneImgs.at(idx).setAttribute('width', '62');
+          cloneImgs.at(idx).setAttribute('height', '62');
+        }
+      } catch (e) {}
+    });
+
+    clone.querySelectorAll('.doc-section-title').forEach(el => {
+      el.setAttribute('style', 'background-color:#166534;color:#ffffff;font-weight:bold;padding:7px 12px;margin-top:14px;margin-bottom:6px;font-size:11pt;border-radius:4px;');
+    });
+    clone.querySelectorAll('table').forEach(tbl => {
+      tbl.setAttribute('border', '1');
+      tbl.setAttribute('cellspacing', '0');
+      tbl.setAttribute('cellpadding', '6');
+      tbl.setAttribute('style', 'width:100%;border-collapse:collapse;border:1px solid #cbd5e1;font-size:10.5pt;margin-bottom:10px;');
+    });
+    clone.querySelectorAll('th').forEach(th => {
+      th.setAttribute('style', 'background-color:#dcfce7;color:#14532d;font-weight:bold;border:1px solid #94a3b8;padding:6px 8px;text-align:left;');
+    });
+    clone.querySelectorAll('td').forEach(td => {
+      const isLabel = td.classList.contains('label-col');
+      td.setAttribute('style', (isLabel ? 'background-color:#f0fdf4;font-weight:bold;width:28%;color:#14532d;' : 'background-color:#ffffff;color:#0f172a;') + 'border:1px solid #cbd5e1;padding:6px 8px;vertical-align:top;');
+    });
+
+    const ctx = (window.appState && appState.context) ? appState.context : {};
+    const namaFile = (jenisDok || 'Dokumen') + '_Kelas' + (ctx.kelas || '') + '_Sem' + (ctx.semester || '') + '.doc';
+
+    const htmlWord =
+      '\x3Chtml xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://w3.org">' +
+      '\x3Chead>\x3Cmeta charset="utf-8"><title>' + namaFile + '</title>' +
+      '\x3Cstyle>' +
+        '@page { size: A4 portrait; margin: 1.5cm 1.5cm 1.5cm 1.5cm; }' +
+        'body { font-family: "Times New Roman", Arial, sans-serif; font-size: 11pt; color: #0f172a; line-height: 1.4; }' +
+        'table { width: 100%; border-collapse: collapse; }' +
+        'tr { page-break-inside: avoid; }' +
+      '\x3C/style>\x3C/head>' +
+      '\x3Cbody>' + clone.innerHTML + '\x3C/body>\x3C/html>';
+
+    const blob = new Blob(['\ufeff', htmlWord], { type: 'application/msword;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = namaFile;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+  };
 
       return `
         <div class="card">
@@ -7054,6 +7120,7 @@ function viewProsem() {
           <span id="st-ai-rpm-inti" style="font-size:12px;color:#3730a3;font-weight:700;"></span>
           <button type="button" id="btn-ai-rpm-inti" class="btn" style="background:#4f46e5;color:#fff;font-weight:700;" onclick="window.susunKegiatanIntiRpmGemini()">✨ Susun Kegiatan Inti via Gemini AI</button>
           <button type="button" class="btn btn-yellow" onclick="window.print()">Cetak RPM & Lampiran</button>
+          <button type="button" class="btn" style="background:#1d4ed8;color:#fff;font-weight:700;" onclick="window.downloadDocWord('RPM')">📄 Download Word (.doc)</button>
         </div>
       </div>
 
@@ -7836,6 +7903,7 @@ function viewProsem() {
           <span id="status-gemini-rpk" style="font-size:12px;color:#1e3a8a;font-weight:700;"></span>
           <button id="btn-gemini-rpk" type="button" class="btn btn-sm" style="background:#4f46e5;color:#fff;font-weight:700;" onclick="window.susunRpkGemini()">✨ Susun RPK via Gemini AI</button>
           <button type="button" class="btn btn-yellow btn-sm" onclick="window.print()">Cetak RPK & Lampiran</button>
+          <button type="button" class="btn btn-sm" style="background:#1d4ed8;color:#fff;font-weight:700;" onclick="window.downloadDocWord('RPK')">📄 Download Word (.doc)</button>
         </div>
       </div>
 
