@@ -4148,23 +4148,37 @@ function viewDaftarNilaiBuiltIn() {
       ['<','/tbody><','/table><','/div>'].join('');
   } else {
        const judulKonteks = menuUtama === 'asesmen_tp' ? 'Asesmen TP' : 'Asesmen BAB';
-    const sumberTpAktif = (menuUtama === 'asesmen_bab') ? tpDalamBabAktif : listTP;
+        const isLmMode = (menuUtama === 'asesmen_bab');
+    const sumberTpAktif = isLmMode ? tpDalamBabAktif : listTP;
     const daftarTpSumatif = (sumberTpAktif && sumberTpAktif.length)
       ? sumberTpAktif
       : [{ kode: 'TP.1', label: 'Tujuan Pembelajaran 1', bab: '' }];
 
-    const kolomMateriSum = daftarTpSumatif.map(function(tp) {
-      const pfx = (menuUtama === 'asesmen_tp') ? ('tp::' + tp.kode + '__') : scopePrefix;
-      return { id: pfx + 's_' + tp.kode, header: tp.kode, title: tp.label || tp.kode };
-    });
+    const sumberLmAktif = (listBab && listBab.length)
+      ? listBab
+      : [{ id: 'bab_1', kode: 'BAB 1', label: 'Lingkup Materi 1' }];
+
+    const kolomMateriSum = isLmMode
+      ? sumberLmAktif.map((b, i) => ({
+          id: 'gab_lm_' + b.kode,
+          kode: 'LM ' + (i + 1),
+          label: b.label || b.kode,
+          bab: b.kode
+        }))
+      : daftarTpSumatif.map(tp => ({
+          id: scopePrefix + 's_' + tp.kode,
+          kode: tp.kode,
+          label: tp.label,
+          bab: tp.bab
+        }));
 
     const tampilKolomSAS = false;
     const totalSubKolom = kolomMateriSum.length + 1;
-    const judulGrupNilai = menuUtama === 'asesmen_bab' ? 'Asesmen Akhir BAB' : 'Nilai Akhir TP';
-    const labelKolomRata = menuUtama === 'asesmen_bab' ? 'Rata Sumatif' : 'Rata-Rata TP';
+    const judulGrupNilai = isLmMode ? 'Sumatif Lingkup Materi' : 'Nilai Akhir TP';
+    const labelKolomRata = isLmMode ? 'Rata-Rata LM' : 'Rata-Rata TP';
     const teksHeaderAktif = menuUtama === 'asesmen_tp'
       ? ('Semua TP (' + kolomMateriSum.length + ' Kolom TP)')
-            : escapeHtml(typeof labelAktif !== 'undefined' ? labelAktif : (typeof babAktif !== 'undefined' ? babAktif : 'Semua BAB'));
+      : ('Semua Lingkup Materi (' + kolomMateriSum.length + ' Kolom LM)');
 
        kontenTabel =
       ['<','div style="margin-bottom:8px;font-size:12.5px;color:#4b5563;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;"><','div><','b>Daftar Nilai Sumatif ('].join('') + judulKonteks + [')<','/b> — Aktif: <','b>'].join('') + teksHeaderAktif + ['<','/b><','/div>'].join('') +
