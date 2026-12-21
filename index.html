@@ -7669,7 +7669,9 @@ function viewProsem() {
       <li>Apa yang sudah kamu ketahui tentang <strong>${escapeHtml(materiBersih)}</strong> sebelum pembelajaran hari ini dimulai?</li>
       <li>Pernahkah kamu menjumpai peristiwa atau contoh yang berkaitan dengan <strong>${escapeHtml(materiBersih)}</strong> di lingkungan sekitar SDN 4 Pulubala? Ceritakan secara singkat!</li>
     </ol>
-               ${(() => {
+                     ${(() => {
+          const customBacaanMap = appState.customRpmBacaanMap || {};
+          const bacaanCustom = customBacaanMap[rpmAiKey];
           const aiObj = appState.geminiRpmFullMap && appState.geminiRpmFullMap[rpmAiKey];
           const matInd = String(materiBersih || '').toLowerCase();
           const mapelLow = String(mapel || '').toLowerCase();
@@ -7680,7 +7682,17 @@ function viewProsem() {
           let bacaanInd = '';
           let daftarSoalInd = [];
 
-          if (aiObj && Array.isArray(aiObj.soalIndividu) && aiObj.soalIndividu.length >= 4) {
+          if (bacaanCustom && bacaanCustom.trim()) {
+            const teksBersih = escapeHtml(bacaanCustom.trim());
+            const kalimatPertama = teksBersih.split(/[.!?]/)[0] || teksBersih.slice(0, 70);
+            bacaanInd = teksBersih.replace(/\n/g, '<br>');
+            daftarSoalInd = [
+              `Berdasarkan bacaan di atas, ceritakan kembali dengan bahasamu sendiri peristiwa atau penjelasan tentang <em>"${kalimatPertama}..."</em>!`,
+              `Sebutkan <strong>2 hal penting atau contoh nyata</strong> yang terdapat di dalam bacaan tentang <strong>${escapeHtml(materiBersih)}</strong> tersebut!`,
+              `Apa manfaat atau pelajaran baik yang bisa kamu tiru dari cerita bacaan di atas untuk kegiatan di rumah maupun di sekolah?`,
+              `Jika kamu diminta menjelaskan isi bacaan di atas kepada temanmu yang belum paham, tuliskan <strong>3 langkah atau poin penjelasanmu</strong> secara berurutan!`
+            ];
+          } else if (aiObj && Array.isArray(aiObj.soalIndividu) && aiObj.soalIndividu.length >= 4) {
             bacaanInd = escapeHtml(aiObj.bacaanIndividu || `Hari ini di kelas ${kelas} SDN 4 Pulubala, Siti, Edo, dan teman-teman belajar bersama tentang <strong>${escapeHtml(materiBersih)}</strong> dengan gembira. Mereka berdiskusi dan mencoba contoh-contoh sederhana yang sering ditemui di rumah maupun di sekolah.`);
             daftarSoalInd = aiObj.soalIndividu.slice(0, 4).map(s => escapeHtml(String(s)));
           } else if (isWilInd) {
@@ -7717,6 +7729,9 @@ function viewProsem() {
             ];
           }
 
+          const teksPolosAwal = bacaanCustom || bacaanInd.replace(/<[^>]+>/g, '');
+          const sedangEdit = Boolean(window._editBacaanRpmAktif);
+
           const itemSoalHtml = daftarSoalInd.map(sTxt =>
             `<li style="margin-bottom:8px;">${sTxt}<br>` +
             `<div style="border-bottom:1px dotted #64748b;height:24px;margin-bottom:4px;"></div>` +
@@ -7728,8 +7743,21 @@ function viewProsem() {
             <div class="doc-section-title">B. Soal Evaluasi Individu</div>
             <p style="font-size:12.5px;font-style:italic;margin-bottom:10px;">Petunjuk: Bacalah cerita bacaan di bawah ini dengan cermat, kemudian jawablah 4 pertanyaan di bawahnya secara mandiri!</p>
             <div style="border:1.5px solid #cbd5e1;border-left:5px solid #16a34a;border-radius:8px;padding:12px 15px;background:#f8fafc;margin-bottom:14px;font-size:13px;line-height:1.6;">
-              <div style="font-weight:800;color:#166534;margin-bottom:4px;">📖 Bacaan Singkat:</div>
-              <div>${bacaanInd}</div>
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap;">
+                <span style="font-weight:800;color:#166534;">📖 Bacaan Singkat:</span>
+                <div class="no-print" style="display:flex;gap:6px;">
+                  <button type="button" class="btn btn-sm" style="background:#0284c7;color:#fff;font-size:11.5px;padding:3px 10px;" onclick="window._editBacaanRpmAktif = !window._editBacaanRpmAktif; renderCurrentMenu();">${sedangEdit ? '✖ Tutup Editor' : '✏️ Edit / Lengkapi Bacaan'}</button>
+                  ${bacaanCustom ? `<button type="button" class="btn btn-sm" style="background:#64748b;color:#fff;font-size:11.5px;padding:3px 10px;" onclick="delete appState.customRpmBacaanMap['${rpmAiKey.replace(/'/g, "\\'")}']; saveState(); renderCurrentMenu();">↺ Reset Bacaan Awal</button>` : ''}
+                </div>
+              </div>
+              ${sedangEdit ? `
+                <div class="no-print" style="margin-top:6px;">
+                  <textarea id="input-edit-bacaan-rpm" rows="4" style="width:100%;padding:8px 10px;border:1.5px solid #0284c7;border-radius:8px;font-size:13px;font-family:inherit;line-height:1.5;" placeholder="Ketik atau lengkapi teks bacaan untuk siswa di sini...">${escapeHtml(teksPolosAwal)}</textarea>
+                  <div style="margin-top:6px;text-align:right;">
+                    <button type="button" class="btn btn-sm" style="background:#16a34a;color:#fff;font-weight:800;padding:5px 14px;" onclick="if(!appState.customRpmBacaanMap) appState.customRpmBacaanMap={}; appState.customRpmBacaanMap['${rpmAiKey.replace(/'/g, "\\'")}'] = document.getElementById('input-edit-bacaan-rpm').value; window._editBacaanRpmAktif=false; saveState(); renderCurrentMenu();">💾 Simpan & Perbarui Soal Otomatis</button>
+                  </div>
+                </div>
+              ` : `<div>${bacaanInd}</div>`}
             </div>
             <ol style="padding-left:20px;font-size:13px;margin-bottom:16px;line-height:1.75;">
               ${itemSoalHtml}
@@ -7759,6 +7787,27 @@ function viewProsem() {
           const isBudaya = matLow.includes('budaya') || matLow.includes('keberagaman') || matLow.includes('suku') || matLow.includes('adat');
 
           let kunciList = [];
+          const bacaanCustom = (appState.customRpmBacaanMap || {})[rpmAiKey];
+          if (bacaanCustom && bacaanCustom.trim()) {
+            kunciList = [
+              {
+                jwb: `Siswa menceritakan kembali isi pokok bacaan ("${bacaanCustom.trim().slice(0, 85)}...") menggunakan kalimat sederhana yang mudah dipahami.`,
+                krit: 'Menceritakan kembali isi bacaan dengan runtut dan sesuai teks (25), kurang lengkap (15), belum tepat (5).'
+              },
+              {
+                jwb: `Siswa menyebutkan 2 informasi penting atau contoh nyata yang tertulis langsung di dalam bacaan tentang ${materiBersih}.`,
+                krit: 'Menyebutkan 2 hal penting/contoh sesuai bacaan dengan tepat (25), hanya 1 hal (15), belum tepat (5).'
+              },
+              {
+                jwb: `Siswa menjelaskan manfaat atau sikap baik dari isi bacaan dan cara menerapkannya di rumah maupun di sekolah.`,
+                krit: 'Menjelaskan manfaat/pelajaran baik dari bacaan dengan jelas (25), kurang rinci (15), belum tepat (5).'
+              },
+              {
+                jwb: `Langkah 1: Membaca dan memahami bagian awal cerita bacaan; Langkah 2: Menjelaskan contoh utama di dalam bacaan; Langkah 3: Menyimpulkan pesan penting dari bacaan.`,
+                krit: 'Menuliskan 3 poin penjelasan secara berurutan dan jelas (25), hanya 1–2 poin (15), belum tepat (5).'
+              }
+            ];
+          } else
 
           if (aiObj && Array.isArray(aiObj.kunciIndividu) && aiObj.kunciIndividu.length >= 4) {
             kunciList = aiObj.kunciIndividu.slice(0, 4).map(k => ({
