@@ -3998,13 +3998,28 @@ function viewDaftarNilaiBuiltIn() {
       const rekapS = hitungRekapMapelDN(db, mapel, s.id);
       let sumFmt = 0, cntFmt = 0;
 
+            const allKeysNs = Object.keys(ns);
+
       const cellsFmt = kelompokBab.map(kb =>
         kb.tps.map(tp => {
-          const keyFmt = 'asesmen_bab_' + kb.kode + '_' + tp.kode;
-          const valRaw = ns[keyFmt] ?? ns['tp::' + tp.kode + '_' + tp.kode] ?? ns[tp.kode] ?? '';
+          const keyGabFmt = 'gab_fmt_' + tp.kode;
+          let valRaw = ns[keyGabFmt] ?? '';
+          if (valRaw === '') {
+            const pfxTp = 'tp::' + tp.kode + '_';
+            const subVals = allKeysNs
+              .filter(k => k.startsWith(pfxTp) && !k.includes('_s_'))
+              .map(k => parseFloat(ns[k]))
+              .filter(v => !isNaN(v));
+            if (subVals.length) {
+              valRaw = Math.round(subVals.reduce((a, c) => a + c, 0) / subVals.length);
+            } else {
+              const matchFmtKey = allKeysNs.find(k => !k.includes('_s_') && (k.endsWith('_' + tp.kode) || k === tp.kode));
+              if (matchFmtKey && ns[matchFmtKey] !== '') valRaw = ns[matchFmtKey];
+            }
+          }
           const numV = parseFloat(valRaw);
           if (valRaw !== '' && !isNaN(numV)) { sumFmt += numV; cntFmt++; }
-          const kSafe = keyFmt.replace(/'/g, "\\'");
+          const kSafe = keyGabFmt.replace(/'/g, "\\'");
           return `<td style="padding:3px;text-align:center;background:#f0fdf4;border:1px solid #bbf7d0;">` +
             `<input type="number" min="0" max="100" value="${escapeHtml(String(valRaw))}" style="width:48px;text-align:center;padding:3px;border:1px solid #86efac;border-radius:4px;font-size:11.5px;font-weight:700;background:#fff;" onchange="const d=ensureDNStore(); if(!d.nilai['${mSafeGab}']) d.nilai['${mSafeGab}']={}; if(!d.nilai['${mSafeGab}']['${s.id}']) d.nilai['${mSafeGab}']['${s.id}']={}; d.nilai['${mSafeGab}']['${s.id}']['${kSafe}']=this.value; if(typeof saveAppState==='function') saveAppState(); renderCurrentMenu();">` +
           `</td>`;
@@ -4013,15 +4028,13 @@ function viewDaftarNilaiBuiltIn() {
 
       let sumLm = 0, cntLm = 0;
       const cellsLm = daftarBabGab.map((b, bIdx) => {
-        const keyLm = 'asesmen_bab_' + b.kode + '_s_' + b.kode;
+        const keyGabLm = 'gab_lm_' + b.kode;
         const tpsBab = kelompokBab.at(bIdx).tps;
-        let valLm = ns[keyLm] ?? '';
+        let valLm = ns[keyGabLm] ?? '';
         if (valLm === '') {
           const valsTpSum = tpsBab.map(t => {
-            const rawSum = ns['tp::' + t.kode + '_s_' + t.kode]
-              ?? ns['asesmen_bab_' + b.kode + '_s_' + t.kode]
-              ?? ns['s_' + t.kode];
-            return parseFloat(rawSum);
+            const matchSumKey = allKeysNs.find(k => k.includes('_s_' + t.kode) || k === ('s_' + t.kode));
+            return matchSumKey ? parseFloat(ns[matchSumKey]) : NaN;
           }).filter(v => !isNaN(v));
           if (valsTpSum.length) {
             valLm = Math.round(valsTpSum.reduce((a, c) => a + c, 0) / valsTpSum.length);
@@ -4029,7 +4042,7 @@ function viewDaftarNilaiBuiltIn() {
         }
         const numLm = parseFloat(valLm);
         if (valLm !== '' && !isNaN(numLm)) { sumLm += numLm; cntLm++; }
-        const kLmSafe = keyLm.replace(/'/g, "\\'");
+        const kLmSafe = keyGabLm.replace(/'/g, "\\'");
         return `<td style="padding:3px;text-align:center;background:#fffbeb;border:1px solid #fde68a;">` +
           `<input type="number" min="0" max="100" value="${escapeHtml(String(valLm))}" style="width:50px;text-align:center;padding:3px;border:1px solid #fcd34d;border-radius:4px;font-size:11.5px;font-weight:700;background:#fff;" onchange="const d=ensureDNStore(); if(!d.nilai['${mSafeGab}']) d.nilai['${mSafeGab}']={}; if(!d.nilai['${mSafeGab}']['${s.id}']) d.nilai['${mSafeGab}']['${s.id}']={}; d.nilai['${mSafeGab}']['${s.id}']['${kLmSafe}']=this.value; if(typeof saveAppState==='function') saveAppState(); renderCurrentMenu();">` +
         `</td>`;
