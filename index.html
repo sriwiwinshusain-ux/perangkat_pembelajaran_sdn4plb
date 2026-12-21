@@ -4058,10 +4058,7 @@ function viewDaftarNilaiBuiltIn() {
       else if (rataLmNum !== null) rataSumatifNum = rataLmNum;
       else if (!isNaN(sasNum)) rataSumatifNum = sasNum;
 
-      let nilaiRaporNum = null;
-      if (rataFmtNum !== null && rataSumatifNum !== null) nilaiRaporNum = Math.round((rataFmtNum + rataSumatifNum) / 2);
-      else if (rataSumatifNum !== null) nilaiRaporNum = Math.round(rataSumatifNum);
-      else if (rataFmtNum !== null) nilaiRaporNum = Math.round(rataFmtNum);
+         let nilaiRaporNum = (rataSumatifNum !== null) ? Math.round(rataSumatifNum) : null;
 
       const ketHtml = nilaiRaporNum === null
         ? '<span style="color:#64748b;">-</span>'
