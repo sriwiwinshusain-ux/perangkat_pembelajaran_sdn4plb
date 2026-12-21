@@ -7031,7 +7031,7 @@ function viewProsem() {
         alokasiWaktu: '4 JP',
         profilLulusan: 'Keimanan & Ketakwaan, Penalaran Kritis, Kolaborasi, Kemandirian'
       };
-       const modelPedagogis = appState.selectedRpmModel || 'Problem Based Learning (PBL)';
+    const modelPedagogis = appState.selectedRpmModel || localStorage.getItem('saved_rpm_model') || 'Problem Based Learning (PBL)';
   const rpmAiKey = `${kelas}_${semester}_${mapel}_${currentAtp.id || currentAtp.kodeTp}_${modelPedagogis}`;
   if (!appState.geminiRpmIntiMap) appState.geminiRpmIntiMap = {};
   if (!appState.rpmCustomKesiapan) appState.rpmCustomKesiapan = {};
@@ -7149,13 +7149,13 @@ function viewProsem() {
           <div class="grid-2 no-print" style="background:#f0fdf4;padding:14px;border-radius:12px;border:1.5px solid #16a34a;margin-bottom:16px;">
             <div class="form-group" style="margin-bottom:0;">
               <label class="form-label">Pilih Tujuan Pembelajaran (TP) dari ATP</label>
-              <select class="form-control" onchange="appState.selectedRpmAtpId=this.value; saveState(); renderCurrentMenu();">
+              <select class="form-control" onchange="appState.selectedRpmAtpId=this.value; localStorage.setItem('saved_rpm_atp', this.value); saveState(); renderCurrentMenu();">
                 ${atps.map(a => `<option value="${a.id}" ${a.id === currentAtp.id ? 'selected' : ''}>[${escapeHtml(a.kodeTp)}] ${escapeHtml(a.lingkupMateri)}</option>`).join('')}
               </select>
             </div>
                     <div class="form-group" style="margin-bottom:0;">
           <label class="form-label">Pilih Model Praktik Pedagogis</label>
-          <select class="form-control" onchange="appState.selectedRpmModel=this.value; saveState(); renderCurrentMenu();">
+          <select class="form-control" onchange="appState.selectedRpmModel=this.value; localStorage.setItem('saved_rpm_model', this.value); saveState(); renderCurrentMenu();">
             ${['Problem Based Learning (PBL)', 'Project Based Learning (PjBL)', 'Discovery Learning', 'Inquiry Learning', 'Cooperative Learning', 'Rotation Station'].map(m =>
               `<option value="${m}" ${modelPedagogis === m ? 'selected' : ''}>${m}</option>`
             ).join('')}
@@ -7275,10 +7275,12 @@ function viewProsem() {
                   return `• <strong>Kelompok ${idxK + 1}:</strong> Fokus mengkaji <em>${escapeHtml(fokusK)}</em> pada LKPD Kelompok ${idxK + 1}.`;
                 }).join('<br>');
 
-                const langkahHtml = intiSteps.map((step, i) => {
-                  const formatted = escapeHtml(step).replace(/(\([^()]+\))(\.?)\s*$/, '<strong>$1</strong>$2');
-                  return `${i + 1}. ${formatted}`;
-                }).join('<br>');
+                  const langkahHtml = intiSteps.map((step, i) => {
+    const bersih = String(step).replace(/<\/?(strong|em|b|i)>/gi, '');
+    const formatted = escapeHtml(bersih).replace(/(\[[^\]]+\]|\([^)]+\))/g, '<strong>$1</strong>');
+    return `${i + 1}. ${formatted}`;
+  }).join('<br>');
+
 
                 return `${langkahHtml}<div style="margin-top:8px;padding:8px 12px;background:#f0fdf4;border-left:3.5px solid #16a34a;border-radius:6px;font-size:12px;line-height:1.5;"><strong>Pembagian Tugas Kelompok (Sintak ${escapeHtml(modelPedagogis)} — ${jmlKelInti} Kelompok):</strong><br>${daftarPembagianKelompok}</div>`;
               })()}
@@ -12294,7 +12296,7 @@ window.susunKegiatanIntiRpmGemini = async function() {
     lingkupMateri: 'Materi Pokok ' + mapel + ' Kelas ' + kelas,
     tujuanPembelajaran: 'Peserta didik mampu memahami dan menerapkan konsep dasar ' + mapel + ' secara mandiri.'
   };
-  var modelPedagogis = appState.selectedRpmModel || 'Problem Based Learning (PBL)';
+  var modelPedagogis = appState.selectedRpmModel || localStorage.getItem('saved_rpm_model') || 'Problem Based Learning (PBL)';
   var rpmAiKey = kelas + '_' + semester + '_' + mapel + '_' + (currentAtp.id || currentAtp.kodeTp) + '_' + modelPedagogis;
 
   var btn = document.getElementById('btn-ai-rpm-inti');
