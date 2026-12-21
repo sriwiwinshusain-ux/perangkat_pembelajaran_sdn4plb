@@ -7045,16 +7045,27 @@ function viewProsem() {
     ? appState.geminiRpmIntiMap[rpmAiKey]
     : build12LangkahIntiRPM(materiBersih);
   const guru = getActiveGuru();
-  window.downloadDocWord = function(jenisDok) {
-    const cardEl = document.querySelector('#main-content .card') || document.querySelector('.card');
-    if (!cardEl) {
+   window.downloadDocWord = function(jenisDok) {
+    const firstCard = document.querySelector('#main-content .card') || document.querySelector('.card');
+    if (!firstCard) {
       alert('Dokumen belum siap diunduh.');
       return;
     }
-    const clone = cardEl.cloneNode(true);
-    clone.querySelectorAll('.no-print, button, select, input').forEach(el => el.remove());
+    const parentWrap = firstCard.parentElement;
+    const allCards = parentWrap ? Array.from(parentWrap.querySelectorAll(':scope > .card')) : [firstCard];
 
-    const origImgs = cardEl.querySelectorAll('img');
+    const clone = document.createElement('div');
+    allCards.forEach((c, idx) => {
+      if (idx > 0) {
+        const pb = document.createElement('br');
+        pb.setAttribute('clear', 'all');
+        pb.setAttribute('style', 'page-break-before:always;mso-break-type:section-break;');
+        clone.appendChild(pb);
+      }
+      clone.appendChild(c.cloneNode(true));
+    });
+
+    const origImgs = (parentWrap || firstCard).querySelectorAll('img');
     const cloneImgs = clone.querySelectorAll('img');
     origImgs.forEach((img, idx) => {
       try {
@@ -7069,6 +7080,17 @@ function viewProsem() {
         }
       } catch (e) {}
     });
+
+    clone.querySelectorAll('textarea, input[type="text"]').forEach(inp => {
+      if (!inp.closest('.no-print')) {
+        const span = document.createElement('div');
+        span.style.whiteSpace = 'pre-wrap';
+        span.textContent = inp.value || '';
+        inp.parentNode.replaceChild(span, inp);
+      }
+    });
+
+    clone.querySelectorAll('.no-print, button, select, input, textarea').forEach(el => el.remove());
 
     clone.querySelectorAll('.doc-section-title').forEach(el => {
       el.setAttribute('style', 'background-color:#166534;color:#ffffff;font-weight:bold;padding:7px 12px;margin-top:14px;margin-bottom:6px;font-size:11pt;border-radius:4px;');
@@ -7088,7 +7110,7 @@ function viewProsem() {
     });
 
     const ctx = (window.appState && appState.context) ? appState.context : {};
-    const namaFile = (jenisDok || 'Dokumen') + '_Kelas' + (ctx.kelas || '') + '_Sem' + (ctx.semester || '') + '.doc';
+    const namaFile = (jenisDok || 'Dokumen') + '_Lengkap_Kelas' + (ctx.kelas || '') + '_Sem' + (ctx.semester || '') + '.doc';
 
     const htmlWord =
       '\x3Chtml xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://w3.org">' +
