@@ -4164,9 +4164,16 @@ function viewDaftarNilaiBuiltIn() {
       }).join('') : ['<','tr><','td colspan="'].join('') + (kolomFormatif.length + 5) + ['" style="text-align:center;padding:18px;">Silakan isi nama siswa terlebih dahulu pada tombol <','b>👥 Data Master Siswa<','/b> di atas.<','/td><','/tr>'].join('')) +
       ['<','/tbody><','/table><','/div>'].join('');
   } else {
-          const judulKonteks = menuUtama === 'asesmen_tp' ? 'Asesmen TP' : 'Asesmen BAB';
+             const judulKonteks = menuUtama === 'asesmen_tp' ? 'Asesmen TP' : 'Asesmen BAB';
     const isLmMode = (menuUtama === 'asesmen_bab');
-    const sumberTpAktif = (tpDalamBabAktif && tpDalamBabAktif.length) ? tpDalamBabAktif : listTP;
+
+    const tpTercentangSum = (typeof selectedKeys !== 'undefined' && Array.isArray(selectedKeys) && selectedKeys.length)
+      ? listTP.filter(t => selectedKeys.indexOf(t.kode) !== -1 || selectedKeys.indexOf(t.id) !== -1)
+      : [];
+    const sumberTpAktif = (!isLmMode && tpTercentangSum.length)
+      ? tpTercentangSum
+      : ((tpDalamBabAktif && tpDalamBabAktif.length) ? tpDalamBabAktif : listTP);
+
     const daftarTpSumatif = (sumberTpAktif && sumberTpAktif.length)
       ? sumberTpAktif
       : [{ kode: 'TP.1', label: 'Tujuan Pembelajaran 1', bab: '' }];
@@ -4182,19 +4189,23 @@ function viewDaftarNilaiBuiltIn() {
           label: b.label || b.kode,
           bab: b.kode
         }))
-      : daftarTpSumatif.map(tp => ({
-          id: scopePrefix + 's_' + tp.kode,
-          kode: tp.kode,
-          label: tp.label,
-          bab: tp.bab
-        }));
+      : daftarTpSumatif.map(tp => {
+          const idxAsli = listTP.findIndex(x => x.kode === tp.kode);
+          const nomorTp = idxAsli !== -1 ? (idxAsli + 1) : 1;
+          return {
+            id: 'tp::' + tp.kode + '_s_' + tp.kode,
+            kode: 'TP ' + nomorTp,
+            label: tp.label || tp.kode,
+            bab: tp.bab
+          };
+        });
 
     const tampilKolomSAS = false;
     const totalSubKolom = kolomMateriSum.length + 1;
     const judulGrupNilai = isLmMode ? 'Sumatif Lingkup Materi' : 'Nilai Akhir TP';
     const labelKolomRata = isLmMode ? 'Rata-Rata LM' : 'Rata-Rata TP';
     const teksHeaderAktif = menuUtama === 'asesmen_tp'
-      ? ('Semua TP (' + kolomMateriSum.length + ' Kolom TP)')
+      ? (kolomMateriSum.map(k => k.kode).join(', ') + ' (' + kolomMateriSum.length + ' Kolom Terpilih)')
       : ('Semua Lingkup Materi (' + kolomMateriSum.length + ' Kolom LM)');
 
        kontenTabel =
