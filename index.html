@@ -2955,8 +2955,9 @@ function updateContext(key, val) {
 }
 
 /* --- MENU 19: DAFTAR NILAI & KOKURIKULER TERINTEGRASI --- */
-window._dnMenuUtama = window._dnMenuUtama || 'asesmen_tp';
-window._dnJenisNilai = window._dnJenisNilai || 'formatif';
+      window._dnMenuUtama = window._dnMenuUtama || 'asesmen_tp';
+  window._dnJenisNilai = window._dnJenisNilai || 'formatif';
+  if (window._dnMenuUtama === 'asesmen_tp' && window._dnJenisNilai === 'formatif') window._dnJenisNilai = 'sumatif';
 window._dnCheckedMap = window._dnCheckedMap || {};
 
 function getDNKey() {
@@ -4147,9 +4148,9 @@ function viewDaftarNilaiBuiltIn() {
       }).join('') : ['<','tr><','td colspan="'].join('') + (kolomFormatif.length + 5) + ['" style="text-align:center;padding:18px;">Silakan isi nama siswa terlebih dahulu pada tombol <','b>👥 Data Master Siswa<','/b> di atas.<','/td><','/tr>'].join('')) +
       ['<','/tbody><','/table><','/div>'].join('');
   } else {
-       const judulKonteks = menuUtama === 'asesmen_tp' ? 'Asesmen TP' : 'Asesmen BAB';
-        const isLmMode = (menuUtama === 'asesmen_bab');
-    const sumberTpAktif = isLmMode ? tpDalamBabAktif : listTP;
+          const judulKonteks = menuUtama === 'asesmen_tp' ? 'Asesmen TP' : 'Asesmen BAB';
+    const isLmMode = (menuUtama === 'asesmen_bab');
+    const sumberTpAktif = (tpDalamBabAktif && tpDalamBabAktif.length) ? tpDalamBabAktif : listTP;
     const daftarTpSumatif = (sumberTpAktif && sumberTpAktif.length)
       ? sumberTpAktif
       : [{ kode: 'TP.1', label: 'Tujuan Pembelajaran 1', bab: '' }];
@@ -4195,9 +4196,9 @@ function viewDaftarNilaiBuiltIn() {
       ['<','th rowspan="2" style="min-width:230px;text-align:left;">Deskripsi<','/th>'].join('') +
       ['<','/tr>'].join('') +
       ['<','tr>'].join('') +
-      kolomMateriSum.map(function(km) {
-        return ['<','th style="min-width:95px;" title="'].join('') + escapeHtml(km.title) + ['">'].join('') + escapeHtml(km.header) + ['<','/th>'].join('');
-      }).join('') +
+         kolomMateriSum.map(function(km) {
+     return ['<','th style="min-width:95px;background:#fef3c7;color:#78350f;text-align:center;" title="'].join('') + escapeHtml(km.label || km.title || km.kode) + ['">'].join('') + escapeHtml(km.kode || km.header) + ['<','/th>'].join('');
+   }).join('') +
       ['<','th style="width:95px;background:#dbeafe;color:#1e293b;">'].join('') + labelKolomRata + ['<','/th>'].join('') +
       ['<','/tr>'].join('') +
       ['<','/thead><','tbody>'].join('') +
@@ -4355,7 +4356,7 @@ function viewDaftarNilaiBuiltIn() {
     return '<div class="no-print" style="background:#fffbeb;border:1.5px solid #f59e0b;border-radius:10px;padding:12px 14px;margin-bottom:14px;display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:14px;align-items:start;">' +
       '<div>' +
         '<label style="display:block;font-size:12px;font-weight:700;color:#92400e;margin-bottom:4px;">📂 Pilih Asesmen Mapel:</label>' +
-        `<select style="width:100%;padding:8px 10px;border-radius:7px;border:1.5px solid #d97706;font-size:13px;font-weight:700;background:#fff;" onchange="window._dnMenuUtama=this.value; renderCurrentMenu();">` +
+            `<select style="width:100%;padding:8px 10px;border-radius:7px;border:1.5px solid #d97706;font-size:13px;font-weight:700;background:#fff;" onchange="window._dnMenuUtama=this.value; if(this.value==='asesmen_tp' && window._dnJenisNilai==='formatif'){window._dnJenisNilai='sumatif';} renderCurrentMenu();">` +
           `<option value="asesmen_tp" ${menuUtama === 'asesmen_tp' ? 'selected' : ''}>Asesmen TP</option>` +
           `<option value="asesmen_bab" ${menuUtama === 'asesmen_bab' ? 'selected' : ''}>Asesmen BAB</option>` +
           `<option value="sas" ${menuUtama === 'sas' ? 'selected' : ''}>SAS</option>` +
