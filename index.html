@@ -3955,15 +3955,21 @@ function viewDaftarNilaiBuiltIn() {
         `</tr></thead><tbody>${rowsPengHtml}</tbody></table></div>`;
     }
 
-   } else if (jenisNilai === 'gabungan') {
+    } else if (jenisNilai === 'gabungan') {
     const kktpBatas = getBatasKktpMenu6(kelas, sem, mapel, '');
     const daftarBabGab = listBab.length ? listBab : [{ id: 'bab_1', kode: 'BAB 1', label: 'Lingkup Materi 1' }];
     const kelompokBab = daftarBabGab.map((b, bIdx) => {
-      const tps = listTP.filter(t => String(t.bab || '').trim() === b.kode);
+      const kLow = String(b.kode || '').trim().toLowerCase();
+      const lLow = String(b.label || '').trim().toLowerCase();
+      const tps = listTP.filter(t => {
+        const tb = String(t.bab || '').trim().toLowerCase();
+        if (!tb) return bIdx === 0;
+        return tb === kLow || tb === lLow || (kLow && tb.startsWith(kLow)) || (lLow && tb.includes(lLow));
+      });
       return {
         kode: b.kode,
         label: b.label || b.kode,
-        tps: tps.length ? tps : [{ id: 'tp_b_' + bIdx, kode: 'TP ' + (bIdx + 1), label: b.label || b.kode, bab: b.kode }]
+        tps: tps.length ? tps : [{ id: 'tp_b_' + bIdx, kode: 'TP.' + (bIdx + 1), label: b.label || b.kode, bab: b.kode }]
       };
     });
 
@@ -3975,8 +3981,8 @@ function viewDaftarNilaiBuiltIn() {
     ).join('');
 
     const thTpRow3 = kelompokBab.map(kb =>
-      kb.tps.map(tp =>
-        `<th style="background:#dcfce7;color:#14532d;font-size:10.5px;padding:5px 4px;min-width:54px;text-align:center;border:1px solid #86efac;" title="${escapeHtml(tp.label)}">${escapeHtml(tp.kode)}</th>`
+      kb.tps.map((tp, tIdx) =>
+        `<th style="background:#dcfce7;color:#14532d;font-size:10.5px;padding:5px 4px;min-width:54px;text-align:center;border:1px solid #86efac;" title="${escapeHtml(tp.label || tp.kode)}">TP ${tIdx + 1}</th>`
       ).join('')
     ).join('');
 
@@ -3995,7 +4001,7 @@ function viewDaftarNilaiBuiltIn() {
       const cellsFmt = kelompokBab.map(kb =>
         kb.tps.map(tp => {
           const keyFmt = 'asesmen_bab_' + kb.kode + '_' + tp.kode;
-          const valRaw = ns[keyFmt] ?? ns[tp.kode] ?? '';
+          const valRaw = ns[keyFmt] ?? ns['tp::' + tp.kode + '_' + tp.kode] ?? ns[tp.kode] ?? '';
           const numV = parseFloat(valRaw);
           if (valRaw !== '' && !isNaN(numV)) { sumFmt += numV; cntFmt++; }
           const kSafe = keyFmt.replace(/'/g, "\\'");
@@ -4011,8 +4017,15 @@ function viewDaftarNilaiBuiltIn() {
         const tpsBab = kelompokBab.at(bIdx).tps;
         let valLm = ns[keyLm] ?? '';
         if (valLm === '') {
-          const valsTpSum = tpsBab.map(t => parseFloat(ns['asesmen_bab_' + b.kode + '_s_' + t.kode] ?? ns['tp::' + t.kode + '_s_' + t.kode])).filter(v => !isNaN(v));
-          if (valsTpSum.length) valLm = Math.round(valsTpSum.reduce((a, c) => a + c, 0) / valsTpSum.length);
+          const valsTpSum = tpsBab.map(t => {
+            const rawSum = ns['tp::' + t.kode + '_s_' + t.kode]
+              ?? ns['asesmen_bab_' + b.kode + '_s_' + t.kode]
+              ?? ns['s_' + t.kode];
+            return parseFloat(rawSum);
+          }).filter(v => !isNaN(v));
+          if (valsTpSum.length) {
+            valLm = Math.round(valsTpSum.reduce((a, c) => a + c, 0) / valsTpSum.length);
+          }
         }
         const numLm = parseFloat(valLm);
         if (valLm !== '' && !isNaN(numLm)) { sumLm += numLm; cntLm++; }
@@ -4074,10 +4087,10 @@ function viewDaftarNilaiBuiltIn() {
           `<th rowspan="3" style="background:#b91c1c;color:#fff;width:72px;text-align:center;">Rata-Rata<br>Sumatif</th>` +
           `<th rowspan="3" style="background:#0369a1;color:#fff;width:72px;text-align:center;">Nilai<br>Raport</th>` +
           `<th rowspan="3" style="background:#0f172a;color:#fff;width:110px;text-align:center;">Ket</th>` +
-        `</tr>` +
-        `<tr>${thBabRow2}<th colspan="${totalKolomSumatif}" style="background:#d97706;color:#fff;font-size:10.5px;text-align:center;">Sumatif Akhir Lingkup Materi (LM)</th></tr>` +
+        `</tr>` + `<tr>${thBabRow2}<th colspan="${totalKolomSumatif}" style="background:#d97706;color:#fff;font-size:10.5px;text-align:center;">Sumatif Akhir Lingkup Materi (LM)</th></tr>` +
         `<tr>${thTpRow3}${thLmRow3}</tr>` +
       `</thead><tbody>${rowsGabungan}</tbody></table></div>`;
+
  } else if (jenisNilai === 'formatif') {
     const judulKonteks = menuUtama === 'asesmen_tp' ? 'Asesmen TP' : 'Asesmen BAB';
     const kolomFormatif = (menuUtama === 'asesmen_bab')
