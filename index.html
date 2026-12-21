@@ -3955,7 +3955,130 @@ function viewDaftarNilaiBuiltIn() {
         `</tr></thead><tbody>${rowsPengHtml}</tbody></table></div>`;
     }
 
-  } else if (jenisNilai === 'formatif') {
+   } else if (jenisNilai === 'gabungan') {
+    const kktpBatas = getBatasKktpMenu6(kelas, sem, mapel, '');
+    const daftarBabGab = listBab.length ? listBab : [{ id: 'bab_1', kode: 'BAB 1', label: 'Lingkup Materi 1' }];
+    const kelompokBab = daftarBabGab.map((b, bIdx) => {
+      const tps = listTP.filter(t => String(t.bab || '').trim() === b.kode);
+      return {
+        kode: b.kode,
+        label: b.label || b.kode,
+        tps: tps.length ? tps : [{ id: 'tp_b_' + bIdx, kode: 'TP ' + (bIdx + 1), label: b.label || b.kode, bab: b.kode }]
+      };
+    });
+
+    const totalKolomFormatif = kelompokBab.reduce((acc, kb) => acc + kb.tps.length, 0);
+    const totalKolomSumatif = daftarBabGab.length + 1;
+
+    const thBabRow2 = kelompokBab.map(kb =>
+      `<th colspan="${kb.tps.length}" style="background:#16a34a;color:#fff;font-size:11px;padding:6px;text-align:center;border:1px solid #bbf7d0;" title="${escapeHtml(kb.label)}">${escapeHtml(kb.kode)}<br><span style="font-size:9.5px;font-weight:500;">${escapeHtml(kb.label)}</span></th>`
+    ).join('');
+
+    const thTpRow3 = kelompokBab.map(kb =>
+      kb.tps.map(tp =>
+        `<th style="background:#dcfce7;color:#14532d;font-size:10.5px;padding:5px 4px;min-width:54px;text-align:center;border:1px solid #86efac;" title="${escapeHtml(tp.label)}">${escapeHtml(tp.kode)}</th>`
+      ).join('')
+    ).join('');
+
+    const thLmRow3 = daftarBabGab.map((b, i) =>
+      `<th style="background:#fef3c7;color:#78350f;font-size:10.5px;padding:5px 4px;min-width:62px;text-align:center;border:1px solid #fcd34d;" title="${escapeHtml(b.label)}">LM ${i + 1}<br><span style="font-size:9px;font-weight:500;">${escapeHtml(String(b.label || '').slice(0, 14))}</span></th>`
+    ).join('') +
+    `<th style="background:#fde68a;color:#78350f;font-size:10.5px;padding:5px 4px;min-width:68px;text-align:center;border:1px solid #f59e0b;">Rata-Rata<br>Sumatif LM</th>`;
+
+    const mSafeGab = mapel.replace(/'/g, "\\'");
+
+    const rowsGabungan = db.siswa.length ? db.siswa.map((s, idx) => {
+      const ns = nilaiMapel[s.id] || {};
+      const rekapS = hitungRekapMapelDN(db, mapel, s.id);
+      let sumFmt = 0, cntFmt = 0;
+
+      const cellsFmt = kelompokBab.map(kb =>
+        kb.tps.map(tp => {
+          const keyFmt = 'asesmen_bab_' + kb.kode + '_' + tp.kode;
+          const valRaw = ns[keyFmt] ?? ns[tp.kode] ?? '';
+          const numV = parseFloat(valRaw);
+          if (valRaw !== '' && !isNaN(numV)) { sumFmt += numV; cntFmt++; }
+          const kSafe = keyFmt.replace(/'/g, "\\'");
+          return `<td style="padding:3px;text-align:center;background:#f0fdf4;border:1px solid #bbf7d0;">` +
+            `<input type="number" min="0" max="100" value="${escapeHtml(String(valRaw))}" style="width:48px;text-align:center;padding:3px;border:1px solid #86efac;border-radius:4px;font-size:11.5px;font-weight:700;background:#fff;" onchange="const d=ensureDNStore(); if(!d.nilai['${mSafeGab}']) d.nilai['${mSafeGab}']={}; if(!d.nilai['${mSafeGab}']['${s.id}']) d.nilai['${mSafeGab}']['${s.id}']={}; d.nilai['${mSafeGab}']['${s.id}']['${kSafe}']=this.value; if(typeof saveAppState==='function') saveAppState(); renderCurrentMenu();">` +
+          `</td>`;
+        }).join('')
+      ).join('');
+
+      let sumLm = 0, cntLm = 0;
+      const cellsLm = daftarBabGab.map((b, bIdx) => {
+        const keyLm = 'asesmen_bab_' + b.kode + '_s_' + b.kode;
+        const tpsBab = kelompokBab.at(bIdx).tps;
+        let valLm = ns[keyLm] ?? '';
+        if (valLm === '') {
+          const valsTpSum = tpsBab.map(t => parseFloat(ns['asesmen_bab_' + b.kode + '_s_' + t.kode] ?? ns['tp::' + t.kode + '_s_' + t.kode])).filter(v => !isNaN(v));
+          if (valsTpSum.length) valLm = Math.round(valsTpSum.reduce((a, c) => a + c, 0) / valsTpSum.length);
+        }
+        const numLm = parseFloat(valLm);
+        if (valLm !== '' && !isNaN(numLm)) { sumLm += numLm; cntLm++; }
+        const kLmSafe = keyLm.replace(/'/g, "\\'");
+        return `<td style="padding:3px;text-align:center;background:#fffbeb;border:1px solid #fde68a;">` +
+          `<input type="number" min="0" max="100" value="${escapeHtml(String(valLm))}" style="width:50px;text-align:center;padding:3px;border:1px solid #fcd34d;border-radius:4px;font-size:11.5px;font-weight:700;background:#fff;" onchange="const d=ensureDNStore(); if(!d.nilai['${mSafeGab}']) d.nilai['${mSafeGab}']={}; if(!d.nilai['${mSafeGab}']['${s.id}']) d.nilai['${mSafeGab}']['${s.id}']={}; d.nilai['${mSafeGab}']['${s.id}']['${kLmSafe}']=this.value; if(typeof saveAppState==='function') saveAppState(); renderCurrentMenu();">` +
+        `</td>`;
+      }).join('');
+
+      const rataLmNum = cntLm ? (sumLm / cntLm) : null;
+      const rataFmtNum = cntFmt ? (sumFmt / cntFmt) : null;
+      const sasVal = (typeof rekapS.nilaiSas === 'number') ? rekapS.nilaiSas : (ns['sas_umum'] ?? '');
+      const sasNum = parseFloat(sasVal);
+
+      let rataSumatifNum = null;
+      if (rataLmNum !== null && !isNaN(sasNum)) rataSumatifNum = (rataLmNum + sasNum) / 2;
+      else if (rataLmNum !== null) rataSumatifNum = rataLmNum;
+      else if (!isNaN(sasNum)) rataSumatifNum = sasNum;
+
+      let nilaiRaporNum = null;
+      if (rataFmtNum !== null && rataSumatifNum !== null) nilaiRaporNum = Math.round((rataFmtNum + rataSumatifNum) / 2);
+      else if (rataSumatifNum !== null) nilaiRaporNum = Math.round(rataSumatifNum);
+      else if (rataFmtNum !== null) nilaiRaporNum = Math.round(rataFmtNum);
+
+      const ketHtml = nilaiRaporNum === null
+        ? '<span style="color:#64748b;">-</span>'
+        : (nilaiRaporNum >= kktpBatas
+          ? '<span style="background:#dcfce7;color:#15803d;padding:2px 8px;border-radius:999px;font-weight:800;font-size:10.5px;">Tuntas</span>'
+          : '<span style="background:#fee2e2;color:#b91c1c;padding:2px 8px;border-radius:999px;font-weight:800;font-size:10.5px;">Perlu Bimbingan</span>');
+
+      return `<tr>` +
+        `<td style="text-align:center;font-weight:700;background:#eff6ff;">${idx + 1}</td>` +
+        `<td style="font-weight:700;background:#f8fafc;white-space:nowrap;">${escapeHtml(s.nama)}</td>` +
+        `<td style="text-align:center;background:#f8fafc;">${s.jk === 'P' ? 'Perempuan' : 'Laki-laki'}</td>` +
+        `<td style="text-align:center;background:#f8fafc;">${escapeHtml(s.nis || '-')}</td>` +
+        cellsFmt +
+        cellsLm +
+        `<td style="text-align:center;font-weight:800;background:#fef3c7;color:#92400e;">${rataLmNum !== null ? rataLmNum.toFixed(1) : '-'}</td>` +
+        `<td style="padding:3px;text-align:center;background:#fef2f2;">` +
+          `<input type="number" min="0" max="100" value="${escapeHtml(String(sasVal))}" style="width:50px;text-align:center;padding:3px;border:1px solid #fca5a5;border-radius:4px;font-size:11.5px;font-weight:700;background:#fff;" onchange="const d=ensureDNStore(); if(!d.nilai['${mSafeGab}']) d.nilai['${mSafeGab}']={}; if(!d.nilai['${mSafeGab}']['${s.id}']) d.nilai['${mSafeGab}']['${s.id}']={}; d.nilai['${mSafeGab}']['${s.id}']['sas_umum']=this.value; if(typeof saveAppState==='function') saveAppState(); renderCurrentMenu();">` +
+        `</td>` +
+        `<td style="text-align:center;font-weight:800;background:#fee2e2;color:#991b1b;">${rataSumatifNum !== null ? rataSumatifNum.toFixed(1) : '-'}</td>` +
+        `<td style="text-align:center;font-weight:900;font-size:13px;background:#e0f2fe;color:#0369a1;">${nilaiRaporNum !== null ? nilaiRaporNum : '-'}</td>` +
+        `<td style="text-align:center;">${ketHtml}</td>` +
+      `</tr>`;
+    }).join('') : `<tr><td colspan="${totalKolomFormatif + totalKolomSumatif + 8}" style="text-align:center;padding:18px;">Silakan isi data siswa terlebih dahulu.</td></tr>`;
+
+    kontenTabel =
+      `<div style="margin-bottom:8px;font-size:13px;font-weight:800;color:#1e3a8a;">📊 Rekap Gabungan Nilai Formatif &amp; Sumatif — ${escapeHtml(mapel)} (Kelas ${escapeHtml(kelas)} Semester ${escapeHtml(sem)} | KKTP: ${kktpBatas})</div>` +
+      `<div class="table-wrap" style="overflow-x:auto;"><table style="font-size:11.5px;border-collapse:collapse;"><thead>` +
+        `<tr>` +
+          `<th rowspan="3" style="background:#1e3a8a;color:#fff;width:36px;text-align:center;">No</th>` +
+          `<th rowspan="3" style="background:#1e3a8a;color:#fff;min-width:175px;text-align:left;">Nama Siswa</th>` +
+          `<th rowspan="3" style="background:#1e3a8a;color:#fff;width:95px;text-align:center;">Jenis Kelamin</th>` +
+          `<th rowspan="3" style="background:#1e3a8a;color:#fff;width:95px;text-align:center;">NISN</th>` +
+          `<th colspan="${totalKolomFormatif}" style="background:#15803d;color:#fff;text-align:center;font-size:12px;">FORMATIF (Nilai Tujuan Pembelajaran per BAB)</th>` +
+          `<th colspan="${totalKolomSumatif}" style="background:#b45309;color:#fff;text-align:center;font-size:12px;">SUMATIF LINGKUP MATERI</th>` +
+          `<th rowspan="3" style="background:#991b1b;color:#fff;width:62px;text-align:center;">SAS</th>` +
+          `<th rowspan="3" style="background:#b91c1c;color:#fff;width:72px;text-align:center;">Rata-Rata<br>Sumatif</th>` +
+          `<th rowspan="3" style="background:#0369a1;color:#fff;width:72px;text-align:center;">Nilai<br>Raport</th>` +
+          `<th rowspan="3" style="background:#0f172a;color:#fff;width:110px;text-align:center;">Ket</th>` +
+        `</tr>` +
+        `<tr>${thBabRow2}<th colspan="${totalKolomSumatif}" style="background:#d97706;color:#fff;font-size:10.5px;text-align:center;">Sumatif Akhir Lingkup Materi (LM)</th></tr>` +
+        `<tr>${thTpRow3}${thLmRow3}</tr>` +
+      `</thead><tbody>${rowsGabungan}</tbody></table></div>`;
+ } else if (jenisNilai === 'formatif') {
     const judulKonteks = menuUtama === 'asesmen_tp' ? 'Asesmen TP' : 'Asesmen BAB';
     const kolomFormatif = (menuUtama === 'asesmen_bab')
       ? tpDalamBabAktif.map(function(tp) { return { id: tp.kode, header: tp.kode, title: tp.label }; })
@@ -4116,6 +4239,7 @@ function viewDaftarNilaiBuiltIn() {
       ['<','select style="width:100%;padding:8px 10px;border-radius:7px;border:1.5px solid #16a34a;font-size:13px;font-weight:700;background:#fff;" onchange="window._dnJenisNilai=this.value;renderCurrentMenu();">'].join('') +
         ['<','option value="formatif"'].join('') + (jenisNilai === 'formatif' ? ' selected' : '') + ['>Formatif<','/option>'].join('') +
         ['<','option value="sumatif"'].join('') + (jenisNilai === 'sumatif' ? ' selected' : '') + ['>Sumatif<','/option>'].join('') +
+            ['<','option value="gabungan"'].join('') + (jenisNilai === 'gabungan' ? ' selected' : '') + ['>📊 Gabungan (Formatif + Sumatif)<','/option>'].join('') +
       ['<','/select>'].join('') +
     ['<','/div>'].join('')
   ) : '';
