@@ -3977,8 +3977,8 @@ function viewDaftarNilaiBuiltIn() {
     const totalKolomFormatif = kelompokBab.reduce((acc, kb) => acc + kb.tps.length, 0);
     const totalKolomSumatif = daftarBabGab.length + 1;
 
-    const thBabRow2 = kelompokBab.map(kb =>
-      `<th colspan="${kb.tps.length}" style="background:#16a34a;color:#fff;font-size:11px;padding:6px;text-align:center;border:1px solid #bbf7d0;" title="${escapeHtml(kb.label)}">${escapeHtml(kb.kode)}<br><span style="font-size:9.5px;font-weight:500;">${escapeHtml(kb.label)}</span></th>`
+           const thBabRow2 = kelompokBab.map(kb =>
+      `<th colspan="${kb.tps.length}" style="background:#16a34a;color:#fff;font-size:11px;padding:6px;text-align:center;border:1px solid #bbf7d0;" title="${escapeHtml(kb.label)}">${escapeHtml(kb.kode)}${kb.label && kb.label.toLowerCase() !== kb.kode.toLowerCase() ? '<br><span style="font-size:9.5px;font-weight:500;">' + escapeHtml(kb.label) + '</span>' : ''}</th>`
     ).join('');
 
     const thTpRow3 = kelompokBab.map(kb =>
@@ -3987,9 +3987,13 @@ function viewDaftarNilaiBuiltIn() {
       ).join('')
     ).join('');
 
-    const thLmRow3 = daftarBabGab.map((b, i) =>
-      `<th style="background:#fef3c7;color:#78350f;font-size:10.5px;padding:5px 4px;min-width:62px;text-align:center;border:1px solid #fcd34d;" title="${escapeHtml(b.label)}">LM ${i + 1}<br><span style="font-size:9px;font-weight:500;">${escapeHtml(String(b.label || '').slice(0, 14))}</span></th>`
-    ).join('') +
+    const thLmRow3 = daftarBabGab.map((b, i) => {
+      const lbl = String(b.label || '').trim();
+      const tampilSub = (lbl && !/^bab\s*\d+$/i.test(lbl) && lbl.toLowerCase() !== String(b.kode || '').toLowerCase())
+        ? '<br><span style="font-size:9px;font-weight:500;">' + escapeHtml(lbl.slice(0, 16)) + '</span>'
+        : '';
+      return `<th style="background:#fef3c7;color:#78350f;font-size:10.5px;padding:5px 4px;min-width:62px;text-align:center;border:1px solid #fcd34d;" title="${escapeHtml(lbl || b.kode)}">LM ${i + 1}${tampilSub}</th>`;
+    }).join('') +
     `<th style="background:#fde68a;color:#78350f;font-size:10.5px;padding:5px 4px;min-width:68px;text-align:center;border:1px solid #f59e0b;">Rata-Rata<br>Sumatif LM</th>`;
 
     const mSafeGab = mapel.replace(/'/g, "\\'");
@@ -4092,7 +4096,7 @@ function viewDaftarNilaiBuiltIn() {
           `<th rowspan="3" style="background:#1e3a8a;color:#fff;min-width:175px;text-align:left;">Nama Siswa</th>` +
           `<th rowspan="3" style="background:#1e3a8a;color:#fff;width:95px;text-align:center;">Jenis Kelamin</th>` +
           `<th rowspan="3" style="background:#1e3a8a;color:#fff;width:95px;text-align:center;">NISN</th>` +
-          `<th colspan="${totalKolomFormatif}" style="background:#15803d;color:#fff;text-align:center;font-size:12px;">FORMATIF (Nilai Tujuan Pembelajaran per BAB)</th>` +
+           `<th colspan="${totalKolomFormatif}" style="background:#15803d;color:#fff;text-align:center;font-size:12px;">FORMATIF</th>` +
           `<th colspan="${totalKolomSumatif}" style="background:#b45309;color:#fff;text-align:center;font-size:12px;">SUMATIF LINGKUP MATERI</th>` +
           `<th rowspan="3" style="background:#991b1b;color:#fff;width:62px;text-align:center;">SAS</th>` +
           `<th rowspan="3" style="background:#b91c1c;color:#fff;width:72px;text-align:center;">Rata-Rata<br>Sumatif</th>` +
