@@ -4256,13 +4256,13 @@ function viewDaftarNilaiBuiltIn() {
       }).join('') : ['<','tr><','td colspan="'].join('') + (totalSubKolom + 6) + ['" style="text-align:center;padding:18px;">Silakan isi nama siswa terlebih dahulu pada tombol <','b>👥 Data Master Siswa<','/b>.<','/td><','/tr>'].join('')) +
       ['<','/tbody><','/table><','/div>'].join('');
 }
-  const kotakFormatifSumatif = (menuUtama === 'asesmen_tp' || menuUtama === 'asesmen_bab' || menuUtama === 'sas') ? (
+   const kotakFormatifSumatif = (menuUtama === 'asesmen_tp' || menuUtama === 'asesmen_bab') ? (
     ['<','div style="margin-top:10px;">'].join('') +
       ['<','label style="display:block;font-size:12px;font-weight:700;color:#166534;margin-bottom:4px;">📝 Pilih Penilaian:<','/label>'].join('') +
-      ['<','select style="width:100%;padding:8px 10px;border-radius:7px;border:1.5px solid #16a34a;font-size:13px;font-weight:700;background:#fff;" onchange="window._dnJenisNilai=this.value;renderCurrentMenu();">'].join('') +
-        ['<','option value="formatif"'].join('') + (jenisNilai === 'formatif' ? ' selected' : '') + ['>Formatif<','/option>'].join('') +
-        ['<','option value="sumatif"'].join('') + (jenisNilai === 'sumatif' ? ' selected' : '') + ['>Sumatif<','/option>'].join('') +
-            ['<','option value="gabungan"'].join('') + (jenisNilai === 'gabungan' ? ' selected' : '') + ['>📊 Gabungan (Formatif + Sumatif)<','/option>'].join('') +
+      ['<','select style="width:100%;padding:8px 10px;border-radius:7px;border:1.5px solid #16a34a;font-size:13px;font-weight:700;background:#fff;" onchange="window._dnJenisNilai=this.value; renderCurrentMenu();">'].join('') +
+        (menuUtama !== 'asesmen_tp' ? (['<','option value="formatif"'].join('') + (jenisNilai === 'formatif' ? ' selected' : '') + ['>Formatif<','/option>'].join('')) : '') +
+        ['<','option value="sumatif"'].join('') + ((jenisNilai === 'sumatif' || (menuUtama === 'asesmen_tp' && jenisNilai === 'formatif')) ? ' selected' : '') + ['>Sumatif<','/option>'].join('') +
+        ['<','option value="gabungan"'].join('') + (jenisNilai === 'gabungan' ? ' selected' : '') + ['>📊 Gabungan (Formatif + Sumatif)<','/option>'].join('') +
       ['<','/select>'].join('') +
     ['<','/div>'].join('')
   ) : '';
