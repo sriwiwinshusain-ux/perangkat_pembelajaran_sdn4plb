@@ -4104,27 +4104,43 @@ function viewDaftarNilaiBuiltIn() {
 
  } else if (jenisNilai === 'formatif') {
     const judulKonteks = menuUtama === 'asesmen_tp' ? 'Asesmen TP' : 'Asesmen BAB';
-    const kolomFormatif = (menuUtama === 'asesmen_bab')
-      ? tpDalamBabAktif.map(function(tp) { return { id: tp.kode, header: tp.kode, title: tp.label }; })
-          : [
-        { id: '1', header: 'Tugas 1', title: 'Penugasan / LKPD 1' },
-        { id: '2', header: 'Tugas 2', title: 'Penugasan / LKPD 2' },
-        { id: '3', header: 'Praktik 1', title: 'Unjuk Kerja / Praktik 1' },
-        { id: '4', header: 'Praktik 2', title: 'Unjuk Kerja / Praktik 2' },
-        { id: '5', header: 'Proyek 1', title: 'Penilaian Proyek / Produk 1' },
-        { id: '6', header: 'Proyek 2', title: 'Penilaian Proyek / Produk 2' }
-      ];
+       const kolomFormatif = (menuUtama === 'asesmen_bab')
+      ? tpDalamBabAktif.map(function(tp, idxTp) { return { id: tp.kode, header: 'TP ' + (idxTp + 1), title: tp.kode + ' — ' + tp.label }; })
+      : [
+          { id: '1', header: 'Tugas 1', title: 'Penugasan / LKPD 1' },
+          { id: '2', header: 'Tugas 2', title: 'Penugasan / LKPD 2' },
+          { id: '3', header: 'Praktik 1', title: 'Unjuk Kerja / Praktik 1' },
+          { id: '4', header: 'Praktik 2', title: 'Unjuk Kerja / Praktik 2' },
+          { id: '5', header: 'Proyek 1', title: 'Produk / Proyek 1' },
+          { id: '6', header: 'Proyek 2', title: 'Portofolio / Proyek 2' }
+        ];
+
+    const headerBabFmt = (typeof babAktif !== 'undefined' && babAktif) ? babAktif : 'BAB 1';
 
     kontenTabel =
-      ['<','div style="margin-bottom:8px;font-size:12.5px;color:#4b5563;"><','b>Daftar Nilai Formatif ('].join('') + judulKonteks + [')<','/b> — Aktif: <','b>'].join('') + escapeHtml(labelCakupan) + ['<','/b><','/div>'].join('') +
-      ['<','div class="table-wrap"><','table><','thead><','tr>'].join('') +
-      ['<','th style="width:45px;">No<','/th>'].join('') +
-      ['<','th style="min-width:190px;text-align:left;">Nama Siswa<','/th>'].join('') +
-      ['<','th style="width:105px;">Jenis Kelamin<','/th>'].join('') +
-      ['<','th style="width:120px;">NISN<','/th>'].join('') +
-      kolomFormatif.map(function(k) { return ['<','th style="min-width:72px;" title="'].join('') + escapeHtml(k.title) + '">' + escapeHtml(k.header) + ['<','/th>'].join(''); }).join('') +
-      ['<','th style="width:85px;background:#fef3c7;color:#1e293b;">Nilai<','/th>'].join('') +
-      ['<','/tr><','/thead><','tbody>'].join('') +
+      ['<','div style="margin-bottom:8px;font-size:12.5px;color:#4b5563;"><','b>Daftar Nilai Formatif (','/b>'].join('') + judulKonteks + [')<','/b> — Aktif: <','b>'].join('') + escapeHtml(typeof labelAktif !== 'undefined' ? labelAktif : headerBabFmt) + ['<','/b><','/div>'].join('') +
+      ['<','div class="table-wrap"><','table><','thead>'].join('') +
+      (menuUtama === 'asesmen_bab'
+        ? ['<','tr>'].join('') +
+            ['<','th rowspan="2" style="width:45px;background:#1e3a8a;color:#fff;">No<','/th>'].join('') +
+            ['<','th rowspan="2" style="min-width:190px;text-align:left;background:#1e3a8a;color:#fff;">Nama Siswa<','/th>'].join('') +
+            ['<','th rowspan="2" style="width:105px;background:#1e3a8a;color:#fff;">Jenis Kelamin<','/th>'].join('') +
+            ['<','th rowspan="2" style="width:120px;background:#1e3a8a;color:#fff;">NISN<','/th>'].join('') +
+            ['<','th colspan="'].join('') + kolomFormatif.length + ['" style="background:#16a34a;color:#fff;text-align:center;font-size:12px;">'].join('') + escapeHtml(headerBabFmt) + ['<','/th>'].join('') +
+            ['<','th rowspan="2" style="width:85px;background:#fef3c7;color:#1e293b;">Nilai<','/th>'].join('') +
+          ['<','/tr><','tr>'].join('') +
+            kolomFormatif.map(function(k) { return ['<','th style="min-width:72px;background:#dcfce7;color:#14532d;" title="'].join('') + escapeHtml(k.title) + ['">'].join('') + escapeHtml(k.header) + ['<','/th>'].join(''); }).join('') +
+          ['<','/tr>'].join('')
+        : ['<','tr>'].join('') +
+            ['<','th style="width:45px;">No<','/th>'].join('') +
+            ['<','th style="min-width:190px;text-align:left;">Nama Siswa<','/th>'].join('') +
+            ['<','th style="width:105px;">Jenis Kelamin<','/th>'].join('') +
+            ['<','th style="width:120px;">NISN<','/th>'].join('') +
+            kolomFormatif.map(function(k) { return ['<','th style="min-width:72px;" title="'].join('') + escapeHtml(k.title) + ['">'].join('') + escapeHtml(k.header) + ['<','/th>'].join(''); }).join('') +
+            ['<','th style="width:85px;background:#fef3c7;color:#1e293b;">Nilai<','/th>'].join('') +
+          ['<','/tr>'].join('')
+      ) +
+      ['<','/thead><','tbody>'].join('') +
       (db.siswa.length ? db.siswa.map(function(s, idx) {
         const ns = nilaiMapel[s.id] || {};
         let sum = 0, cnt = 0;
