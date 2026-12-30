@@ -7422,10 +7422,13 @@ function viewProsem() {
           <div class="table-wrap">
             <table>
               <tbody>
-                <tr><td class="label-col">Nama Satuan Pendidikan</td><td>${escapeHtml(appState.identitas.namaSekolah)}</td></tr>
-                <tr><td class="label-col">Nama Penyusun / NIP</td><td>${escapeHtml(guru.nama)} (NIP. ${escapeHtml(guru.nip)})</td></tr>
-                <tr><td class="label-col">Mata Pelajaran / Fase / Kelas</td><td>${escapeHtml(mapel)} / ${fase} / Kelas ${kelas} (Semester ${semester})</td></tr>
-                        <tr><td class="label-col">Lingkup Materi & Alokasi Waktu</td><td><strong>${escapeHtml(materiBersih)}</strong> — <strong>${jpPertemuanIni} JP</strong> (Pertemuan ${pertemuanKe} dari ${totalPertemuan} Pertemuan • Total TP: ${totalJpTp} JP)</td></tr>
+                          <tr><td class="label-col">Nama Satuan Pendidikan</td><td>${escapeHtml(appState.identitas.namaSekolah)}</td></tr>
+            <tr><td class="label-col">Mata Pelajaran</td><td>${escapeHtml(mapel)}</td></tr>
+            <tr><td class="label-col">Fase / Kelas</td><td>${escapeHtml(fase)} / Kelas ${escapeHtml(kelas)} (Semester ${escapeHtml(semester)})</td></tr>
+            <tr><td class="label-col">Lingkup Materi</td><td><strong>${escapeHtml(materiBersih)}</strong></td></tr>
+            <tr><td class="label-col">Alokasi Waktu</td><td><strong>${jpPertemuanIni} JP</strong></td></tr>
+            <tr><td class="label-col">Pertemuan</td><td>Pertemuan ${pertemuanKe}</td></tr>
+            <tr><td class="label-col">Nama Penyusun</td><td>${escapeHtml(guru.nama)}</td></tr>
               </tbody>
             </table>
           </div>
@@ -7525,8 +7528,8 @@ function viewProsem() {
                 }).join('<br>');
 
                   const langkahHtml = intiSteps.map((step, i) => {
-    const bersih = String(step).replace(/<\/?(strong|em|b|i)>/gi, '');
-    const formatted = escapeHtml(bersih).replace(/(\[[^\]]+\]|\([^)]+\))/g, '<strong>$1</strong>');
+    const bersih = String(step).replace(/<\/?(strong|em|b|i)>/gi, '').replace(/^\s*(?:\d+[\.\)]\s*)?(?:\[[^\]]+\]\s*)+/g, '').trim();
+const formatted = escapeHtml(bersih).replace(/(\([^)]+\))/g, '<strong>$1</strong>');
     return `${i + 1}. ${formatted}`;
   }).join('<br>');
 
