@@ -7233,8 +7233,33 @@ function viewProsem() {
         alokasiWaktu: '4 JP',
         profilLulusan: 'Keimanan & Ketakwaan, Penalaran Kritis, Kolaborasi, Kemandirian'
       };
-    const modelPedagogis = appState.selectedRpmModel || localStorage.getItem('saved_rpm_model') || 'Problem Based Learning (PBL)';
-  const rpmAiKey = `${kelas}_${semester}_${mapel}_${currentAtp.id || currentAtp.kodeTp}_${modelPedagogis}`;
+      const mLow = String(mapel || '').toLowerCase();
+  const defJpMinggu = mLow.includes('indonesia') ? 6
+    : (mLow.includes('matematika') || mLow.includes('ipas') || mLow.includes('ilmu pengetahuan alam')) ? 5
+    : mLow.includes('pancasila') ? 4
+    : (mLow.includes('agama') || mLow.includes('pai') || mLow.includes('pjok') || mLow.includes('jasmani') || mLow.includes('seni')) ? 3
+    : 2;
+  if (!appState.rpmJpPerPertemuanMap) appState.rpmJpPerPertemuanMap = {};
+  const mapelKeyJp = `${kelas}_${mapel}`;
+  const jpPerPertemuan = Math.max(1, parseInt(appState.rpmJpPerPertemuanMap[mapelKeyJp], 10) || defJpMinggu);
+  const totalJpTp = parseInt(String(currentAtp.alokasiWaktu || '').replace(/\D+/g, ''), 10) || jpPerPertemuan;
+  const totalPertemuan = Math.max(1, Math.ceil(totalJpTp / jpPerPertemuan));
+
+  if (!appState.selectedRpmPertemuanMap) appState.selectedRpmPertemuanMap = {};
+  const tpKeyPert = `${kelas}_${semester}_${mapel}_${currentAtp.id || currentAtp.kodeTp}`;
+  let pertemuanKe = parseInt(appState.selectedRpmPertemuanMap[tpKeyPert], 10) || 1;
+  if (pertemuanKe > totalPertemuan) pertemuanKe = 1;
+  if (pertemuanKe < 1) pertemuanKe = 1;
+  const sisaJp = totalJpTp - (pertemuanKe - 1) * jpPerPertemuan;
+  const jpPertemuanIni = Math.min(jpPerPertemuan, Math.max(1, sisaJp));
+
+  if (!appState.selectedRpmModelPerPertemuan) appState.selectedRpmModelPerPertemuan = {};
+  const pertModelKey = `${tpKeyPert}_P${pertemuanKe}`;
+  const modelPedagogis = appState.selectedRpmModelPerPertemuan[pertModelKey]
+    || appState.selectedRpmModel
+    || localStorage.getItem('saved_rpm_model')
+    || 'Problem Based Learning (PBL)';
+  const rpmAiKey = `${kelas}_${semester}_${mapel}_${currentAtp.id || currentAtp.kodeTp}_P${pertemuanKe}_${modelPedagogis}`;
   if (!appState.geminiRpmIntiMap) appState.geminiRpmIntiMap = {};
   if (!appState.rpmCustomKesiapan) appState.rpmCustomKesiapan = {};
 
@@ -7348,26 +7373,40 @@ function viewProsem() {
         </div>
       </div>
 
-          <div class="grid-2 no-print" style="background:#f0fdf4;padding:14px;border-radius:12px;border:1.5px solid #16a34a;margin-bottom:16px;">
-            <div class="form-group" style="margin-bottom:0;">
-              <label class="form-label">Pilih Tujuan Pembelajaran (TP) dari ATP</label>
-              <select class="form-control" onchange="appState.selectedRpmAtpId=this.value; localStorage.setItem('saved_rpm_atp', this.value); saveState(); renderCurrentMenu();">
-                ${atps.map(a => `<option value="${a.id}" ${a.id === currentAtp.id ? 'selected' : ''}>[${escapeHtml(a.kodeTp)}] ${escapeHtml(a.lingkupMateri)}</option>`).join('')}
-              </select>
-            </div>
-                    <div class="form-group" style="margin-bottom:0;">
-          <label class="form-label">Pilih Model Praktik Pedagogis</label>
-          <select class="form-control" onchange="appState.selectedRpmModel=this.value; localStorage.setItem('saved_rpm_model', this.value); saveState(); renderCurrentMenu();">
-            ${['Problem Based Learning (PBL)', 'Project Based Learning (PjBL)', 'Discovery Learning', 'Inquiry Learning', 'Cooperative Learning', 'Rotation Station'].map(m =>
-              `<option value="${m}" ${modelPedagogis === m ? 'selected' : ''}>${m}</option>`
-            ).join('')}
-          </select>
-          <label style="display:flex;align-items:center;gap:8px;margin-top:8px;font-size:12.5px;font-weight:700;color:#1e3a8a;cursor:pointer;background:#eff6ff;padding:6px 10px;border-radius:7px;border:1px solid #bfdbfe;">
-            <input type="checkbox" ${appState.rpmIntegrasiKka ? 'checked' : ''} onchange="appState.rpmIntegrasiKka=this.checked; saveState(); renderCurrentMenu();" style="accent-color:#1d4ed8;width:15px;height:15px;">
-            <span>🤖 Selaraskan dengan KKA (Koding & Kecerdasan Artifisial) — Opsional</span>
-          </label>
-        </div>
+              <div class="grid-2 no-print" style="background:#f0fdf4;padding:14px;border-radius:12px;border:1.5px solid #16a34a;margin-bottom:16px;">
+      <div class="form-group" style="margin-bottom:0;">
+        <label class="form-label">Pilih Tujuan Pembelajaran (TP) dari ATP</label>
+        <select class="form-control" onchange="appState.selectedRpmAtpId=this.value; localStorage.setItem('saved_rpm_atp', this.value); saveState(); renderCurrentMenu();">
+          ${atps.map(a => `<option value="${a.id}" ${a.id === currentAtp.id ? 'selected' : ''}>[${escapeHtml(a.kodeTp)}] ${escapeHtml(a.lingkupMateri)}</option>`).join('')}
+        </select>
+        <div style="display:flex;gap:8px;margin-top:8px;align-items:end;flex-wrap:wrap;">
+          <div style="flex:1;min-width:175px;">
+            <label class="form-label" style="font-size:11.5px;color:#15803d;margin-bottom:3px;">Pilih Pertemuan (1 RPM per Pertemuan)</label>
+            <select class="form-control" style="border-color:#16a34a;font-weight:700;color:#14532d;" onchange="appState.selectedRpmPertemuanMap['${tpKeyPert}']=parseInt(this.value,10); saveState(); renderCurrentMenu();">
+              ${Array.from({length: totalPertemuan}, (_, i) => i + 1).map(p => `<option value="${p}" ${pertemuanKe === p ? 'selected' : ''}>Pertemuan ${p} dari ${totalPertemuan} (${Math.min(jpPerPertemuan, totalJpTp - (p - 1) * jpPerPertemuan)} JP)</option>`).join('')}
+            </select>
           </div>
+          <div style="width:125px;">
+            <label class="form-label" style="font-size:11.5px;color:#475569;margin-bottom:3px;" title="Sesuaikan bila di jadwal sekolah 1 kali tatap muka dibagi lebih sedikit JP">JP / Tatap Muka</label>
+            <select class="form-control" onchange="appState.rpmJpPerPertemuanMap['${mapelKeyJp}']=parseInt(this.value,10); saveState(); renderCurrentMenu();">
+              ${[1,2,3,4,5,6].map(j => `<option value="${j}" ${jpPerPertemuan === j ? 'selected' : ''}>${j} JP / Tatap Muka</option>`).join('')}
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="form-group" style="margin-bottom:0;">
+        <label class="form-label">Pilih Model Praktik Pedagogis (Pertemuan ${pertemuanKe})</label>
+        <select class="form-control" onchange="appState.selectedRpmModelPerPertemuan['${pertModelKey}']=this.value; appState.selectedRpmModel=this.value; localStorage.setItem('saved_rpm_model', this.value); saveState(); renderCurrentMenu();">
+          ${['Problem Based Learning (PBL)', 'Project Based Learning (PjBL)', 'Discovery Learning', 'Inquiry Learning', 'Cooperative Learning', 'Rotation Station'].map(m =>
+            `<option value="${m}" ${modelPedagogis === m ? 'selected' : ''}>${m}</option>`
+          ).join('')}
+        </select>
+        <label style="display:flex;align-items:center;gap:8px;margin-top:8px;font-size:12.5px;font-weight:700;color:#1e3a8a;cursor:pointer;background:#eff6ff;padding:6px 10px;border-radius:8px;border:1px solid #bfdbfe;">
+          <input type="checkbox" ${appState.rpmIntegrasiKka ? 'checked' : ''} onchange="appState.rpmIntegrasiKka=this.checked; saveState(); renderCurrentMenu();" style="accent-color:#2563eb;width:16px;height:16px;">
+          <span>🤖 Selaraskan dengan KKA (Koding & Kecerdasan Artifisial) — Opsional</span>
+        </label>
+      </div>
+    </div>
 
           ${renderKopSurat(`RENCANA PEMBELAJARAN MENDALAM (RPM)`, `Mata Pelajaran: ${mapel} • Kelas ${kelas} (${fase}) • Semester ${semester} • TA ${appState.context.ta}`)}
 
@@ -7378,7 +7417,7 @@ function viewProsem() {
                 <tr><td class="label-col">Nama Satuan Pendidikan</td><td>${escapeHtml(appState.identitas.namaSekolah)}</td></tr>
                 <tr><td class="label-col">Nama Penyusun / NIP</td><td>${escapeHtml(guru.nama)} (NIP. ${escapeHtml(guru.nip)})</td></tr>
                 <tr><td class="label-col">Mata Pelajaran / Fase / Kelas</td><td>${escapeHtml(mapel)} / ${fase} / Kelas ${kelas} (Semester ${semester})</td></tr>
-                <tr><td class="label-col">Lingkup Materi & Alokasi Waktu</td><td><strong>${escapeHtml(materiBersih)}</strong> (${escapeHtml(currentAtp.alokasiWaktu)})</td></tr>
+                        <tr><td class="label-col">Lingkup Materi & Alokasi Waktu</td><td><strong>${escapeHtml(materiBersih)}</strong> — <strong>${jpPertemuanIni} JP</strong> (Pertemuan ${pertemuanKe} dari ${totalPertemuan} Pertemuan • Total TP: ${totalJpTp} JP)</td></tr>
               </tbody>
             </table>
           </div>
