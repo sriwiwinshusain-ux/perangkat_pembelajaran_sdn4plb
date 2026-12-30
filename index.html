@@ -7268,9 +7268,17 @@ function viewProsem() {
   const materiBersih = rawMateri.replace(/^BAB\s*\d+\s*[\.\-:]\s*(?:[^\-]+-\s*)?/i, '').trim() || rawMateri;
   const profilLulusanTampil = String(currentAtp.profilLulusan || '').trim() || 'Keimanan & Ketakwaan, Kewargaan, Penalaran Kritis, Kreativitas, Kolaborasi, Kemandirian';
 
+    const konteksMateriPertemuan = (totalPertemuan <= 1)
+    ? materiBersih
+    : (pertemuanKe === 1)
+      ? `${materiBersih} (Tahap Pengenalan Konsep Dasar & Eksplorasi Awal — Pertemuan 1 dari ${totalPertemuan})`
+      : (pertemuanKe === totalPertemuan)
+        ? `${materiBersih} (Tahap Penyelesaian Karya Akhir, Presentasi & Evaluasi Menyeluruh — Pertemuan ${pertemuanKe} dari ${totalPertemuan})`
+        : `${materiBersih} (Tahap Pendalaman Konsep Lanjutan & Praktik Terbimbing — Pertemuan ${pertemuanKe} dari ${totalPertemuan})`;
+
   const langkahInti = Array.isArray(appState.geminiRpmIntiMap[rpmAiKey]) && appState.geminiRpmIntiMap[rpmAiKey].length
     ? appState.geminiRpmIntiMap[rpmAiKey]
-    : build12LangkahIntiRPM(materiBersih);
+    : build12LangkahIntiRPM(konteksMateriPertemuan);
   const guru = getActiveGuru();
    window.downloadDocWord = function(jenisDok) {
     const firstCard = document.querySelector('#main-content .card') || document.querySelector('.card');
@@ -12654,8 +12662,36 @@ window.susunKegiatanIntiRpmGemini = async function() {
     lingkupMateri: 'Materi Pokok ' + mapel + ' Kelas ' + kelas,
     tujuanPembelajaran: 'Peserta didik mampu memahami dan menerapkan konsep dasar ' + mapel + ' secara mandiri.'
   };
-  var modelPedagogis = appState.selectedRpmModel || localStorage.getItem('saved_rpm_model') || 'Problem Based Learning (PBL)';
-  var rpmAiKey = kelas + '_' + semester + '_' + mapel + '_' + (currentAtp.id || currentAtp.kodeTp) + '_' + modelPedagogis;
+   var mLow = String(mapel || '').toLowerCase();
+  var defJpMinggu = mLow.includes('indonesia') ? 6
+    : (mLow.includes('matematika') || mLow.includes('ipas') || mLow.includes('ilmu pengetahuan alam')) ? 5
+    : mLow.includes('pancasila') ? 4
+    : (mLow.includes('agama') || mLow.includes('pai') || mLow.includes('pjok') || mLow.includes('jasmani') || mLow.includes('seni')) ? 3
+    : 2;
+  var mapelKeyJp = kelas + '_' + mapel;
+  var jpPerPertemuan = Math.max(1, parseInt((appState.rpmJpPerPertemuanMap && appState.rpmJpPerPertemuanMap[mapelKeyJp]), 10) || defJpMinggu);
+  var totalJpTp = parseInt(String(currentAtp.alokasiWaktu || '').replace(/\D+/g, ''), 10) || jpPerPertemuan;
+  var totalPertemuan = Math.max(1, Math.ceil(totalJpTp / jpPerPertemuan));
+  var tpKeyPert = kelas + '_' + semester + '_' + mapel + '_' + (currentAtp.id || currentAtp.kodeTp);
+  var pertemuanKe = parseInt((appState.selectedRpmPertemuanMap && appState.selectedRpmPertemuanMap[tpKeyPert]), 10) || 1;
+  if (pertemuanKe > totalPertemuan || pertemuanKe < 1) pertemuanKe = 1;
+  var sisaJp = totalJpTp - (pertemuanKe - 1) * jpPerPertemuan;
+  var jpPertemuanIni = Math.min(jpPerPertemuan, Math.max(1, sisaJp));
+
+  var pertModelKey = tpKeyPert + '_P' + pertemuanKe;
+  var modelPedagogis = (appState.selectedRpmModelPerPertemuan && appState.selectedRpmModelPerPertemuan[pertModelKey])
+    || appState.selectedRpmModel
+    || localStorage.getItem('saved_rpm_model')
+    || 'Problem Based Learning (PBL)';
+  var rpmAiKey = kelas + '_' + semester + '_' + mapel + '_' + (currentAtp.id || currentAtp.kodeTp) + '_P' + pertemuanKe + '_' + modelPedagogis;
+
+  var fokusPertemuanAi = (totalPertemuan <= 1)
+    ? 'Pertemuan utuh (1 dari 1 pertemuan) yang mencakup pengenalan konsep, pendalaman, hingga penyimpulan menyeluruh.'
+    : (pertemuanKe === 1)
+      ? 'PERTEMUAN AWAL (Pertemuan 1 dari ' + totalPertemuan + '): Fokuskan kegiatan pada pengenalan konsep dasar, pengamatan/eksplorasi awal, dan pemahaman fondasi materi.'
+      : (pertemuanKe === totalPertemuan)
+        ? 'PERTEMUAN PENUTUP/AKHIR (Pertemuan ' + pertemuanKe + ' dari ' + totalPertemuan + '): Fokuskan kegiatan pada penyempurnaan karya/solusi akhir, presentasi kelas, sintesis keseluruhan TP, dan asesmen sumatif akhir.'
+        : 'PERTEMUAN LANJUTAN/PENDALAMAN (Pertemuan ' + pertemuanKe + ' dari ' + totalPertemuan + '): Lanjutkan dari pertemuan sebelumnya—fokuskan pada pendalaman konsep, analisis kasus/praktik terbimbing, dan diskusi lanjutan tanpa mengulang pengenalan dasar.';
 
   var btn = document.getElementById('btn-ai-rpm-inti');
   var st = document.getElementById('st-ai-rpm-inti');
@@ -12689,7 +12725,9 @@ window.susunKegiatanIntiRpmGemini = async function() {
       '- Kelas / Fase: Kelas ' + kelas + ' (' + fase + '), Semester ' + semester + '\n' +
       '- Lingkup Materi: ' + (currentAtp.lingkupMateri || '') + '\n' +
       '- Tujuan Pembelajaran: ' + (currentAtp.tujuanPembelajaran || '') + '\n' +
-      '- Model Pembelajaran Utama: ' + modelPedagogis + '\n\n' +
+          '- Model Pembelajaran Utama: ' + modelPedagogis + '\n' +
+    '- Alokasi & Urutan Tatap Muka: Pertemuan ke-' + pertemuanKe + ' dari ' + totalPertemuan + ' Pertemuan (' + jpPertemuanIni + ' JP)\n' +
+    '- Fokus Tahap Pertemuan Ini: ' + fokusPertemuanAi + '\n\n' +
       'KELUARKAN DALAM 13 TAG PERSIS SEPERTI BERIKUT (tanpa tanda markdown ** atau ```):\n' +
       '[KESIAPAN]\n(1 paragraf singkat 2 kalimat tentang kesiapan belajar peserta didik kelas ' + kelas + ' terkait materi ini.)\n' +
       '[PENGETAHUAN_AWAL]\n(1 paragraf singkat 2 kalimat tentang analisis pengetahuan awal peserta didik terkait materi "' + (currentAtp.lingkupMateri || '') + '".)\n' +
