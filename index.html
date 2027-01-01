@@ -7334,7 +7334,13 @@ function viewProsem() {
     clone.querySelectorAll('.doc-section-title').forEach(el => {
       el.setAttribute('style', 'background-color:#166534;color:#ffffff;font-weight:bold;padding:7px 12px;margin-top:14px;margin-bottom:6px;font-size:11pt;border-radius:4px;');
     });
-    clone.querySelectorAll('table').forEach(tbl => {
+        clone.querySelectorAll('table').forEach(tbl => {
+      if (tbl.classList.contains('kop-surat-table') || tbl.classList.contains('ttd-table')) {
+        tbl.setAttribute('border', '0');
+        tbl.setAttribute('cellspacing', '0');
+        tbl.setAttribute('cellpadding', '4');
+        return;
+      }
       tbl.setAttribute('border', '1');
       tbl.setAttribute('cellspacing', '0');
       tbl.setAttribute('cellpadding', '6');
@@ -7344,21 +7350,33 @@ function viewProsem() {
       th.setAttribute('style', 'background-color:#dcfce7;color:#14532d;font-weight:bold;border:1px solid #94a3b8;padding:6px 8px;text-align:left;');
     });
     clone.querySelectorAll('td').forEach(td => {
+      if (td.closest('.kop-surat-table') || td.closest('.ttd-table')) {
+        td.style.border = 'none';
+        td.style.textAlign = 'center';
+        return;
+      }
       const isLabel = td.classList.contains('label-col');
-      td.setAttribute('style', (isLabel ? 'background-color:#f0fdf4;font-weight:bold;width:28%;color:#14532d;' : 'background-color:#ffffff;color:#0f172a;') + 'border:1px solid #cbd5e1;padding:6px 8px;vertical-align:top;');
+      td.setAttribute('style', (isLabel ? 'background-color:#f0fdf4;font-weight:bold;width:28%;color:#14532d;text-align:left;' : 'background-color:#ffffff;color:#0f172a;text-align:justify;') + 'border:1px solid #cbd5e1;padding:6px 8px;vertical-align:top;');
+    });
+    clone.querySelectorAll('p, ol, li').forEach(el => {
+      if (!el.closest('.kop-surat-table') && !el.closest('.ttd-table')) {
+        el.style.textAlign = 'justify';
+      }
     });
 
-    const ctx = (window.appState && appState.context) ? appState.context : {};
+    const ctx = (window.appState && window.appState.context) ? window.appState.context : {};
     const namaFile = (jenisDok || 'Dokumen') + '_Lengkap_Kelas' + (ctx.kelas || '') + '_Sem' + (ctx.semester || '') + '.doc';
 
     const htmlWord =
       '\x3Chtml xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://w3.org">' +
       '\x3Chead>\x3Cmeta charset="utf-8"><title>' + namaFile + '</title>' +
       '\x3Cstyle>' +
-        '@page { size: A4 portrait; margin: 1.5cm 1.5cm 1.5cm 1.5cm; }' +
-        'body { font-family: "Times New Roman", Arial, sans-serif; font-size: 11pt; color: #0f172a; line-height: 1.4; }' +
-        'table { width: 100%; border-collapse: collapse; }' +
-        'tr { page-break-inside: avoid; }' +
+      '@page { size: A4 portrait; margin: 1.5cm 1.5cm 1.5cm 1.5cm; }' +
+      'body { font-family: "Times New Roman", Arial, sans-serif; font-size: 11pt; color: #0f172a; line-height: 1.4; }' +
+      'table { width: 100%; border-collapse: collapse; }' +
+      'tr { page-break-inside: avoid; }' +
+      'p, li { text-align: justify; }' +
+      '.kop-surat-table p, .ttd-table p { text-align: center; }' +
       '\x3C/style>\x3C/head>' +
       '\x3Cbody>' + clone.innerHTML + '\x3C/body>\x3C/html>';
 
