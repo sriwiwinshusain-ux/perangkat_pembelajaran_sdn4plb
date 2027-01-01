@@ -6765,58 +6765,79 @@ function viewProta() {
   return 4;
 }
 
-function getJadwalKelasData(kelas, mapel) {
-  if (!appState.jadwalKelasMap) appState.jadwalKelasMap = {};
-  if (!appState.jadwalKelasMap[kelas]) {
-    appState.jadwalKelasMap[kelas] = { imageData: '', fileName: '', mapelJp: {}, mapelHari: {} };
-  }
-  const jk = appState.jadwalKelasMap[kelas];
-  if (!jk.mapelJp) jk.mapelJp = {};
-  if (!jk.mapelHari) jk.mapelHari = {};
-  const jpTersimpan = parseInt(jk.mapelJp[mapel], 10);
-  return {
-    raw: jk,
-    jpPerMinggu: jpTersimpan > 0 ? jpTersimpan : getDefaultJpKurmer(kelas, mapel),
-    hariMengajar: jk.mapelHari[mapel] || ''
-  };
-}
+    function getJadwalKelasData(kelas, mapel, semesterArg) {
+      const sem = String(semesterArg || (appState.context && appState.context.semester) || '1');
+      if (!appState.jadwalKelasMap) appState.jadwalKelasMap = {};
+      if (!appState.jadwalKelasMap[kelas]) {
+        appState.jadwalKelasMap[kelas] = { imageData: '', fileName: '', mapelJp: {}, mapelHari: {} };
+      }
+      const jk = appState.jadwalKelasMap[kelas];
+      if (!jk.mapelJp) jk.mapelJp = {};
+      if (!jk.mapelHari) jk.mapelHari = {};
 
-function simpanJadwalKelasProsem() {
-  const { kelas, mapel } = appState.context;
-  const info = getJadwalKelasData(kelas, mapel);
-  const elJp = document.getElementById('inp-jp-minggu-kelas');
-  const elHari = document.getElementById('inp-hari-ajar-kelas');
-  if (elJp) info.raw.mapelJp[mapel] = Math.max(1, parseInt(elJp.value, 10) || 4);
-  if (elHari) info.raw.mapelHari[mapel] = elHari.value.trim();
-  saveState();
-  syncProsemFromATP(false);
-}
+      if (!appState.jadwalSemesterMap) appState.jadwalSemesterMap = {};
+      const semKey = String(kelas) + '_' + sem;
+      if (!appState.jadwalSemesterMap[semKey]) {
+        appState.jadwalSemesterMap[semKey] = {
+          imageData: (sem === '1' && jk.imageData) ? jk.imageData : '',
+          fileName: (sem === '1' && jk.fileName) ? jk.fileName : ''
+        };
+      }
+      const js = appState.jadwalSemesterMap[semKey];
+      const jpTersimpan = parseInt(jk.mapelJp[mapel], 10);
+      return {
+        raw: jk,
+        semRaw: js,
+        semester: sem,
+        jpPerMinggu: jpTersimpan > 0 ? jpTersimpan : getDefaultJpKurmer(kelas, mapel),
+        hariMengajar: jk.mapelHari[mapel] || ''
+      };
+    }
 
-function unggahGambarJadwalKelas(inp) {
-  const file = inp && inp.files && inp.files[0];
-  if (!file) return;
-  const { kelas, mapel } = appState.context;
-  const info = getJadwalKelasData(kelas, mapel);
-  const reader = new FileReader();
-  reader.onload = function(ev) {
-    info.raw.imageData = ev.target.result;
-    info.raw.fileName = file.name || 'jadwal.jpg';
-    saveState();
-    renderCurrentMenu();
-    showToast('Gambar Jadwal Pelajaran Kelas ' + kelas + ' berhasil disimpan!');
-  };
-  reader.readAsDataURL(file);
-}
+    function simpanJadwalKelasProsem() {
+      const { kelas, semester, mapel } = appState.context;
+      const info = getJadwalKelasData(kelas, mapel, semester);
+      const elJp = document.getElementById('inp-jp-minggu-kelas');
+      const elHari = document.getElementById('inp-hari-ajar-kelas');
+      if (elJp) info.raw.mapelJp[mapel] = Math.max(1, parseInt(elJp.value, 10) || 4);
+      if (elHari) info.raw.mapelHari[mapel] = elHari.value.trim();
+      saveState();
+      syncProsemFromATP(false);
+    }
 
-function hapusGambarJadwalKelas() {
-  const { kelas, mapel } = appState.context;
-  const info = getJadwalKelasData(kelas, mapel);
-  info.raw.imageData = '';
-  info.raw.fileName = '';
-  saveState();
-  renderCurrentMenu();
-  showToast('Gambar Jadwal Pelajaran Kelas ' + kelas + ' dihapus.', true);
-}
+    function unggahGambarJadwalKelas(inp) {
+      const file = inp && inp.files && inp.files[0];
+      if (!file) return;
+      const { kelas, semester, mapel } = appState.context;
+      const info = getJadwalKelasData(kelas, mapel, semester);
+      const reader = new FileReader();
+      reader.onload = function(ev) {
+        info.semRaw.imageData = ev.target.result;
+        info.semRaw.fileName = file.name || ('jadwal_kelas_' + kelas + '_sem_' + semester + '.jpg');
+        if (String(semester) === '1') {
+          info.raw.imageData = info.semRaw.imageData;
+          info.raw.fileName = info.semRaw.fileName;
+        }
+        saveState();
+        renderCurrentMenu();
+        showToast('Gambar Jadwal Kelas ' + kelas + ' Semester ' + semester + ' berhasil disimpan!');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function hapusGambarJadwalKelas() {
+      const { kelas, semester, mapel } = appState.context;
+      const info = getJadwalKelasData(kelas, mapel, semester);
+      info.semRaw.imageData = '';
+      info.semRaw.fileName = '';
+      if (String(semester) === '1') {
+        info.raw.imageData = '';
+        info.raw.fileName = '';
+      }
+      saveState();
+      renderCurrentMenu();
+      showToast('Gambar Jadwal Kelas ' + kelas + ' Semester ' + semester + ' dihapus.', true);
+    }
 
 function syncProsemFromATP(silent = false) {
   const { kelas, semester, mapel } = appState.context;
@@ -6903,16 +6924,16 @@ function viewProsem() {
     ? (he.mingguEfektifSem1 > 0 ? `${he.mingguEfektifSem1} Minggu Efektif (${he.hariEfektifSem1} Hari)` : '18 Minggu Efektif')
     : (he.mingguEfektifSem2 > 0 ? `${he.mingguEfektifSem2} Minggu Efektif (${he.hariEfektifSem2} Hari)` : '17 Minggu Efektif');
 
-  const previewJadwalHtml = jadwalInfo.raw.imageData
-    ? `<div style="margin-top:8px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:#fff;padding:8px;border-radius:8px;border:1px solid #cbd5e1;">
-        <img src="${jadwalInfo.raw.imageData}" alt="Jadwal Kelas ${kelas}" style="max-height:110px;border-radius:6px;border:1px solid #94a3b8;cursor:pointer;" onclick="window.open(this.src,'_blank')" title="Klik untuk memperbesar jadwal" />
-        <div style="font-size:12px;color:#334155;">
-          <div><strong>File Jadwal Kelas ${kelas}:</strong> ${escapeHtml(jadwalInfo.raw.fileName || 'jadwal_kelas_' + kelas)}</div>
-          <div style="color:#64748b;margin-top:2px;">Klik gambar untuk membuka ukuran penuh di tab baru.</div>
-          <button type="button" class="btn btn-pink btn-sm" style="margin-top:6px;" onclick="hapusGambarJadwalKelas()">🗑️ Hapus Gambar Jadwal</button>
-        </div>
-      </div>`
-    : `<div style="font-size:11.5px;color:#64748b;margin-top:6px;">Belum ada gambar jadwal diunggah untuk <strong>Kelas ${kelas}</strong>.</div>`;
+        const previewJadwalHtml = (jadwalInfo.semRaw && jadwalInfo.semRaw.imageData)
+        ? `<div style="margin-top:8px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:#fff;padding:8px;border-radius:8px;border:1px solid #cbd5e1;">
+            <img src="${jadwalInfo.semRaw.imageData}" alt="Jadwal Kelas ${kelas} Semester ${semester}" style="max-height:110px;border-radius:6px;border:1px solid #94a3b8;cursor:pointer;" onclick="window.open('${jadwalInfo.semRaw.imageData}','_blank')" />
+            <div style="font-size:12px;color:#334155;">
+              <div><strong>File Jadwal Kelas ${kelas} (Semester ${semester}):</strong> ${escapeHtml(jadwalInfo.semRaw.fileName || ('jadwal_kelas_' + kelas + '_sem_' + semester))}</div>
+              <div style="color:#64748b;margin-top:2px;">Klik gambar untuk membuka ukuran penuh di tab baru.</div>
+              <button type="button" class="btn btn-pink btn-sm" style="margin-top:6px;" onclick="hapusGambarJadwalKelas()">🗑️ Hapus Gambar Jadwal Sem. ${semester}</button>
+            </div>
+          </div>`
+        : `<div style="font-size:11.5px;color:#64748b;margin-top:6px;">Belum ada gambar jadwal diunggah untuk <strong>Kelas ${kelas} Semester ${semester}</strong>.</div>`;
 
   return `
     <div class="card">
@@ -6940,7 +6961,7 @@ function viewProsem() {
           </div>
           <div>
             <label class="btn" style="background:#e0f2fe;color:#0369a1;border:1px solid #7dd3fc;padding:7px 12px;cursor:pointer;margin:0;font-weight:700;">
-              🖼️ ${jadwalInfo.raw.imageData ? 'Ganti Gambar Jadwal Kelas ' + kelas : 'Unggah Gambar Jadwal Kelas ' + kelas}
+                          🖼️ ${(jadwalInfo.semRaw && jadwalInfo.semRaw.imageData) ? 'Ganti Gambar Jadwal Kelas ' + kelas + ' (Sem. ' + semester + ')' : 'Unggah Gambar Jadwal Kelas ' + kelas + ' (Sem. ' + semester + ')'}
               <input type="file" accept="image/*" style="display:none;" onchange="unggahGambarJadwalKelas(this)" />
             </label>
           </div>
