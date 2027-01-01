@@ -7512,7 +7512,7 @@ const guru = Object.assign({}, guruRaw, { nama: formatNamaGelarBaku(guruRaw.nama
           </tr>
           <tr><td class="label-col">Analisis Pengetahuan Awal</td><td>${escapeHtml((appState.geminiRpmFullMap && appState.geminiRpmFullMap[rpmAiKey] && appState.geminiRpmFullMap[rpmAiKey].pengetahuanAwal) || `Peserta didik telah mengenal pengalaman dasar yang berkaitan dengan ${materiBersih} dalam kehidupan sehari-hari di lingkungan rumah dan sekolah, namun masih perlu bimbingan dalam menghubungkan konsep secara runtut.`)}</td></tr>
           <tr><td class="label-col">Materi Pembelajaran</td><td>${escapeHtml(materiBersih)} (Faktual, Konseptual, Prosedural, dan Metakognitif).</td></tr>
-          <tr><td class="label-col">Dimensi Profil Lulusan</td><td>${escapeHtml(profilLulusanTampil)}</td></tr>
+         <tr><td class="label-col">Dimensi Profil Lulusan</td><td>${escapeHtml(String(profilLulusanTampil || '').split(',').map(s => s.trim()).filter(Boolean).slice(0, 4).join(', ') || 'Keimanan & Ketakwaan, Kewargaan, Penalaran Kritis, Kolaborasi')}</td></tr>
           <tr><td class="label-col">Elemen</td><td>${escapeHtml(currentAtp.elemen)}</td></tr>
               </tbody>
             </table>
@@ -7594,15 +7594,23 @@ const guru = Object.assign({}, guruRaw, { nama: formatNamaGelarBaku(guruRaw.nama
                   return `• <strong>Kelompok ${idxK + 1}:</strong> Fokus mengkaji <em>${escapeHtml(fokusK)}</em> pada LKPD Kelompok ${idxK + 1}.`;
                 }).join('<br>');
 
-                  const langkahHtml = intiSteps.map((step, i) => {
-    const bersih = String(step).replace(/<\/?(strong|em|b|i)>/gi, '').replace(/^\s*(?:\d+[\.\)]\s*)?(?:\[[^\]]+\]\s*)+/g, '').trim();
-const formatted = escapeHtml(bersih).replace(/(\([^)]+\))/g, '<strong>$1</strong>');
-    return `${i + 1}. ${formatted}`;
-  }).join('<br>');
+                           const totalLangkahInti = intiSteps.length;
+         const langkahHtml = intiSteps.map((step, i) => {
+           let bersih = String(step).replace(/<\/?(strong|em|b|i)>/gi, '').replace(/^\s*(?:\d+[\.\)]\s*)?(?:\[[^\]]+\]\s*)+/g, '').replace(/inmdonesia/gi, 'Indonesia').trim();
+           const sudahAdaLabel = /\((?:Memahami|Mengaplikasikan|Merefleksikan)[^)]*\)\s*$/i.test(bersih);
+           if (!sudahAdaLabel) {
+             const labelAuto = i < 3 ? '(Memahami – Berkesadaran)' : (i >= totalLangkahInti - 3 ? '(Merefleksikan – Bermakna)' : '(Mengaplikasikan – Kolaboratif)');
+             bersih = bersih.replace(/\.?\s*$/, '') + '. ' + labelAuto;
+           }
+           const formatted = escapeHtml(bersih).replace(/(\([^)]+\))/g, '<strong>$1</strong>');
+           return `${i + 1}. ${formatted}`;
+         }).join('<br>');
 
-
-                return `${langkahHtml}<div style="margin-top:8px;padding:8px 12px;background:#f0fdf4;border-left:3.5px solid #16a34a;border-radius:6px;font-size:12px;line-height:1.5;"><strong>Pembagian Tugas Kelompok (Sintak ${escapeHtml(modelPedagogis)} — ${jmlKelInti} Kelompok):</strong><br>${daftarPembagianKelompok}</div>`;
-              })()}
+         const catatanRotasi = modelPedagogis === 'Rotation Station'
+           ? '<div style="margin-bottom:4px;font-style:italic;color:#166534;">Alur Rotasi: Seluruh kelompok berputar mengunjungi Stasiun 1, 2, dan 3 secara bergiliran untuk menggali informasi, kemudian menyusun laporan mendalam sesuai fokus kajian pada LKPD kelompok masing-masing:</div>'
+           : '';
+         return `${langkahHtml}<div style="margin-top:8px;padding:8px 12px;background:#f0fdf4;border-left:3.5px solid #16a34a;border-radius:6px;font-size:12px;line-height:1.5;"><strong>Pembagian Fokus LKPD Kelompok (${jmlKelInti} Kelompok • 4–5 Anak/Kelompok):</strong><br>${catatanRotasi}${daftarPembagianKelompok}</div>`;
+       })()}
             </td>
 
             </tr>
@@ -7909,7 +7917,7 @@ const formatted = escapeHtml(bersih).replace(/(\([^)]+\))/g, '<strong>$1</strong
           </table>
           </div>
             <div class="doc-section-title">A. Tujuan Kegiatan Kelompok ${k}</div>
-            <p style="font-size:12.5px;margin-bottom:10px;">Melalui model pembelajaran <strong>${escapeHtml(modelPedagogis)}</strong> dengan fokus kajian <strong>${escapeHtml(fokusKelompokIni)}</strong>, ${escapeHtml(currentAtp.tujuanPembelajaran)}</p>
+        <p style="font-size:12.5px;margin-bottom:10px;">Melalui model pembelajaran <strong>${escapeHtml(modelPedagogis)}</strong> dengan fokus kajian <strong>${escapeHtml(fokusKelompokIni.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/\baspek(?=[a-z])/gi, 'aspek '))}</strong>, peserta didik mampu ${escapeHtml(String(currentAtp.tujuanPembelajaran || materiBersih).replace(/inmdonesia/gi, 'Indonesia').replace(/^\s*Peserta\s+didik\s+/i, '').replace(/^\s*(mampu|dapat)\s+/i, ''))}.</p>
             <div class="doc-section-title">B. Langkah Kerja Kelompok ${k} (Selaras Kegiatan Inti)</div>
             <ol style="padding-left:20px;font-size:12.5px;margin-bottom:12px;line-height:1.55;">
               ${langkahKelompokIni.map(ls => `<li style="margin-bottom:4px;">${ls}</li>`).join('')}
@@ -8025,12 +8033,7 @@ const formatted = escapeHtml(bersih).replace(/(\([^)]+\))/g, '<strong>$1</strong
       <strong>Nama Peserta Didik :</strong> ...................................................... &nbsp;&nbsp;|&nbsp;&nbsp; <strong>No. Absen :</strong> ......... &nbsp;&nbsp;|&nbsp;&nbsp; <strong>Kelas / Sem :</strong> ${kelas} / ${semester}
     </div>
 
-        <div class="doc-section-title">A. Pertanyaan Pemantik Awal</div>
-    <ol style="padding-left:20px;font-size:13px;margin-bottom:14px;line-height:1.6;">
-      <li>Apa yang sudah kamu ketahui tentang <strong>${escapeHtml(materiBersih)}</strong> sebelum pembelajaran hari ini dimulai?</li>
-      <li>Pernahkah kamu menjumpai peristiwa atau contoh yang berkaitan dengan <strong>${escapeHtml(materiBersih)}</strong> di lingkungan sekitar SDN 4 Pulubala? Ceritakan secara singkat!</li>
-    </ol>
-                     ${(() => {
+         ${(() => {
           const customBacaanMap = appState.customRpmBacaanMap || {};
           const bacaanCustom = customBacaanMap[rpmAiKey];
           const aiObj = appState.geminiRpmFullMap && appState.geminiRpmFullMap[rpmAiKey];
@@ -8184,7 +8187,27 @@ const formatted = escapeHtml(bersih).replace(/(\([^)]+\))/g, '<strong>$1</strong
               jwb: String(k),
               krit: 'Jawaban sesuai konsep materi dengan bahasa jelas (25), cukup tepat namun kurang lengkap (15), belum tepat (5).'
             }));
-          } else if (isWilayah) {
+                  } else if (isBudaya) {
+          kunciList = [
+            {
+              jwb: `Keberagaman budaya daerah adalah kekayaan adat istiadat, bahasa, kesenian, pakaian, dan tradisi dari berbagai suku bangsa di Indonesia yang menjadi identitas sekaligus pemersatu bangsa dalam semangat Bhinneka Tunggal Ika.`,
+              krit: 'Menjelaskan makna keberagaman budaya daerah dan hubungannya dengan persatuan bangsa secara tepat (25), kurang lengkap (15), belum tepat (5).'
+            },
+            {
+              jwb: `1) Di Kabupaten Gorontalo: Pakaian adat Baju Biliu dan Makuta, rumah adat Dulohupa, lagu daerah Hulondalo Lipu'u, tari Dana-dana, dan makanan khas Binte Biluhuta. 2) Daerah lain di Indonesia: Baju Bodo dan Rumah Tongkonan (Sulawesi Selatan), Tari Saman (Aceh), atau Batik dan Wayang Kulit (Jawa).`,
+              krit: 'Menyebutkan 2 contoh wujud nyata keberagaman budaya daerah di Gorontalo atau Nusantara dengan benar (25), hanya 1 contoh benar (15), belum tepat (5).'
+            },
+            {
+              jwb: `Menunjukkan sikap toleransi dengan menghormati logat dan tradisi teman tersebut, tidak mengejek atau menertawakannya, tetap berteman akrab, serta saling menghargai perbedaan saat bekerja sama di kelas.`,
+              krit: 'Menjelaskan sikap toleransi dan menghargai perbedaan budaya secara santun dan konkret (25), kurang rinci (15), belum tepat (5).'
+            },
+            {
+              jwb: `Langkah 1: Mempelajari dan mengenali keunikan budaya daerah sendiri maupun daerah lain di Indonesia; Langkah 2: Bangga memakai atau mempraktikkan budaya daerah (seperti lagu, tarian, bahasa, dan makanan khas) dalam kegiatan sekolah maupun sehari-hari; Langkah 3: Mengajak teman untuk ikut menjaga, menghormati, dan melestarikan warisan budaya agar tidak punah.`,
+              krit: 'Menuliskan 3 tindakan nyata pelestarian budaya daerah secara berurutan dan logis (25), hanya 1–2 tindakan (15), belum tepat (5).'
+            }
+          ];
+        } else if (isWilayah) {
+
             kunciList = [
               {
                 jwb: '1) Daerah Pulubala berudara sejuk dengan tanah perbukitan dan banyak warga bertani/berkebun; 2) Daerah pesisir dekat laut dan banyak warga bekerja sebagai nelayan.',
@@ -8260,26 +8283,7 @@ const formatted = escapeHtml(bersih).replace(/(\([^)]+\))/g, '<strong>$1</strong
                 krit: 'Menuliskan 3 langkah berurutan dengan tepat (25), hanya 1–2 langkah (15), belum tepat (5).'
               }
             ];
-          } else if (isBudaya) {
-            kunciList = [
-              {
-                jwb: 'Keberagaman suku, bahasa daerah, tarian, pakaian adat, dan makanan tradisional adalah kekayaan bangsa Indonesia yang harus kita hormati bersama.',
-                krit: 'Menjelaskan makna keberagaman dengan kalimat mudah dan tepat (25), kurang lengkap (15), belum tepat (5).'
-              },
-              {
-                jwb: '(1) Berteman dan bermain dengan siapa saja tanpa membeda-bedakan suku atau bahasa; (2) Menghargai tarian, lagu daerah, atau makanan khas teman.',
-                krit: 'Memberikan 2 contoh sikap menghargai keberagaman (25), hanya 1 contoh (15), belum tepat (5).'
-              },
-              {
-                jwb: 'Tidak mengejek perbedaan teman, saling menghormati kebiasaan masing-masing, dan menyelesaikan salah paham dengan musyawarah yang rukun.',
-                krit: 'Solusi rukun dan menghargai perbedaan (25), kurang rinci (15), belum tepat (5).'
-              },
-              {
-                jwb: 'Langkah 1: Mengenali perbedaan budaya teman; Langkah 2: Bersikap ramah dan saling menghormati; Langkah 3: Bekerja sama menjaga kerukunan di sekolah.',
-                krit: 'Menuliskan 3 langkah berurutan dan jelas (25), hanya 1–2 langkah (15), belum tepat (5).'
-              }
-            ];
-          } else {
+            } else {
             kunciList = [
               {
                 jwb: `Siswa menuliskan 2 hal pokok yang dipelajari tentang ${materiBersih} dengan kalimat sederhana yang mudah dipahami.`,
