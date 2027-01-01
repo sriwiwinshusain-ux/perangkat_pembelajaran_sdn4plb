@@ -12864,33 +12864,61 @@ window.susunKegiatanIntiRpmGemini = async function() {
       '[ASESMEN_PROSES]\n(1 kalimat spesifik tentang teknik & instrumen asesmen formatif selama diskusi/LKPD materi ini.)\n' +
       '[ASESMEN_AKHIR]\n(1 kalimat spesifik tentang teknik & instrumen asesmen sumatif akhir materi ini.)';
 
-    var fastModels = ['gemini-2.5-flash', 'gemini-flash-latest', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'];
+        var fastModels = ['gemini-2.5-flash', 'gemini-2.5-flash-lite'];
     var hasilTeks = '';
     var errMsg = 'Server Gemini sedang sibuk.';
-    for (var m = 0; m < fastModels.length; m++) {
-      try {
-        var modelName = fastModels.slice(m, m + 1).pop();
-        var ep = 'https://generativelanguage.' + 'googleapis.com' + '/v1beta/models/' + modelName + ':generateContent?key=' + encodeURIComponent(apiKey);
-        var res = await fetch(ep, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [{ parts: [{ text: promptRpm }] }],
-            generationConfig: { temperature: 0.7 }
-          })
-        });
-        var j = await res.json();
-        var cand = (j && Array.isArray(j.candidates) && j.candidates.length > 0) ? j.candidates.slice(0, 1).pop() : null;
-        var part = (cand && cand.content && Array.isArray(cand.content.parts) && cand.content.parts.length > 0) ? cand.content.parts.slice(0, 1).pop() : null;
-        if (res.ok && part && part.text) {
-          hasilTeks = part.text;
-          break;
-        } else if (j && j.error && j.error.message) {
-          errMsg = j.error.message;
-        }
-      } catch (eModel) {
-        errMsg = (eModel && eModel.message) || errMsg;
+    var stSpan = document.getElementById('st-ai-rpm-inti');
+    var detikMulai = Date.now();
+    var timerRpm = setInterval(function() {
+      if (stSpan) {
+        var dtk = Math.floor((Date.now() - detikMulai) / 1000);
+        stSpan.textContent = '⏳ Gemini AI menyusun isi RPM... (' + dtk + ' dtk)';
       }
+    }, 1000);
+
+    try {
+      for (var m = 0; m < fastModels.length; m++) {
+        var controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        var timeoutId = controller ? setTimeout(function() { controller.abort(); }, 15000) : null;
+        try {
+          var modelName = fastModels[m];
+                    var ep = 'https://generativelanguage.' + 'googleapis.com' + '/v1beta/models/' + modelName + ':generateContent?key=' + encodeURIComponent(apiKey);
+          var reqBody = {
+            contents: [{ parts: [{ text: promptRpm }] }],
+            generationConfig: {
+              temperature: 0.65,
+              maxOutputTokens: 2048,
+              thinkingConfig: { thinkingBudget: 0 }
+            }
+          };
+          var fetchOpts = {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(reqBody)
+          };
+          if (controller) fetchOpts.signal = controller.signal;
+          var res = await fetch(ep, fetchOpts);
+          if (timeoutId) clearTimeout(timeoutId);
+          var j = await res.json();
+          var cand = (j && Array.isArray(j.candidates) && j.candidates.length > 0) ? j.candidates[0] : null;
+          var part = (cand && cand.content && Array.isArray(cand.content.parts) && cand.content.parts.length > 0) ? cand.content.parts[0] : null;
+          if (res.ok && part && part.text) {
+            hasilTeks = part.text;
+            break;
+          } else if (j && j.error && j.error.message) {
+            errMsg = j.error.message;
+          }
+        } catch (errLoop) {
+          if (timeoutId) clearTimeout(timeoutId);
+          if (errLoop && errLoop.name === 'AbortError') {
+            errMsg = 'Waktu koneksi habis (15 detik), mencoba jalur cadangan...';
+          } else if (errLoop && errLoop.message) {
+            errMsg = errLoop.message;
+          }
+        }
+      }
+    } finally {
+      clearInterval(timerRpm);
     }
 
     var teksBersih = String(hasilTeks || '').replace(/\*\*/g, '');
