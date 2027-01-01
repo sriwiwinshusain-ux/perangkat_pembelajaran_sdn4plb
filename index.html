@@ -12864,7 +12864,7 @@ window.susunKegiatanIntiRpmGemini = async function() {
       '[ASESMEN_PROSES]\n(1 kalimat spesifik tentang teknik & instrumen asesmen formatif selama diskusi/LKPD materi ini.)\n' +
       '[ASESMEN_AKHIR]\n(1 kalimat spesifik tentang teknik & instrumen asesmen sumatif akhir materi ini.)';
 
-        var fastModels = ['gemini-2.5-flash', 'gemini-2.5-flash-lite'];
+        var fastModels = ['gemini-3.5-flash', 'gemini-3.5-flash-lite', 'gemini-flash-latest'];
     var hasilTeks = '';
     var errMsg = 'Server Gemini sedang sibuk.';
     var stSpan = document.getElementById('st-ai-rpm-inti');
@@ -12887,8 +12887,7 @@ window.susunKegiatanIntiRpmGemini = async function() {
             contents: [{ parts: [{ text: promptRpm }] }],
             generationConfig: {
               temperature: 0.65,
-              maxOutputTokens: 2048,
-              thinkingConfig: { thinkingBudget: 0 }
+              maxOutputTokens: 2048
             }
           };
           var fetchOpts = {
