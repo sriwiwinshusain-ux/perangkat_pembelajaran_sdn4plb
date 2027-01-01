@@ -8451,231 +8451,460 @@ const guru = Object.assign({}, guruRaw, { nama: formatNamaGelarBaku(guruRaw.nama
         </div>
       </div>
 
-      ${renderKopSurat(`RENCANA PEMBELAJARAN KOKURIKULER (RPK)`, `Kelas ${kelas} (${kelasToFase(kelas)}) • Semester ${semester} • Tahun Ajaran ${escapeHtml(appState.identitas.tahunPelajaran || appState.context.ta || '')}`)}
-
-      <div class="doc-section-title">1. IDENTITAS RPK</div>
-      <div class="table-wrap">
-        <table>
-          <tbody>
-            <tr><td class="label-col">Nama Satuan Pendidikan</td><td>${escapeHtml(appState.identitas.namaSekolah)}</td></tr>
-            <tr><td class="label-col">Nama Guru / NIP</td><td>${escapeHtml(guru.nama)} (NIP. ${escapeHtml(guru.nip)})</td></tr>
-            <tr><td class="label-col">Kelas / Fase / Semester</td><td>Kelas ${kelas} / ${kelasToFase(kelas)} / Semester ${semester}</td></tr>
-            <tr><td class="label-col">Tema Kokurikuler</td><td><strong>${escapeHtml(temaAktif)}</strong></td></tr>
-            <tr><td class="label-col">Kegiatan Kokurikuler</td><td>${escapeHtml(kegiatanTampil || '-')}</td></tr>
-            <tr><td class="label-col">Alokasi Waktu</td><td><strong>${escapeHtml(jpTampil)}</strong></td></tr>
-          </tbody>
-        </table>
+           ${renderKopSurat('RENCANA PELAKSANAAN KOKURIKULER (RPK)', '')}
+      <div style="text-align:center;font-size:12.5px;font-weight:700;color:#1e3a8a;margin:-6px 0 12px 0;line-height:1.45;">
+        Tema: ${escapeHtml(temaAktif)} &nbsp;|&nbsp; Kegiatan: ${escapeHtml(kegiatanTampil || '-')}<br>
+        ${escapeHtml(kelasToFase(kelas))} — Kelas ${escapeHtml(kelas)} (Semester ${escapeHtml(semester)}) &bull; Total Alokasi Waktu: ${escapeHtml(String(jpHitungRpk))} JP (10 Minggu &times; ${Math.max(1, Math.round(Number(jpHitungRpk) / 10))} JP)
       </div>
 
-      <div class="doc-section-title">2. IDENTIFIKASI &amp; DIMENSI PROFIL LULUSAN</div>
-      <div class="table-wrap">
-        <table>
-          <tbody>
-            <tr><td class="label-col">Kesiapan Peserta Didik</td><td>Peserta didik kelas ${kelas} SDN 4 Pulubala antusias mengikuti kegiatan praktik lapangan, diskusi kelompok, dan eksplorasi lingkungan sosial-budaya di sekitar sekolah.</td></tr>
-            <tr><td class="label-col">Konteks Lingkungan &amp; Awal</td><td>Peserta didik telah mengenal kebiasaan gotong royong dan kehidupan sehari-hari di lingkungan Desa Toyidito Kec. Pulubala sebagai titik awal pengalaman belajar.</td></tr>
-            <tr><td class="label-col">Dimensi Profil Lulusan</td><td><strong>${escapeHtml(dimensiProfil)}</strong></td></tr>
-          </tbody>
-        </table>
-      </div>
+      ${(() => {
+        const namaRomawi = { '1': 'I (Satu)', '2': 'II (Dua)', '3': 'III (Tiga)', '4': 'IV (Empat)', '5': 'V (Lima)', '6': 'VI (Enam)' }[String(kelas)] || kelas;
+        const semTeks = String(semester) === '1' ? 'Semester Ganjil' : 'Semester Genap';
+        const jpPerMinggu10 = Math.max(1, Math.round(Number(jpHitungRpk) / 10));
+        const guruNamaBaku = typeof formatNamaGelarBaku === 'function' ? formatNamaGelarBaku(guru.nama) : guru.nama;
+        const isPanganLokal = /pangan lokal|produk lokal|karya pangan/i.test(`${temaAktif} ${kegiatanTampil}`);
+        const isHafalanSurat = /surat|tahfizh|hafalan/i.test(`${temaAktif} ${kegiatanTampil}`);
 
-      <div class="doc-section-title">3. DESAIN PEMBELAJARAN KOKURIKULER</div>
-      <div class="table-wrap">
-        <table>
-          <tbody>
-            <tr><td class="label-col">Tujuan Pembelajaran</td><td><strong>${escapeHtml(tujuanKok)}</strong></td></tr>
-            <tr><td class="label-col">Pendekatan Pedagogis</td><td>Pembelajaran Berbasis Proyek &amp; Pengalaman Nyata (<em>Project &amp; Experiential Learning</em>) yang berkesadaran, bermakna, dan menggembirakan.</td></tr>
-            <tr><td class="label-col">Kemitraan &amp; Lingkungan</td><td>${escapeHtml(kemitraanKok)}</td></tr>
-          </tbody>
-        </table>
-      </div>
+        const deskripsiSingkat = (aiData && aiData.deskripsi) || (isPanganLokal
+          ? 'Murid merancang produk sederhana berupa makanan ringan atau minuman olahan bergizi menggunakan bahan pangan lokal sekitar, mengemasnya secara menarik dan higienis, lalu mempresentasikan ide dan produknya dalam pameran sekolah (Gelar Karya).'
+          : isHafalanSurat
+          ? `Murid kelas ${kelas} mempelajari, melafalkan, dan menghafalkan surat-surat pendek Al-Qur'an secara bertahap dengan memperhatikan ketepatan makharijul huruf, tajwid, serta adab membaca Al-Qur'an hingga tampil percaya diri pada Gelar Karya/Setoran Akhir.`
+          : `Murid kelas ${kelas} melaksanakan proyek kokurikuler "${kegiatanTampil}" dalam tema "${temaAktif}" melalui pengamatan lingkungan sekitar, perencanaan kelompok, praktik pembuatan karya/aksi nyata, uji coba dan perbaikan, hingga presentasi pada pameran sekolah (Gelar Karya).`);
 
-      <div class="doc-section-title">4. PENGALAMAN BELAJAR (ALUR KEGIATAN KOKURIKULER)</div>
-      <div class="table-wrap">
-        <table>
-                  <tbody>
+        const dimensiRpkTampil = (aiData && aiData.dimensi) || (isPanganLokal
+          ? 'Kreativitas, Kemandirian, dan Bernalar Kritis'
+          : 'Keimanan & Ketakwaan, Kewargaan, Kreativitas, Kemandirian, dan Bernalar Kritis');
+
+        const tujuhKebiasaan = (aiData && aiData.kebiasaan) || (isPanganLokal
+          ? 'Gemar Belajar, Bermasyarakat, dan Makan Makanan Bergizi'
+          : isHafalanSurat
+          ? 'Beribadah, Gemar Belajar, dan Bermasyarakat'
+          : 'Gemar Belajar, Bermasyarakat, dan Disiplin');
+
+        const tujuanDesainHtml = (aiData && aiData.tujuanDesainHtml) || (isPanganLokal
+          ? `<ul style="margin:0;padding-left:18px;line-height:1.5;">
+              <li><strong>Kreativitas:</strong> Murid mampu merancang dan mengolah bahan pangan lokal menjadi camilan atau minuman sehat yang menarik, lezat, dan bernilai jual.</li>
+              <li><strong>Bernalar Kritis:</strong> Murid mampu memilih bahan pangan lokal yang bergizi, higienis, dan menghitung takaran bahan serta perkiraan harga secara tepat.</li>
+              <li><strong>Kemandirian:</strong> Murid mampu bekerja sama dalam kelompok dengan pembagian tugas yang jelas serta bertanggung jawab menuntaskan produk hingga pameran.</li>
+              <li><strong>Pembiasaan Karakter:</strong> Membiasakan murid gemar belajar mengenal potensi daerah, mengonsumsi makanan bergizi, serta percaya diri berinteraksi di tengah masyarakat sekolah.</li>
+            </ul>`
+          : `<ul style="margin:0;padding-left:18px;line-height:1.5;">
+              <li><strong>Capaian Utama:</strong> ${escapeHtml(tujuanKok)}</li>
+              <li><strong>Kreativitas &amp; Bernalar Kritis:</strong> Murid mampu mengidentifikasi permasalahan/potensi nyata terkait <em>${escapeHtml(kegiatanTampil)}</em>, merancang gagasan solusi, dan menghasilkan karya yang bermanfaat.</li>
+              <li><strong>Kemandirian &amp; Kolaborasi:</strong> Murid mampu bekerja sama dalam kelompok dengan pembagian peran yang adil serta menuntaskan seluruh tahapan proyek hingga pameran sekolah.</li>
+              <li><strong>Pembiasaan Karakter:</strong> Membiasakan murid mengamalkan 7 Kebiasaan Anak Indonesia Hebat (${escapeHtml(tujuhKebiasaan)}) dalam kehidupan sehari-hari.</li>
+            </ul>`);
+
+        const lintasDisiplinHtml = (aiData && aiData.lintasDisiplinHtml) || (isPanganLokal
+          ? `<ul style="margin:0;padding-left:18px;line-height:1.5;">
+              <li><strong>IPAS:</strong> Mengidentifikasi jenis bahan pangan lokal, kandungan gizi (karbohidrat, protein, vitamin), dan cara pengolahan makanan yang sehat serta higienis.</li>
+              <li><strong>Matematika:</strong> Menghitung takaran resep (gram/ml), total modal belanja bahan, harga jual per kemasan, dan perkiraan keuntungan sederhana.</li>
+              <li><strong>Bahasa Indonesia:</strong> Menulis langkah-langkah resep (teks prosedur), membuat kalimat promosi pada kemasan/poster, serta mempresentasikan ide produk secara lisan.</li>
+              <li><strong>Seni Rupa:</strong> Mendesain logo merek, label komposisi, dan tampilan kemasan produk ramah lingkungan yang rapi serta menarik perhatian pembeli.</li>
+              <li><strong>Pendidikan Pancasila:</strong> Menerapkan musyawarah mufakat saat menentukan ide produk, berbagi tugas secara adil, dan menghargai kekayaan pangan daerah.</li>
+            </ul>`
+          : `<ul style="margin:0;padding-left:18px;line-height:1.5;">
+              <li><strong>IPAS:</strong> Mengamati fenomena, sumber daya, dan dampak nyata yang berkaitan dengan <em>${escapeHtml(kegiatanTampil)}</em> di lingkungan sekitar.</li>
+              <li><strong>Matematika:</strong> Mengumpulkan data sederhana, mengukur kebutuhan bahan/waktu, dan menyusun perhitungan anggaran kegiatan secara teliti.</li>
+              <li><strong>Bahasa Indonesia:</strong> Menyusun catatan pengamatan, teks prosedur/laporan sederhana, serta mempresentasikan hasil karya secara lisan dengan santun.</li>
+              <li><strong>Seni Rupa:</strong> Merancang tampilan karya, poster kampanye, dan penataan stan Gelar Karya yang rapi serta menarik.</li>
+              <li><strong>Pendidikan Pancasila:</strong> Menerapkan musyawarah mufakat, pembagian tugas yang adil, dan sikap gotong royong dalam kelompok.</li>
+            </ul>`);
+
+        const praktikPedagogisHtml = `<ul style="margin:0;padding-left:18px;line-height:1.5;">
+          <li><strong>Model Pembelajaran:</strong> <em>Project-Based Learning</em> (PjBL / Pembelajaran Berbasis Proyek) yang disesuaikan dengan tahap berpikir konkret-operasional siswa kelas ${escapeHtml(kelas)} SD.</li>
+          <li><strong>Strategi Utama:</strong> Eksplorasi langsung lingkungan sekitar, diskusi kelompok kecil (4–5 murid), praktik langsung/uji coba, umpan balik teman sebaya, dan Gelar Karya (Pameran Sekolah).</li>
+        </ul>`;
+
+        const kemitraanHtml = isPanganLokal
+          ? `<ul style="margin:0;padding-left:18px;line-height:1.5;">
+              <li><strong>Orang Tua / Wali Murid:</strong> Mendampingi penyediaan bahan pangan lokal dari kebun/pasar sekitar serta mendukung keamanan penggunaan peralatan dapur sederhana.</li>
+              <li><strong>Pelaku UMKM / Pedagang Pangan Lokal:</strong> Narasumber inspiratif (kunjungan singkat atau tamu kelas) yang berbagi cerita tentang cara mengolah dan mengemas jajanan tradisional.</li>
+              <li><strong>Warga Sekolah (Kepala Sekolah, Guru, Adik Kelas):</strong> Pengunjung sekaligus penilai langsung pada kegiatan pameran sekolah di akhir proyek.</li>
+            </ul>`
+          : `<ul style="margin:0;padding-left:18px;line-height:1.5;">
+              <li><strong>Orang Tua / Wali Murid:</strong> Mendampingi pembiasaan positif di rumah serta mendukung kesiapan bahan dan perlengkapan kegiatan murid.</li>
+              <li><strong>Tokoh Masyarakat / Narasumber Lokal:</strong> Memberikan wawasan dan inspirasi praktis terkait <em>${escapeHtml(temaAktif)}</em> di lingkungan Desa/Kecamatan setempat.</li>
+              <li><strong>Warga Sekolah (Kepala Sekolah, Guru, Adik Kelas):</strong> Pengunjung sekaligus pemberi apresiasi pada kegiatan Gelar Karya di akhir proyek.</li>
+            </ul>`;
+
+        const lingkunganDigitalHtml = isPanganLokal
+          ? `<ul style="margin:0;padding-left:18px;line-height:1.5;">
+              <li><strong>Lingkungan Fisik:</strong> Ruang kelas yang ditata berkelompok, area dapur sekolah/rumah untuk praktik pengolahan, serta halaman/aula sekolah untuk stan pameran.</li>
+              <li><strong>Pemanfaatan Digital:</strong> Menonton video pendek contoh inovasi jajanan lokal nusantara dan menggunakan aplikasi desain sederhana (atau gambar manual) untuk membuat label kemasan.</li>
+            </ul>`
+          : `<ul style="margin:0;padding-left:18px;line-height:1.5;">
+              <li><strong>Lingkungan Fisik:</strong> Ruang kelas yang ditata berkelompok, halaman/lingkungan sekitar sekolah untuk eksplorasi langsung, serta aula/lapangan sekolah untuk stan Gelar Karya.</li>
+              <li><strong>Pemanfaatan Digital:</strong> Menyimak tayangan video edukatif singkat sebagai pemantik inspirasi dan mendokumentasikan proses kegiatan/karya kelompok.</li>
+            </ul>`;
+
+        const jadwal10Minggu = (aiData && Array.isArray(aiData.mingguan) && aiData.mingguan.length >= 10)
+          ? aiData.mingguan
+          : isPanganLokal
+          ? [
+                          {
+              minggu: `Minggu 1<br>(${jpPerMinggu10} JP)`,
+              fokus: 'Mengenal Kekayaan Pangan Lokal Sekitar',
+              langkah: [
+                '<strong>Ayo Mengamati:</strong> Siswa mengamati berbagai bahan pangan lokal di sekitar desa/daerah (seperti jagung, pisang, singkong, ubi jalar, keladi, kacang tanah, atau daun kelor) melalui gambar dan contoh bahan asli.',
+                '<strong>Cerita &amp; Tanya Jawab:</strong> Siswa berdiskusi tentang jajanan tradisional yang sering ditemui di rumah atau pasar, lalu membandingkan manfaat gizinya dengan jajanan kemasan pabrik.',
+                '<strong>Misi Detektif Pangan:</strong> Secara berkelompok (4–5 orang), siswa mencatat 5 bahan pangan lokal yang paling mudah didapat di sekitar rumah beserta kandungan gizinya.',
+                '<strong>Refleksi Singkat:</strong> Setiap kelompok menyebutkan 1 bahan pangan lokal favorit yang ingin mereka olah.'
+              ],
+              tagihan: 'Lembar Daftar Potensi Pangan Lokal &amp; Kandungan Gizinya'
+            },
+            {
+              minggu: `Minggu 2<br>(${jpPerMinggu10} JP)`,
+              fokus: 'Belajar dari Pembuat Jajanan Lokal',
+              langkah: [
+                '<strong>Menyimak Kisah Inspiratif:</strong> Siswa menyimak cerita dari narasumber (orang tua/pedagang jajanan lokal) atau video tentang cara membuat makanan ringan lokal yang bersih dan disukai anak-anak.',
+                '<strong>Tanya Jawab Aktif:</strong> Siswa mengajukan pertanyaan sederhana seputar cara memilih bahan segar, menjaga kebersihan saat memasak, dan cara mengemas makanan agar awet.',
+                '<strong>Peta Ide Produk:</strong> Dalam kelompok, siswa bertukar pikiran (<em>brainstorming</em>) untuk menemukan 3 ide makanan/minuman baru berbahan pangan lokal.',
+                '<strong>Kesepakatan Kelompok:</strong> Melalui musyawarah, setiap kelompok memilih 1 ide produk terbaik yang sehat, enak, dan mudah dibuat.'
+              ],
+              tagihan: 'Peta Pikiran (Mind Map) Ide Produk Kelompok'
+            },
+            {
+              minggu: `Minggu 3<br>(${jpPerMinggu10} JP)`,
+              fokus: 'Merancang Resep Sehat &amp; Menghitung Modal',
+              langkah: [
+                '<strong>Menulis Resep Sederhana:</strong> Siswa menuliskan nama produk, daftar bahan lengkap dengan takarannya (misalnya: 500 gram singkong, 100 gram gula aren), alat yang dibutuhkan, serta langkah pembuatan secara urut.',
+                '<strong>Cek Gizi &amp; Kebersihan:</strong> Guru membimbing siswa memastikan resep tidak memakai pewarna tekstil, pemanis buatan berlebihan, atau bahan berbahaya.',
+                '<strong>Belajar Menghitung Modal:</strong> Siswa mencatat perkiraan harga setiap bahan, menjumlahkan total biaya belanja, dan menghitung harga jual per bungkus agar terjangkau teman sekolah.',
+                '<strong>Pembagian Tugas:</strong> Setiap anggota kelompok mendapat peran jelas (ketua, bagian bahan, bagian pengolahan, bagian kemasan, dan pencatat).'
+              ],
+              tagihan: 'Lembar Rancangan Resep &amp; Rincian Biaya Sederhana'
+            },
+            {
+              minggu: `Minggu 4<br>(${jpPerMinggu10} JP)`,
+              fokus: 'Uji Coba Dapur (Membuat Produk Pertama)',
+              langkah: [
+                '<strong>Persiapan Kebersihan:</strong> Siswa mencuci tangan, memakai celemek/penutup kepala sederhana, dan menyiapkan alat serta bahan yang bersih.',
+                '<strong>Praktik Memasak:</strong> Dengan pendampingan guru/orang tua, siswa mempraktikkan resep yang sudah dibuat sesuai urutan langkah kerja.',
+                '<strong>Mencatat Pengalaman:</strong> Siswa mengamati tekstur, warna, dan aroma makanan selama proses pembuatan berlangsung.',
+                '<strong>Membereskan Area Kerja:</strong> Siswa bekerja sama mencuci peralatan dan membersihkan meja praktik hingga rapi kembali.'
+              ],
+              tagihan: 'Produk Uji Coba Tahap 1 &amp; Catatan Proses Kerja'
+            },
+            {
+              minggu: `Minggu 5<br>(${jpPerMinggu10} JP)`,
+              fokus: 'Uji Rasa &amp; Perbaikan Kualitas Produk',
+              langkah: [
+                '<strong>Saling Mencicipi (Uji Rasa):</strong> Setiap kelompok menyajikan sampel kecil produknya untuk dicicipi guru dan perwakilan kelompok lain.',
+                '<strong>Memberi Masukan Santun:</strong> Teman dan guru mengisi kartu penilaian rasa (apakah terlalu manis, kurang renyah, porsi pas, dan tampilannya menarik).',
+                '<strong>Evaluasi Kelompok:</strong> Siswa membaca semua masukan dengan pikiran terbuka, lalu mendiskusikan bagian mana yang perlu diperbaiki.',
+                '<strong>Revisi Resep:</strong> Siswa memperbarui catatan takaran bahan atau cara memasak agar hasil berikutnya jauh lebih lezat.'
+              ],
+              tagihan: 'Kartu Umpan Balik Uji Rasa &amp; Resep Revisi'
+            },
+            {
+              minggu: `Minggu 6<br>(${jpPerMinggu10} JP)`,
+              fokus: 'Mendesain Kemasan &amp; Label Merek Menarik',
+              langkah: [
+                '<strong>Mengamati Contoh Kemasan:</strong> Siswa mengamati berbagai bungkus makanan yang rapi, bersih, dan ramah lingkungan (seperti daun pisang, besek kecil, kertas kraft, atau mika bening berlabel).',
+                '<strong>Membuat Nama Merek &amp; Logo:</strong> Setiap kelompok menciptakan nama merek produk yang unik dan menggambar logo sederhana yang mencerminkan bahan lokal.',
+                '<strong>Menulis Informasi Label:</strong> Siswa membuat stiker/label berisi: Nama Produk, Bahan Utama (Komposisi), Manfaat Gizi, Tanggal Pembuatan, dan Nama Kelompok.',
+                '<strong>Uji Coba Bungkus:</strong> Siswa mempraktikkan cara membungkus produk agar tertutup rapat, higienis, dan tampak cantik saat dipajang.'
+              ],
+              tagihan: 'Prototipe Kemasan &amp; Stiker Label Produk'
+            },
+            {
+              minggu: `Minggu 7<br>(${jpPerMinggu10} JP)`,
+              fokus: 'Membuat Media Promosi &amp; Latihan Presentasi',
+              langkah: [
+                '<strong>Membuat Poster Iklan:</strong> Siswa menggambar poster promosi berukuran A3/karton berisi gambar produk, keunggulan gizi, kalimat ajakan membeli, dan harga produk.',
+                '<strong>Menyusun Naskah Presentasi:</strong> Siswa menyiapkan poin penjelasan singkat (1–2 menit): alasan memilih bahan lokal, cara pembuatan, kandungan gizi, dan keunggulan produk.',
+                '<strong>Simulasi Jual Beli:</strong> Siswa berlatih menyapa pengunjung dengan ramah, menjelaskan produk dengan suara jelas dan percaya diri, serta berlatih menghitung uang kembalian.',
+                '<strong>Masukan Guru:</strong> Guru memberikan tips posisi berdiri, kontak mata, dan cara menjawab pertanyaan pengunjung.'
+              ],
+              tagihan: 'Poster Promosi Produk &amp; Simulasi Presentasi'
+            },
+            {
+              minggu: `Minggu 8<br>(${jpPerMinggu10} JP)`,
+              fokus: 'Produksi Final &amp; Pengemasan Siap Pamer',
+              langkah: [
+                '<strong>Belanja &amp; Cek Bahan:</strong> Siswa memeriksa kelengkapan bahan segar yang telah disiapkan sesuai resep final hasil revisi.',
+                '<strong>Produksi Massal Terukur:</strong> Setiap kelompok membuat produk dalam jumlah siap pamer (misalnya 15–20 kemasan kecil) dengan menjaga kebersihan dan standar rasa.',
+                '<strong>Pengemasan &amp; Pelabelan:</strong> Produk yang sudah dingin dikemas rapi dan ditempeli label merek yang sudah dibuat pada Minggu ke-6.',
+                '<strong>Inventaris Perlengkapan Stan:</strong> Siswa menyiapkan taplak meja, nampan saji, kotak uang, daftar harga, dan tempat sampah kecil untuk pameran.'
+              ],
+              tagihan: 'Produk Jadi Terkemas Rapi Siap Pameran'
+            },
+            {
+              minggu: `Minggu 9<br>(${jpPerMinggu10} JP)`,
+              fokus: 'Pameran Sekolah (Gelar Karya Pangan Lokal)',
+              langkah: [
+                '<strong>Menata Stan Pameran:</strong> Siswa menata meja pameran kelompok secara rapi, memasang poster promosi, dan menyusun produk agar mudah dilihat pengunjung.',
+                '<strong>Presentasi &amp; Pelayanan Pengunjung:</strong> Siswa mempresentasikan ide inovasi produk lokal mereka di hadapan Kepala Sekolah, guru, orang tua, dan murid kelas lain.',
+                '<strong>Praktik Wirausaha &amp; Pencatatan:</strong> Siswa melayani pembeli dengan sopan, mencatat setiap produk yang terjual, dan menghitung total hasil penjualan.',
+                '<strong>Penilaian Langsung:</strong> Guru dan tim penilai berkeliling menilai kualitas produk, kebersihan stan, kerja sama, dan keterampilan presentasi siswa.'
+              ],
+              tagihan: 'Pelaksanaan Pameran Sekolah &amp; Catatan Penjualan'
+            },
+            {
+              minggu: `Minggu 10<br>(${jpPerMinggu10} JP)`,
+              fokus: 'Refleksi, Laporan Keuangan &amp; Apresiasi',
+              langkah: [
+                '<strong>Menghitung Hasil Usaha:</strong> Siswa menghitung selisih antara modal awal dan hasil penjualan pameran untuk mengetahui untung/rugi secara sederhana.',
+                '<strong>Refleksi Diri &amp; Kelompok:</strong> Siswa menulis cerita pengalaman: hal paling menyenangkan, tantangan yang berhasil diatasi, dan kebiasaan baik yang dipelajari.',
+                '<strong>Berbagi Cerita di Kelas:</strong> Perwakilan tiap kelompok membacakan hasil refleksi dan rencana pengembangan produk di masa depan.',
+                '<strong>Apresiasi Karya:</strong> Guru memberikan umpan balik menyeluruh serta penghargaan (sertifikat/bintang apresiasi) untuk semua kelompok.'
+              ],
+              tagihan: 'Lembar Refleksi Akhir &amp; Laporan Sederhana Proyek'
+            }
+          ]
+                    : Array.from({ length: 10 }, (_, wIdx) => {
+              const noM = wIdx + 1;
+              const fokusUmum = [
+                'Mengenal Konteks ' + escapeHtml(temaAktif),
+                'Belajar dari Narasumber &amp; Curah Gagasan',
+                'Menyusun Rancangan Kerja &amp; Pembagian Tugas',
+                'Praktik Awal / Pembuatan Prototipe Tahap 1',
+                'Umpan Balik Teman Sebaya &amp; Penyempurnaan',
+                'Memperindah Tampilan Karya &amp; Identitas Kelompok',
+                'Membuat Poster Penjelasan &amp; Latihan Presentasi',
+                'Finalisasi Karya &amp; Persiapan Gelar Karya',
+                'Gelar Karya Sekolah (' + escapeHtml(temaAktif) + ')',
+                'Refleksi Akhir, Laporan &amp; Apresiasi Karya'
+              ][wIdx];
+              const tagihanUmum = [
+                'Lembar Catatan Hasil Pengamatan Awal',
+                'Peta Pikiran (Mind Map) Rencana Proyek',
+                'Lembar Rancangan Proyek &amp; Pembagian Peran',
+                'Karya/Praktik Tahap 1 &amp; Jurnal Proses',
+                'Kartu Umpan Balik &amp; Rancangan Revisi',
+                'Prototipe Karya Final Beridentitas Jelas',
+                'Poster Proyek &amp; Simulasi Presentasi',
+                'Karya Final Siap Pamer &amp; Perlengkapan Stan',
+                'Pelaksanaan Gelar Karya &amp; Catatan Pengunjung',
+                'Lembar Refleksi Akhir &amp; Laporan Sederhana Proyek'
+              ][wIdx];
+              return {
+                minggu: 'Minggu ' + noM + '<br>(' + jpPerMinggu10 + ' JP)',
+                fokus: fokusUmum,
+                langkah: [
+                  '<strong>Persiapan &amp; Pengamatan:</strong> Siswa menyiapkan perlengkapan dan mencermati tujuan kegiatan Minggu ' + noM + ' terkait <em>' + escapeHtml(kegiatanTampil) + '</em>.',
+                  '<strong>Praktik Kolaboratif:</strong> Dalam kelompok kecil (4–5 orang), siswa melaksanakan tahapan utama "' + fokusUmum + '" dengan bimbingan guru.',
+                  '<strong>Diskusi &amp; Pencatatan:</strong> Siswa mencatat temuan, kendala, serta hasil kerja kelompok secara tertib dan bertanggung jawab.',
+                  '<strong>Refleksi Singkat:</strong> Perwakilan kelompok menyampaikan capaian dan rencana tindak lanjut untuk pertemuan berikutnya.'
+                ],
+                tagihan: tagihanUmum
+              };
+            });
+
+        const sumberSiswaRpk = Array.isArray(appState.siswa) ? appState.siswa
+          : (Array.isArray(appState.siswaList) ? appState.siswaList
+          : (Array.isArray(appState.students) ? appState.students : []));
+        const daftarSiswaRpk = sumberSiswaRpk
+          .filter(s => !s.kelas || String(s.kelas).replace(/\D+/g, '') === String(kelas).replace(/\D+/g, ''))
+          .map(s => s.nama || s.namaSiswa || '')
+          .filter(Boolean);
+        const listNamaRpk = daftarSiswaRpk.length ? daftarSiswaRpk : Array.from({ length: 15 }, () => '');
+
+        const rubrikRowsRpk = isPanganLokal
+          ? `
             <tr>
-              <td class="label-col">Kegiatan Pendahuluan</td>
-              <td>${formatLangkahHtml(listPendahuluan)}</td>
+              <td><strong>1. Kreativitas</strong><br><span style="font-size:11px;color:#475569;">(Inovasi Produk &amp; Desain Kemasan)</span></td>
+              <td>Produk merupakan olahan baru yang unik dari bahan pangan lokal; tampilan menggugah selera; kemasan rapi, higienis, dan berlabel lengkap.</td>
+              <td>Produk mengolah bahan lokal dengan variasi cukup menarik; kemasan rapi dan memuat informasi dasar produk.</td>
+              <td>Produk masih meniru jajanan biasa tanpa sentuhan inovasi; kemasan sederhana dan informasi label belum lengkap.</td>
+              <td>Belum mampu mengolah bahan lokal menjadi produk baru; kemasan kurang rapi dan belum diberi label.</td>
             </tr>
             <tr>
-              <td class="label-col">Kegiatan Inti (Alur Projek)</td>
-              <td>${formatLangkahHtml(listInti)}</td>
+              <td><strong>2. Bernalar Kritis</strong><br><span style="font-size:11px;color:#475569;">(Pemilihan Bahan Bergizi &amp; Perhitungan Modal)</span></td>
+              <td>Mampu menjelaskan kandungan gizi bahan lokal secara tepat, menerapkan kebersihan pangan, serta menghitung resep dan harga jual dengan akurat.</td>
+              <td>Mampu memilih bahan lokal bergizi dan menghitung perkiraan modal serta harga jual dengan sedikit bimbingan guru.</td>
+              <td>Memilih bahan lokal dengan tepat, namun masih kesulitan menakar bahan atau menghitung modal/harga jual.</td>
+              <td>Belum memahami alasan pemilihan bahan bergizi dan belum mampu menyusun rincian takaran maupun biaya.</td>
             </tr>
             <tr>
-              <td class="label-col">Kegiatan Penutup</td>
-              <td>${formatLangkahHtml(listPenutup)}</td>
+              <td><strong>3. Kemandirian &amp; Kerja Sama</strong><br><span style="font-size:11px;color:#475569;">(Tanggung Jawab &amp; Kebiasaan Gemar Belajar)</span></td>
+              <td>Aktif menjalankan tugas kelompok tanpa menunggu perintah, tekun memperbaiki produk saat uji rasa, dan menjaga kebersihan area kerja.</td>
+              <td>Menjalankan tugas kelompok dengan baik dan mau menerima masukan perbaikan produk dari teman maupun guru.</td>
+              <td>Menjalankan tugas jika diingatkan oleh ketua kelompok atau guru; partisipasi dalam perbaikan produk masih terbatas.</td>
+              <td>Kurang terlibat dalam kerja kelompok dan belum menunjukkan tanggung jawab menyelesaikan bagian tugasnya.</td>
             </tr>
-          </tbody>
-        </table>
-      </div>
+            <tr>
+              <td><strong>4. Komunikasi &amp; Presentasi</strong><br><span style="font-size:11px;color:#475569;">(Pameran Sekolah &amp; Pembiasaan Bermasyarakat)</span></td>
+              <td>Mempresentasikan ide produk dengan percaya diri, suara jelas, bahasa santun, serta ramah menjawab pertanyaan pengunjung pameran.</td>
+              <td>Menjelaskan produk dengan cukup jelas dan sopan saat ditanya pengunjung, meskipun sesekali masih melihat catatan.</td>
+              <td>Menjelaskan produk secara singkat dengan suara pelan atau kurang percaya diri saat berhadapan dengan pengunjung.</td>
+              <td>Belum berani mempresentasikan produk secara mandiri di hadapan pengunjung pameran sekolah.</td>
+            </tr>`
+          : `
+            <tr>
+              <td><strong>1. Kreativitas</strong><br><span style="font-size:11px;color:#475569;">(Gagasan &amp; Penyajian Karya)</span></td>
+              <td>Karya/penampilan menampilkan gagasan baru yang orisinal, rapi, menarik, dan sesuai dengan tema ${escapeHtml(temaAktif)}.</td>
+              <td>Karya/penampilan cukup menarik dan rapi serta memenuhi seluruh ketentuan dasar kegiatan.</td>
+              <td>Karya/penampilan masih sederhana dan belum menunjukkan pengembangan ide yang menonjol.</td>
+              <td>Belum mampu menyusun karya/penampilan sesuai dengan langkah kegiatan yang ditetapkan.</td>
+            </tr>
+            <tr>
+              <td><strong>2. Bernalar Kritis</strong><br><span style="font-size:11px;color:#475569;">(Perencanaan &amp; Pemecahan Masalah)</span></td>
+              <td>Mampu menjelaskan alasan pemilihan gagasan secara logis, mencatat data dengan akurat, dan menyempurnakan karya berdasarkan umpan balik.</td>
+              <td>Mampu menyusun rencana kegiatan dan memperbaiki bagian yang kurang tepat dengan sedikit bimbingan guru.</td>
+              <td>Mampu mengikuti langkah dasar kegiatan, namun masih kesulitan mengevaluasi dan memperbaiki kekurangan karya.</td>
+              <td>Belum memahami tujuan pemilihan langkah kegiatan dan memerlukan pendampingan penuh.</td>
+            </tr>
+            <tr>
+              <td><strong>3. Kemandirian &amp; Kerja Sama</strong><br><span style="font-size:11px;color:#475569;">(Tanggung Jawab &amp; Kebiasaan Baik)</span></td>
+              <td>Aktif menjalankan peran kelompok tanpa menunggu perintah, tekun menuntaskan tugas, dan menjaga ketertiban area kerja.</td>
+              <td>Menjalankan tugas kelompok dengan baik dan mau menerima masukan perbaikan dari teman maupun guru.</td>
+              <td>Menjalankan tugas jika diingatkan ketua kelompok atau guru; partisipasi aktif masih terbatas.</td>
+              <td>Kurang terlibat dalam kerja kelompok dan belum menyelesaikan bagian tugasnya secara mandiri.</td>
+            </tr>
+            <tr>
+              <td><strong>4. Komunikasi &amp; Presentasi</strong><br><span style="font-size:11px;color:#475569;">(Gelar Karya &amp; Pembiasaan Bermasyarakat)</span></td>
+              <td>Mempresentasikan karya dengan percaya diri, suara jelas, bahasa santun, serta ramah menjawab pertanyaan pengunjung Gelar Karya.</td>
+              <td>Menjelaskan karya dengan cukup jelas dan sopan saat ditanya pengunjung, meskipun sesekali melihat catatan.</td>
+              <td>Menjelaskan karya secara singkat dengan suara pelan atau kurang percaya diri di hadapan pengunjung.</td>
+              <td>Belum berani mempresentasikan hasil karya secara mandiri pada kegiatan Gelar Karya sekolah.</td>
+            </tr>`;
 
-      <div class="doc-section-title">5. ASESMEN KOKURIKULER</div>
-      <div class="table-wrap">
-        <table>
-          <tbody>
-            <tr><td class="label-col">Teknik &amp; Instrumen</td><td>${escapeHtml(asesmenKok)} (Instrumen rubrik dan lembar observasi terlampir).</td></tr>
-          </tbody>
-        </table>
-      </div>
-      ${renderTandaTangan()}
-    </div>
-
-
-       <!-- LAMPIRAN RPK: RUBRIK & LEMBAR OBSERVASI -->
-    ${(function() {
-      const daftarSiswaKelas = (appState.siswaList || appState.students || [])
-        .filter(s => String(s.kelas || kelas) === String(kelas))
-        .map(s => s.nama || s.namaSiswa || '');
-      const listNamaTampil = daftarSiswaKelas.length ? daftarSiswaKelas : ['', '', '', '', '', '', '', '', '', ''];
-
-      const isHafalanSurat = /surat/i.test(kegiatanTampil) || /tahfizh/i.test(kegiatanTampil);
-      const daftar13Surat = [
-        '1. Al-Fatihah', '2. An-Nas', '3. Al-Falaq', '4. Al-Ikhlas', '5. Al-Lahab',
-        '6. An-Nasr', '7. Al-Kafirun', '8. Al-Kautsar', '9. Al-Ma\'un', '10. Quraisy',
-        '11. Al-Fil', '12. Al-Humazah', '13. Al-\'Asr'
-      ];
-
-      const rubrikRowsHtml = isHafalanSurat
-        ? `
-          <tr>
-            <td><strong>Kelancaran Hafalan (13 Surat Pendek)</strong></td>
-            <td>Hafal seluruh target surat dengan sangat lancar, urut ayatnya, dan tanpa bantuan/pengulangan.</td>
-            <td>Hafal sebagian besar target surat dengan lancar, hanya sesekali ragu namun mampu melanjutkan sendiri.</td>
-            <td>Hafal sebagian surat namun masih sering terhenti dan membutuhkan pancingan awal ayat dari guru.</td>
-            <td>Belum mampu melafalkan hafalan surat secara mandiri dan memerlukan bimbingan intensif.</td>
-            <td>Tahfizh</td>
-          </tr>
-          <tr>
-            <td><strong>Ketepatan Tajwid &amp; Makharijul Huruf</strong></td>
-            <td>Melafalkan seluruh huruf hijaiyah, harakat, dan panjang-pendek (mad) dengan sangat fasih dan tepat.</td>
-            <td>Pelafalan huruf dan panjang-pendek sudah baik dan jelas, hanya terdapat sedikit kekeliruan kecil.</td>
-            <td>Pelafalan cukup jelas namun masih terdapat beberapa kesalahan makhraj dan panjang-pendek bacaan.</td>
-            <td>Pelafalan huruf dan harakat masih banyak keliru sehingga perlu latihan talaqqi khusus.</td>
-            <td>Tajwid</td>
-          </tr>
-          <tr>
-            <td><strong>Adab &amp; Sikap Saat Melafalkan</strong></td>
-            <td>Menunjukkan sikap khusyuk, duduk/berdiri tertib, suara lantang jelas, dan percaya diri penuh.</td>
-            <td>Bersikap tertib, sopan, dan percaya diri saat menyetorkan hafalan di hadapan guru/teman.</td>
-            <td>Cukup tertib namun suara masih pelan atau terlihat kurang percaya diri saat menyetor hafalan.</td>
-            <td>Kurang fokus/tertib saat kegiatan halaqah dan perlu motivasi untuk berani melafalkan.</td>
-            <td>Karakter</td>
-          </tr>
-        `
-        : `
-          <tr>
-            <td><strong>Ketercapaian Tujuan Pembelajaran (${escapeHtml(kegiatanTampil)})</strong></td>
-            <td>Mampu mempraktikkan seluruh indikator pada tujuan: <em>"${escapeHtml(tujuanKok)}"</em> secara mandiri, tepat, dan konsisten.</td>
-            <td>Mampu mempraktikkan sebagian besar indikator tujuan pembelajaran dengan baik dan benar.</td>
-            <td>Mampu mempraktikkan sebagian kegiatan namun masih memerlukan arahan dan pendampingan guru.</td>
-            <td>Belum mampu menunjukkan ketercapaian tujuan pembelajaran dan perlu bimbingan khusus.</td>
-            <td>Capaian TP</td>
-          </tr>
-          <tr>
-            <td><strong>Partisipasi, Kolaborasi &amp; Kemandirian</strong></td>
-            <td>Selalu aktif berinisiatif, bekerja sama dengan sangat baik, dan bertanggung jawab penuh menyelesaikan tugas.</td>
-            <td>Aktif berpartisipasi dan bekerja sama dalam seluruh tahapan kegiatan kokurikuler.</td>
-            <td>Berpartisipasi jika diingatkan oleh guru atau teman kelompoknya.</td>
-            <td>Cenderung pasif dan memerlukan pendampingan khusus selama kegiatan berlangsung.</td>
-            <td>Karakter</td>
-          </tr>
-        `;
-
-      const tabelObservasiHtml = isHafalanSurat
-        ? `
-          <div class="doc-section-title">B. Lembar Observasi Hafalan 13 Surat Pendek Peserta Didik</div>
-          <p style="font-size:11.5px;margin-bottom:8px;font-style:italic;">Petunjuk Pengisian: Beri tanda centang (✔) atau skor (1–4) pada kolom surat yang telah dikuasai peserta didik sesuai rubrik di atas.</p>
+        return `
+          <div class="doc-section-title">1. IDENTITAS RPK</div>
           <div class="table-wrap">
-            <table style="font-size:11px;">
-              <thead>
-                <tr>
-                  <th rowspan="2" style="width:32px;text-align:center;">No</th>
-                  <th rowspan="2" style="min-width:140px;">Nama Peserta Didik</th>
-                  <th colspan="13" style="text-align:center;">Daftar 13 Surat Pendek Target Hafalan</th>
-                  <th rowspan="2" style="width:48px;text-align:center;">Jml Hafal</th>
-                  <th rowspan="2" style="width:48px;text-align:center;">Nilai</th>
-                  <th rowspan="2" style="width:75px;text-align:center;">Ket.</th>
-                </tr>
-                <tr>
-                  ${daftar13Surat.map(sr => `<th style="writing-mode:vertical-rl;transform:rotate(180deg);height:78px;padding:4px 2px;text-align:left;font-size:10px;">${sr}</th>`).join('')}
-                </tr>
-              </thead>
+            <table>
               <tbody>
-                ${listNamaTampil.map((nm, i) => `
-                  <tr>
-                    <td style="text-align:center;">${i + 1}</td>
-                    <td style="height:26px;font-weight:600;">${escapeHtml(nm)}</td>
-                    ${daftar13Surat.map(() => `<td style="text-align:center;"></td>`).join('')}
-                    <td></td>
-                    <td></td>
-                    <td></td>
-                  </tr>
-                `).join('')}
+                <tr><td class="label-col">Satuan Pendidikan</td><td>${escapeHtml(appState.identitas.namaSekolah)}</td></tr>
+                <tr><td class="label-col">Kelas / Fase</td><td>Kelas ${escapeHtml(namaRomawi)} / ${escapeHtml(kelasToFase(kelas))}</td></tr>
+                <tr><td class="label-col">Semester / Tahun Ajaran</td><td>${escapeHtml(semTeks)} / ${escapeHtml(appState.identitas.tahunAjaran || '2026–2027')}</td></tr>
+                <tr><td class="label-col">Tema Kokurikuler</td><td><strong>${escapeHtml(temaAktif)}</strong></td></tr>
+                <tr><td class="label-col">Nama Kegiatan</td><td><strong>${escapeHtml(kegiatanTampil || '-')}</strong></td></tr>
+                <tr><td class="label-col">Deskripsi Singkat Kegiatan</td><td>${escapeHtml(deskripsiSingkat)}</td></tr>
+                <tr><td class="label-col">Alokasi Waktu</td><td><strong>${escapeHtml(String(jpHitungRpk))} Jam Pelajaran (JP)</strong> — dilaksanakan selama 10 Minggu (${jpPerMinggu10} JP per minggu)</td></tr>
+                <tr><td class="label-col">Dimensi Profil Kelulusan</td><td><strong>${escapeHtml(dimensiRpkTampil)}</strong></td></tr>
+                <tr><td class="label-col">7 Kebiasaan Anak Indonesia Hebat</td><td>${escapeHtml(tujuhKebiasaan)}</td></tr>
+                <tr><td class="label-col">Penanggung Jawab / Penyusun</td><td>Guru Kelas ${escapeHtml(namaRomawi.split(' ')[0])} (${escapeHtml(guruNamaBaku)})</td></tr>
               </tbody>
             </table>
           </div>
-        `
-        : `
-          <div class="doc-section-title">B. Lembar Observasi Peserta Didik</div>
+
+          <div class="doc-section-title">2. DESAIN PEMBELAJARAN</div>
+          <div class="table-wrap">
+            <table>
+              <tbody>
+                <tr><td class="label-col">Tujuan Pembelajaran Kokurikuler</td><td>${tujuanDesainHtml}</td></tr>
+                <tr><td class="label-col">Lintas Disiplin Ilmu (Integrasi Mata Pelajaran)</td><td>${lintasDisiplinHtml}</td></tr>
+                <tr><td class="label-col">Praktik Pedagogis &amp; Model Pembelajaran</td><td>${praktikPedagogisHtml}</td></tr>
+                <tr><td class="label-col">Kemitraan Pembelajaran</td><td>${kemitraanHtml}</td></tr>
+                <tr><td class="label-col">Lingkungan Belajar &amp; Pemanfaatan Digital</td><td>${lingkunganDigitalHtml}</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="doc-section-title">3. LANGKAH-LANGKAH KEGIATAN PER MINGGU (TOTAL ${escapeHtml(String(jpHitungRpk))} JP)</div>
+          <p style="font-size:12.5px;margin-bottom:8px;color:#334155;">Kegiatan dilaksanakan selama 10 minggu dengan alokasi ${jpPerMinggu10} JP setiap minggu (dapat dibagi menjadi 2–3 kali pertemuan per minggu sesuai jadwal sekolah). Instruksi disusun dengan bahasa yang sederhana agar mudah dipahami dan dipraktikkan langsung oleh siswa kelas ${escapeHtml(kelas)} SD.</p>
           <div class="table-wrap">
             <table>
               <thead>
                 <tr>
-                  <th style="width:45px;text-align:center;">No</th>
-                  <th>Nama Peserta Didik</th>
-                  <th>Aspek yang Dinilai (Selaras TP)</th>
-                  <th style="width:120px;text-align:center;">Skor Diperoleh</th>
-                  <th style="width:80px;text-align:center;">Nilai</th>
-                  <th style="width:110px;text-align:center;">Ket.</th>
+                  <th style="width:12%;text-align:center;">Minggu / JP</th>
+                  <th style="width:20%;">Fokus Kegiatan</th>
+                  <th style="width:48%;">Langkah Pembelajaran (Bahasa Ramah Siswa Kelas ${escapeHtml(kelas)})</th>
+                  <th style="width:20%;">Hasil / Tagihan</th>
                 </tr>
               </thead>
               <tbody>
-                ${listNamaTampil.map((nm, i) => `
-                  <tr>
-                    <td style="text-align:center;">${i + 1}</td>
-                    <td style="height:28px;font-weight:600;">${escapeHtml(nm)}</td>
-                    <td>Ketercapaian TP (${escapeHtml(kegiatanTampil)}) &amp; Karakter</td>
-                    <td></td>
-                    <td></td>
-                    <td></td>
-                  </tr>
-                `).join('')}
+                ${jadwal10Minggu.map(m => [
+                  '<tr>',
+                  '<td style="text-align:center;font-weight:700;">' + m.minggu + '</td>',
+                  '<td><strong>' + m.fokus + '</strong></td>',
+                  '<td><ul style="margin:0;padding-left:16px;line-height:1.45;">' + (Array.isArray(m.langkah) ? m.langkah : [m.langkah]).map(l => '<li>' + l + '</li>').join('') + '</ul></td>',
+                  '<td>' + m.tagihan + '</td>',
+                  '</tr>'
+                ].join('')).join('')}
               </tbody>
             </table>
           </div>
-        `;
 
-      return `
-        <div class="card page-break">
-          ${renderKopSurat(`LAMPIRAN RPK: RUBRIK PENILAIAN & LEMBAR OBSERVASI KOKURIKULER`, `Tema: ${temaAktif} • Kegiatan: ${kegiatanTampil} • Kelas ${kelas}`)}
-          <div style="background:#f8fafc;border:1px solid #cbd5e1;border-left:4px solid #16a34a;padding:8px 12px;border-radius:6px;margin-bottom:12px;font-size:12.5px;">
-            <strong>Acuan Tujuan Pembelajaran:</strong> ${escapeHtml(tujuanKok)}
-          </div>
-          <div class="doc-section-title">A. Rubrik Penilaian Kokurikuler</div>
-          <div class="table-wrap" style="margin-bottom:16px;">
+          <div class="doc-section-title">4. ASESMEN PEMBELAJARAN</div>
+          <p style="font-size:13px;font-weight:800;color:#14532d;margin:8px 0 4px 0;">A. Model Asesmen yang Digunakan</p>
+          <p style="font-size:12.5px;margin-bottom:6px;color:#334155;">Asesmen pada kegiatan kokurikuler <strong>${escapeHtml(kegiatanTampil)}</strong> menggunakan pendekatan <strong>Asesmen Autentik</strong> yang memadukan tiga model penilaian berkelanjutan:</p>
+          <div class="table-wrap">
             <table>
               <thead>
                 <tr>
-                  <th style="width:18%;">Aspek Yang Dinilai</th>
-                  <th>Skor 4 (Sangat Berkembang)</th>
-                  <th>Skor 3 (Berkembang Sesuai Harapan)</th>
-                  <th>Skor 2 (Sedang Berkembang)</th>
-                  <th>Skor 1 (Mulai Berkembang)</th>
-                  <th style="width:75px;">Ket.</th>
+                  <th style="width:28%;">Tahap &amp; Model Asesmen</th>
+                  <th style="width:28%;">Teknik / Bentuk Instrumen</th>
+                  <th style="width:44%;">Fokus Penilaian</th>
                 </tr>
               </thead>
               <tbody>
-                ${rubrikRowsHtml}
+                <tr>
+                  <td><strong>1. Asesmen Diagnostik</strong><br><span style="font-size:11px;color:#475569;">(Awal Proyek — Minggu 1–2)</span></td>
+                  <td>Observasi &amp; Tanya Jawab Lisan</td>
+                  <td>Menggali pengetahuan awal murid terkait tema <em>${escapeHtml(temaAktif)}</em> di sekitar tempat tinggal serta kebiasaan positif sehari-hari.</td>
+                </tr>
+                <tr>
+                  <td><strong>2. Asesmen Formatif</strong><br><span style="font-size:11px;color:#475569;">(Proses Proyek — Minggu 3–8)</span></td>
+                  <td>Penilaian Kinerja, Jurnal Proses &amp; Penilaian Teman Sebaya (<em>Peer Assessment</em>)</td>
+                  <td>Memantau perkembangan kemandirian kerja sama kelompok, ketepatan menyusun rancangan, kedisiplinan praktik, serta perbaikan karya berdasarkan umpan balik.</td>
+                </tr>
+                <tr>
+                  <td><strong>3. Asesmen Sumatif</strong><br><span style="font-size:11px;color:#475569;">(Akhir Proyek — Minggu 9–10)</span></td>
+                  <td>Penilaian Produk (<em>Project</em>) &amp; Unjuk Kerja Presentasi (<em>Performance Assessment</em>)</td>
+                  <td>Menilai kualitas akhir karya/produk, kemampuan mempresentasikan ide dan melayani pengunjung saat Gelar Karya sekolah, serta lembar refleksi akhir.</td>
+                </tr>
               </tbody>
             </table>
           </div>
-          ${tabelObservasiHtml}
+
+          <p style="font-size:13px;font-weight:800;color:#14532d;margin:10px 0 4px 0;">B. Rubrik Penilaian Kokurikuler (${escapeHtml(kegiatanTampil)})</p>
+          <p style="font-size:12.5px;margin-bottom:6px;color:#334155;">Rubrik berikut mengacu pada capaian Dimensi Profil Kelulusan (${escapeHtml(dimensiRpkTampil)}) serta pembiasaan karakter selama proses hingga Gelar Karya sekolah:</p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:20%;">Aspek / Dimensi</th>
+                  <th style="width:20%;">Sangat Berkembang (SB)<br>Skor 4</th>
+                  <th style="width:20%;">Berkembang Sesuai Harapan (BSH)<br>Skor 3</th>
+                  <th style="width:20%;">Sedang Berkembang (SD)<br>Skor 2</th>
+                  <th style="width:20%;">Mulai Berkembang (MB)<br>Skor 1</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${rubrikRowsRpk}
+              </tbody>
+            </table>
+          </div>
+          <div style="background:#f0fdf4;border:1px solid #bbf7d0;border-left:4px solid #16a34a;padding:8px 12px;border-radius:6px;font-size:12px;margin-bottom:14px;">
+            <strong>Panduan Konversi Nilai Akhir:</strong> Nilai Akhir = (Total Skor Perolehan &divide; 16) &times; 100. &nbsp;|&nbsp;
+            <strong>Predikat:</strong> 86–100 = Sangat Berkembang (SB) &bull; 71–85 = Berkembang Sesuai Harapan (BSH) &bull; 56–70 = Sedang Berkembang (SD) &bull; &le; 55 = Mulai Berkembang (MB).
+          </div>
+
+          <p style="font-size:13px;font-weight:800;color:#14532d;margin:10px 0 6px 0;">C. Lembar Rekapitulasi Penilaian Murid (Format Siap Pakai)</p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:42px;text-align:center;">No</th>
+                  <th>Nama Murid</th>
+                  <th style="width:75px;text-align:center;">Kelompok</th>
+                  <th style="width:85px;text-align:center;">Kreativitas<br>(1–4)</th>
+                  <th style="width:95px;text-align:center;">Bernalar Kritis<br>(1–4)</th>
+                  <th style="width:85px;text-align:center;">Kemandirian<br>(1–4)</th>
+                  <th style="width:85px;text-align:center;">Presentasi<br>(1–4)</th>
+                  <th style="width:105px;text-align:center;">Nilai &amp;<br>Predikat</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${listNamaRpk.map((nm, idx) => [
+                  '<tr>',
+                  '<td style="text-align:center;">' + (idx + 1) + '.</td>',
+                  '<td style="height:26px;font-weight:600;">' + escapeHtml(nm) + '</td>',
+                  '<td></td><td></td><td></td><td></td><td></td><td></td>',
+                  '</tr>'
+                ].join('')).join('')}
+              </tbody>
+            </table>
+          </div>
           ${renderTandaTangan()}
-        </div>
-      `;
-    })()}
+        `;
+      })()}
+    </div>
   `;
-    }
+}
 
     /* --------------------------------------------------------------------------
        MENU 12: MATERI AJAR OTOMATIS LENGKAP (CERITA, ILUSTRASI SVG, PENJELASAN & CONTOH)
