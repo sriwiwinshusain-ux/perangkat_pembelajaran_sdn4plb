@@ -7597,17 +7597,25 @@ const guru = Object.assign({}, guruRaw, { nama: formatNamaGelarBaku(guruRaw.nama
                 }).join('<br>');
 
                            const totalLangkahInti = intiSteps.length;
-         const langkahHtml = intiSteps.map((step, i) => {
-           let bersih = String(step).replace(/<\/?(strong|em|b|i)>/gi, '').replace(/^\s*(?:\d+[\.\)]\s*)?(?:\[[^\]]+\]\s*)+/g, '').replace(/inmdonesia/gi, 'Indonesia').trim();
-           const sudahAdaLabel = /\((?:Memahami|Mengaplikasikan|Merefleksikan)[^)]*\)\s*$/i.test(bersih);
-           if (!sudahAdaLabel) {
-             const labelAuto = i < 3 ? '(Memahami – Berkesadaran)' : (i >= totalLangkahInti - 3 ? '(Merefleksikan – Bermakna)' : '(Mengaplikasikan – Kolaboratif)');
-             bersih = bersih.replace(/\.?\s*$/, '') + '. ' + labelAuto;
-           }
-           const formatted = escapeHtml(bersih).replace(/(\([^)]+\))/g, '<strong>$1</strong>');
-           return `${i + 1}. ${formatted}`;
-         }).join('<br>');
-
+                     const langkahHtml = intiSteps.map((step, i) => {
+              let bersih = String(step).replace(/<\/?(strong|em|b|i)>/gi, '').replace(/^\s*(?:\d+[\.\)]\s*)?(?:\[[^\]]+\]\s*)+/g, '').replace(/inmdonesia/gi, 'Indonesia').trim();
+              bersih = bersih
+                .replace(/\bMerefleksikan\b/gi, 'Merefleksi')
+                .replace(/([–\-]\s*)Kolaboratif\b/gi, '$1Bermakna')
+                .replace(/\(\s*(Memahami|Mengaplikasikan|Merefleksi)\s*\)\s*$/i, function(_, exp) {
+                  const p = /^Memahami$/i.test(exp) ? 'Berkesadaran' : (/^Merefleksi$/i.test(exp) ? 'Bermakna' : 'Menggembirakan');
+                  return '(' + exp + ' – ' + p + ')';
+                });
+              const sudahAdaLabel = /\(\s*(?:Memahami|Mengaplikasikan|Merefleksi)\s*[–\-]\s*(?:Berkesadaran|Bermakna|Menggembirakan)\s*\)\s*$/i.test(bersih);
+              if (!sudahAdaLabel) {
+                bersih = bersih.replace(/\(\s*[^)]+\s*\)\s*$/, '').trim();
+                const labelAuto = i < 3 ? '(Memahami – Berkesadaran)' : (i >= totalLangkahInti - 3 ? '(Merefleksi – Bermakna)' : '(Mengaplikasikan – Menggembirakan)');
+                bersih = bersih.replace(/\.?\s*$/, '') + '. ' + labelAuto;
+              }
+              const formatted = escapeHtml(bersih).replace(/(\([^)]+\))/g, '<strong>$1</strong>');
+              return `${i + 1}. ${formatted}`;
+            }).join('<br>');
+      
          const catatanRotasi = modelPedagogis === 'Rotation Station'
            ? '<div style="margin-bottom:4px;font-style:italic;color:#166534;">Alur Rotasi: Seluruh kelompok berputar mengunjungi Stasiun 1, 2, dan 3 secara bergiliran untuk menggali informasi, kemudian menyusun laporan mendalam sesuai fokus kajian pada LKPD kelompok masing-masing:</div>'
            : '';
