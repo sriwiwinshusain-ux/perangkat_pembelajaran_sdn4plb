@@ -1718,14 +1718,14 @@ function updateContext(key, val) {
             <p align="center" style="margin:0;text-align:center;">Mengetahui,</p>
             <p align="center" style="margin:0;text-align:center;font-weight:800;">Kepala ${escapeHtml(idn.namaSekolah)}</p>
             <p align="center" style="margin:0;text-align:center;height:62px;">&nbsp;</p>
-            <p align="center" style="margin:0;text-align:center;font-weight:900;text-decoration:underline;">${escapeHtml(idn.kepsekNama)}</p>
+            <p align="center" style="margin:0;text-align:center;font-weight:900;text-decoration:underline;">${escapeHtml(formatNamaGelarBaku(idn.kepsekNama))}</p>
             <p align="center" style="margin:0;text-align:center;">NIP. ${escapeHtml(idn.kepsekNip)}</p>
           </td>
           <td align="center" style="width:50%;text-align:center;vertical-align:top;border:none;padding:6px 12px;">
             <p align="center" style="margin:0;text-align:center;">${escapeHtml(datumText)}</p>
             <p align="center" style="margin:0;text-align:center;font-weight:800;">Guru Kelas ${escapeHtml(appState.context.kelas)} / Mata Pelajaran</p>
             <p align="center" style="margin:0;text-align:center;height:62px;">&nbsp;</p>
-            <p align="center" style="margin:0;text-align:center;font-weight:900;text-decoration:underline;">${escapeHtml(guru.nama)}</p>
+            <p align="center" style="margin:0;text-align:center;font-weight:900;text-decoration:underline;">${escapeHtml(formatNamaGelarBaku(guru.nama))}</p>
             <p align="center" style="margin:0;text-align:center;">NIP. ${escapeHtml(guru.nip)}</p>
           </td>
         </tr>
@@ -7154,75 +7154,119 @@ function viewProsem() {
     /* --------------------------------------------------------------------------
        MENU 9: RENCANA PEMBELAJARAN MENDALAM (RPM) + 4 LAMPIRAN TERPISAH
        -------------------------------------------------------------------------- */
- function build12LangkahIntiRPM(materi) {
-  const model = (typeof appState !== 'undefined' && appState.selectedRpmModel) ? appState.selectedRpmModel : 'Problem Based Learning (PBL)';
-  const pakaiKka = (typeof appState !== 'undefined' && appState.rpmIntegrasiKka) ? true : false;
-
-  // TAHAP 1: MEMAHAMI (Langkah Awal & Eksplorasi Konsep Dasar)
-  const tahapMemahami = [
-    `<strong>[Tahap Memahami]</strong> Peserta didik mengamati gambar, video pendek, atau fenomena kontekstual di lingkungan sekitar Pulubala yang berkaitan dengan "${materi}" dengan penuh perhatian. <strong>(Memahami – Berkesadaran)</strong>`,
-    `<strong>[Tahap Memahami]</strong> Peserta didik menyimak pertanyaan pemantik dari guru untuk menghubungkan pengalaman sehari-hari dengan konsep esensial "${materi}". <strong>(Memahami – Bermakna)</strong>`,
-    `<strong>[Tahap Memahami]</strong> Peserta didik menggali informasi awal dari buku ajar dan bahan bacaan untuk mengidentifikasi kata kunci serta pokok permasalahan pada "${materi}". <strong>(Memahami – Menggembirakan)</strong>`
-  ];
-
-  // TAHAP 2: MENGAPLIKASIKAN (Rincian Sintaks Utuh Sesuai Model yang Dipilih — Tidak Dibatasi 12 Langkah)
-  let tahapMengaplikasikan = [];
-
-  if (model === 'Rotation Station') {
-    const aktivitasStasiun3 = pakaiKka
-      ? `<strong>[Stasiun 3 – Pos Digital & Integrasi KKA]</strong> Peserta didik menerapkan <em>berpikir komputasional</em> (mengurutkan algoritma/pola logika peristiwa atau memilah data) serta memanfaatkan perangkat digital/AI sederhana untuk mengeksplorasi "${materi}". <strong>(Mengaplikasikan – Kreatif & KKA)</strong>`
-      : `<strong>[Stasiun 3 – Pos Literasi & Tantangan Mandiri]</strong> Peserta didik menganalisis kartu studi kasus kontekstual dan menyelesaikan tantangan soal terapan mengenai "${materi}" secara mandiri. <strong>(Mengaplikasikan – Bermakna)</strong>`;
-
-    tahapMengaplikasikan = [
-      `<strong>[Persiapan Rotasi]</strong> Guru menjelaskan alur dan aturan perpindahan stasiun belajar, kemudian membagi peserta didik secara heterogen ke dalam 3 kelompok rotasi di kelas SDN 4 Pulubala. <strong>(Mengaplikasikan – Berkesadaran)</strong>`,
-      `<strong>[Putaran 1 – Stasiun 1: Pos Bimbingan Guru]</strong> Kelompok 1 mendalami konsep inti "${materi}" melalui diskusi terbimbing dan klarifikasi materi langsung bersama guru. <strong>(Mengaplikasikan – Bermakna)</strong>`,
-      `<strong>[Putaran 1 – Stasiun 2: Pos Kolaborasi & LKPD]</strong> Kelompok 2 bekerja sama memecahkan persoalan pada Lembar Kerja Peserta Didik (LKPD) dan merancang peta konsep/karya visual "${materi}". <strong>(Mengaplikasikan – Kolaboratif)</strong>`,
-      aktivitasStasiun3.replace('<strong>[Stasiun 3', '<strong>[Putaran 1 – Stasiun 3'),
-      `<strong>[Putaran 2 – Rotasi Pos Pertama]</strong> Setelah 15 menit, guru membunyikan tanda rotasi; setiap kelompok berpindah stasiun searah jarum jam (Kelompok 1 ke Stasiun 2, Kelompok 2 ke Stasiun 3, Kelompok 3 ke Stasiun 1) dengan tertib. <strong>(Mengaplikasikan – Menggembirakan)</strong>`,
-      `<strong>[Putaran 3 – Rotasi Pos Kedua]</strong> Setelah 15 menit berikutnya, kelompok kembali berotasi menuju stasiun terakhir sehingga seluruh peserta didik merasakan ketiga pengalaman belajar (Bimbingan Guru, Kolaborasi LKPD, dan Pos Digital/Mandiri). <strong>(Mengaplikasikan – Menggembirakan)</strong>`,
-      `<strong>[Konsolidasi Hasil Stasiun]</strong> Setiap kelompok kembali ke meja asal untuk merangkum temuan dari ketiga stasiun menjadi satu kesimpulan utuh pada karton karya kelompok. <strong>(Mengaplikasikan – Kreatif)</strong>`,
-      `<strong>[Presentasi Kelompok]</strong> Perwakilan setiap kelompok mempresentasikan hasil temuan dari rangkaian rotasi stasiun di depan kelas dengan percaya diri. <strong>(Mengaplikasikan – Menggembirakan)</strong>`,
-      `<strong>[Umpan Balik Antar-Kelompok]</strong> Kelompok lain memberikan pertanyaan, tanggapan konstruktif, dan apresiasi positif terhadap penampilan kelompok penyaji. <strong>(Mengaplikasikan – Kolaboratif)</strong>`
-    ];
-  } else if (model === 'Project Based Learning (PjBL)') {
-    const langkahKkaPjbl = pakaiKka
-      ? `<strong>[Sintaks PjBL: Integrasi KKA dalam Proyek]</strong> Peserta didik memanfaatkan <em>Koding & Kecerdasan Artifisial (KKA)</em> (seperti menyusun alur logika/algoritma proyek atau mengolah aset digital sederhana) untuk memperkaya produk "${materi}". <strong>(Mengaplikasikan – Kreatif & KKA)</strong>`
-      : `<strong>[Sintaks PjBL: Eksplorasi Sumber Proyek]</strong> Peserta didik mengumpulkan bahan, alat, dan referensi dari lingkungan sekitar sekolah sebagai bahan baku pembuatan produk "${materi}". <strong>(Mengaplikasikan – Bermakna)</strong>`;
-
-    tahapMengaplikasikan = [
-      `<strong>[Sintaks PjBL 1: Pertanyaan Mendasar]</strong> Peserta didik dibagi dalam kelompok heterogen (4–5 orang) dan merumuskan pertanyaan pemandu proyek yang relevan dengan kehidupan nyata terkait "${materi}". <strong>(Mengaplikasikan – Berkesadaran)</strong>`,
-      `<strong>[Sintaks PjBL 2: Mendesain Perencanaan Proyek]</strong> Setiap kelompok membagi peran anggota dan merancang desain produk/karya nyata yang akan dibuat pada Lembar Kerja Proyek. <strong>(Mengaplikasikan – Kolaboratif)</strong>`,
-      `<strong>[Sintaks PjBL 3: Menyusun Jadwal Pembuatan]</strong> Peserta didik bersama guru menyepakati linimasa dan target penyelesaian tiap tahapan proyek "${materi}". <strong>(Mengaplikasikan – Berkesadaran)</strong>`,
-      langkahKkaPjbl,
-      `<strong>[Sintaks PjBL 4: Memonitor Keaktifan & Perkembangan Proyek]</strong> Peserta didik mengerjakan proyek secara kolaboratif sementara guru berkeliling memantau kemajuan dan memberikan bimbingan (<em>scaffolding</em>). <strong>(Mengaplikasikan – Kreatif)</strong>`,
-      `<strong>[Sintaks PjBL 5: Menguji Hasil Karya]</strong> Perwakilan kelompok memamerkan dan mempresentasikan produk proyek "${materi}" di depan kelas untuk diuji kelayakan dan ketepatan konsepnya. <strong>(Mengaplikasikan – Menggembirakan)</strong>`,
-      `<strong>[Sintaks PjBL 6: Evaluasi Pengalaman Belajar]</strong> Kelompok lain memberikan masukan dan apresiasi terhadap karya yang dipresentasikan untuk penyempurnaan produk. <strong>(Mengaplikasikan – Kolaboratif)</strong>`
-    ];
-  } else {
-    const langkahKkaUmum = pakaiKka
-      ? `<strong>[Integrasi KKA]</strong> Peserta didik menerapkan <em>Koding & Kecerdasan Artifisial (KKA)</em> dengan menyusun langkah algoritmis/urutan logika pemecahan masalah atau memanfaatkan alat bantu digital/AI sederhana terkait "${materi}". <strong>(Mengaplikasikan – Kreatif & KKA)</strong>`
-      : `<strong>[Pengayaan Sumber Belajar]</strong> Peserta didik menelaah contoh kasus tambahan dari buku teks dan lingkungan sekolah untuk memperdalam pemahaman "${materi}". <strong>(Mengaplikasikan – Bermakna)</strong>`;
-
-    tahapMengaplikasikan = [
-      `<strong>[Pengorganisasian Belajar]</strong> Peserta didik membentuk kelompok belajar heterogen (4–5 orang) melalui permainan pengelompokan yang menyenangkan di kelas SDN 4 Pulubala. <strong>(Mengaplikasikan – Menggembirakan)</strong>`,
-      `<strong>[Pembagian Peran & LKPD]</strong> Setiap kelompok membagi tugas anggota (ketua, pencatat, penyaji, pengatur waktu) dan mencermati masalah pada Lembar Kerja Peserta Didik (LKPD). <strong>(Mengaplikasikan – Berkesadaran)</strong>`,
-      `<strong>[Penyelidikan & Eksplorasi (${model})]</strong> Peserta didik berdiskusi aktif mengumpulkan data, menguji hipotesis, dan menganalisis permasalahan "${materi}" sesuai sintaks <em>${model}</em>. <strong>(Mengaplikasikan – Kolaboratif)</strong>`,
-      langkahKkaUmum,
-      `<strong>[Pendampingan Guru]</strong> Guru berkeliling memfasilitasi diskusi kelompok dan memberikan pertanyaan pemandu bagi peserta didik yang mengalami hambatan. <strong>(Mengaplikasikan – Bermakna)</strong>`,
-      `<strong>[Pengembangan Karya]</strong> Peserta didik menyusun laporan hasil penyelidikan ke dalam peta pikiran, poster mini, atau ringkasan terstruktur. <strong>(Mengaplikasikan – Kreatif)</strong>`,
-      `<strong>[Presentasi & Diskusi Kelas]</strong> Perwakilan kelompok mempresentasikan hasil karya di depan kelas sementara kelompok lain memberikan tanggapan dan apresiasi. <strong>(Mengaplikasikan – Menggembirakan)</strong>`
-    ];
+   function formatNamaGelarBaku(namaRaw) {
+    let s = String(namaRaw || '').trim();
+    if (!s) return '';
+    s = s.replace(/\s+/g, ' ');
+    s = s.replace(/\b([A-Za-z])\s+(?=[A-Z][a-z]{2,})/g, '$1. ');
+    s = s.replace(/,?\s*S\.?\s*Pd\.?\s*SD\.?/gi, ', S.Pd.SD.');
+    s = s.replace(/,?\s*S\.?\s*Pd\.?\s*I\.?/gi, ', S.Pd.I.');
+    s = s.replace(/,?\s*S\.?\s*Pd\.?(?!\s*(?:SD|I)\b)/gi, ', S.Pd.');
+    s = s.replace(/,?\s*M\.?\s*Pd\.?/gi, ', M.Pd.');
+    s = s.replace(/,?\s*S\.?\s*Ag\.?/gi, ', S.Ag.');
+    s = s.replace(/,?\s*S\.?\s*Kom\.?/gi, ', S.Kom.');
+    s = s.replace(/,\s*,+/g, ',').replace(/\.\.+/g, '.').trim();
+    return s;
   }
 
-  // TAHAP 3: MEREFLEKSIKAN (Penguatan, Penyimpulan, & Refleksi Diri)
-  const tahapMerefleksikan = [
-    `<strong>[Tahap Merefleksikan]</strong> Guru memberikan penguatan konsep esensial serta meluruskan miskonsepsi yang muncul selama proses pembelajaran "${materi}". <strong>(Merefleksikan – Bermakna)</strong>`,
-    `<strong>[Tahap Merefleksikan]</strong> Peserta didik bersama guru menyimpulkan poin-poin penting pembelajaran "${materi}" secara runtut. <strong>(Merefleksikan – Berkesadaran)</strong>`,
-    `<strong>[Tahap Merefleksikan]</strong> Peserta didik menuliskan refleksi singkat mengenai hal baru yang dipahami, perasaan selama belajar, dan penerapan "${materi}" dalam kehidupan sehari-hari. <strong>(Merefleksikan – Menggembirakan)</strong>`
-  ];
+  function build12LangkahIntiRPM(materi, jpAktif = 4, modelOverride = '') {
+    const model = modelOverride || (typeof appState !== 'undefined' && appState.selectedRpmModel) ? (modelOverride || appState.selectedRpmModel) : 'Problem Based Learning (PBL)';
+    const pakaiKka = (typeof appState !== 'undefined' && appState.rpmIntegrasiKka) ? true : false;
+    const totalMenitInti = Math.max(40, (parseInt(jpAktif, 10) || 4) * 35 - 30);
+    const mPembuka = Math.max(10, Math.round(totalMenitInti * 0.22));
+    const mInti = Math.max(20, Math.round(totalMenitInti * 0.58));
+    const mRefleksi = Math.max(10, totalMenitInti - mPembuka - mInti);
+    const mPerLangkahAwal = Math.max(3, Math.round(mPembuka / 3));
+    const mPerLangkahAkhir = Math.max(3, Math.round(mRefleksi / 3));
 
-  return [...tahapMemahami, ...tahapMengaplikasikan, ...tahapMerefleksikan];
-}
+    const tahapMemahami = [
+      `Peserta didik mengamati gambar, tayangan singkat, atau fenomena kontekstual di lingkungan sekitar sekolah yang berkaitan dengan "${materi}" (~${mPerLangkahAwal} menit). (Memahami – Berkesadaran)`,
+      `Peserta didik secara aktif merespons pertanyaan pemantik dari guru untuk menghubungkan pengalaman sehari-hari dengan masalah nyata pada "${materi}" (~${mPerLangkahAwal} menit). (Memahami – Bermakna)`,
+      `Peserta didik menggali informasi awal dari buku ajar dan kartu bacaan untuk mengidentifikasi kata kunci serta konsep dasar "${materi}" (~${mPerLangkahAwal} menit). (Memahami – Menggembirakan)`
+    ];
+
+    let tahapMengaplikasikan = [];
+
+    if (model === 'Rotation Station') {
+      const mStep = Math.max(5, Math.round(mInti / 8));
+      const aktivitasStasiun3 = pakaiKka
+        ? `Putaran 1 – Stasiun 3 (Pos Digital & KKA): Kelompok 3 menerapkan berpikir komputasional dengan mengurutkan pola dan langkah penyelesaian masalah "${materi}" secara sistematis (~${mStep} menit). (Mengaplikasikan – Berkesadaran)`
+        : `Putaran 1 – Stasiun 3 (Pos Tantangan Mandiri): Kelompok 3 menganalisis studi kasus kontekstual dan menyusun solusi nyata penerapan "${materi}" dalam kehidupan sehari-hari (~${mStep} menit). (Mengaplikasikan – Berkesadaran)`;
+      tahapMengaplikasikan = [
+        `Persiapan Rotasi: Guru menjelaskan alur perpindahan 3 stasiun belajar dan membagi peserta didik secara heterogen ke dalam 3 kelompok kecil (masing-masing beranggotakan 4–5 anak) sesuai LKPD Kelompok 1–3 (~${mStep} menit). (Mengaplikasikan – Berkesadaran)`,
+        `Putaran 1 – Stasiun 1 (Pos Bimbingan Guru): Kelompok 1 mendalami konsep inti "${materi}" bersama guru melalui tanya jawab dan klarifikasi pemahaman dasar (~${mStep} menit). (Mengaplikasikan – Bermakna)`,
+        `Putaran 1 – Stasiun 2 (Pos Kolaborasi & LKPD): Kelompok 2 berdiskusi menyelesaikan LKPD dan menyusun peta konsep/ringkasan temuan "${materi}" (~${mStep} menit). (Mengaplikasikan – Kolaboratif)`,
+        aktivitasStasiun3,
+        `Putaran 2 – Rotasi Pertama: Setelah ${mStep} menit, setiap kelompok berpindah stasiun searah jarum jam untuk mengerjakan aktivitas belajar pada pos berikutnya (~${mStep} menit). (Mengaplikasikan – Menggembirakan)`,
+        `Putaran 3 – Rotasi Kedua: Kelompok kembali berotasi menuju stasiun terakhir sehingga seluruh peserta didik merasakan ketiga pengalaman belajar yang berbeda (~${mStep} menit). (Mengaplikasikan – Menggembirakan)`,
+        `Konsolidasi & Presentasi Kelompok: Setiap kelompok merangkum temuan dari ketiga stasiun lalu mempresentasikan hasilnya di depan kelas dengan percaya diri (~${mStep} menit). (Mengaplikasikan – Kolaboratif)`,
+        `Umpan Balik Antar-Kelompok: Kelompok lain memberikan pertanyaan, tanggapan santun, dan apresiasi positif terhadap hasil karya kelompok penyaji (~${mStep} menit). (Mengaplikasikan – Bermakna)`
+      ];
+    } else if (model === 'Project Based Learning (PjBL)') {
+      const mStep = Math.max(5, Math.round(mInti / 6));
+      const langkahKkaPjbl = pakaiKka
+        ? `Sintaks PjBL 3 – Menyusun Jadwal & Alur Logika (Integrasi KKA): Peserta didik menyusun urutan langkah pengerjaan proyek "${materi}" secara algoritmis dan menyepakati target waktu penyelesaian (~${mStep} menit). (Mengaplikasikan – Berkesadaran)`
+        : `Sintaks PjBL 3 – Menyusun Jadwal & Eksplorasi Sumber: Peserta didik bersama guru menyepakati linimasa pengerjaan proyek serta mengumpulkan bahan referensi "${materi}" dari lingkungan sekitar (~${mStep} menit). (Mengaplikasikan – Berkesadaran)`;
+      tahapMengaplikasikan = [
+        `Sintaks PjBL 1 – Pertanyaan Mendasar: Peserta didik dibagi ke dalam 3 kelompok kecil heterogen (4–5 anak per kelompok) dan merumuskan pertanyaan pemandu proyek yang relevan dengan "${materi}" (~${mStep} menit). (Mengaplikasikan – Bermakna)`,
+        `Sintaks PjBL 2 – Mendesain Perencanaan Proyek: Setiap kelompok membagi peran anggota dan merancang desain produk/karya nyata "${materi}" sesuai panduan LKPD Kelompok 1–3 (~${mStep} menit). (Mengaplikasikan – Kolaboratif)`,
+        langkahKkaPjbl,
+        `Sintaks PjBL 4 – Memonitor Keaktifan & Perkembangan Proyek: Peserta didik bekerja sama membuat karya proyek sementara guru berkeliling membimbing dan memantau kemajuan tiap kelompok (~${mStep} menit). (Mengaplikasikan – Menggembirakan)`,
+        `Sintaks PjBL 5 – Menguji Hasil Karya: Perwakilan setiap kelompok memamerkan dan mempresentasikan produk proyek "${materi}" di depan kelas untuk ditanggapi bersama (~${mStep} menit). (Mengaplikasikan – Kolaboratif)`,
+        `Sintaks PjBL 6 – Evaluasi Pengalaman Belajar: Guru dan kelompok lain memberikan umpan balik konstruktif serta apresiasi untuk penyempurnaan karya proyek (~${mStep} menit). (Mengaplikasikan – Bermakna)`
+      ];
+    } else if (model === 'Discovery Learning') {
+      const mStep = Math.max(5, Math.round(mInti / 6));
+      tahapMengaplikasikan = [
+        `Sintaks Discovery 1 – Pemberian Rangsangan (Stimulation): Peserta didik dibagi ke dalam 3 kelompok kecil (4–5 anak per kelompok) dan mengamati stimulus kasus/fakta tentang "${materi}" (~${mStep} menit). (Mengaplikasikan – Berkesadaran)`,
+        `Sintaks Discovery 2 – Pernyataan/Identifikasi Masalah (Problem Statement): Setiap kelompok merumuskan pertanyaan penyelidikan dan dugaan sementara (hipotesis) sesuai fokus kajian pada LKPD Kelompok 1–3 (~${mStep} menit). (Mengaplikasikan – Bermakna)`,
+        `Sintaks Discovery 3 – Pengumpulan Data (Data Collection): Peserta didik mengumpulkan informasi dari bahan bacaan, kartu fakta, dan pengamatan sekitar untuk menjawab rumusan masalah "${materi}" (~${mStep} menit). (Mengaplikasikan – Kolaboratif)`,
+        `Sintaks Discovery 4 – Pengolahan Data (Data Processing): Kelompok mengelompokkan, membandingkan, dan menganalisis data temuan ke dalam bagan atau tabel kerja pada LKPD (~${mStep} menit). (Mengaplikasikan – Berkesadaran)`,
+        `Sintaks Discovery 5 – Pembuktian (Verification): Peserta didik memeriksa kesesuaian hasil pengolahan data dengan dugaan awal serta sumber bacaan dengan bimbingan guru (~${mStep} menit). (Mengaplikasikan – Bermakna)`,
+        `Sintaks Discovery 6 – Menarik Simpulan (Generalization): Setiap kelompok menyajikan kesimpulan temuan di depan kelas dan saling menanggapi secara santun (~${mStep} menit). (Mengaplikasikan – Kolaboratif)`
+      ];
+    } else if (model === 'Inquiry Learning') {
+      const mStep = Math.max(5, Math.round(mInti / 6));
+      tahapMengaplikasikan = [
+        `Sintaks Inquiry 1 – Orientasi Masalah: Peserta didik dibagi ke dalam 3 kelompok kecil (4–5 anak per kelompok) dan mencermati fenomena/pertanyaan utama terkait "${materi}" (~${mStep} menit). (Mengaplikasikan – Berkesadaran)`,
+        `Sintaks Inquiry 2 – Merumuskan Masalah: Setiap kelompok menyusun pertanyaan kunci penyelidikan berdasarkan topik kajian masing-masing pada LKPD Kelompok 1–3 (~${mStep} menit). (Mengaplikasikan – Bermakna)`,
+        `Sintaks Inquiry 3 – Mengajukan Hipotesis: Peserta didik berdiskusi merumuskan jawaban sementara berdasarkan pengetahuan awal mereka tentang "${materi}" (~${mStep} menit). (Mengaplikasikan – Kolaboratif)`,
+        `Sintaks Inquiry 4 – Mengumpulkan Data & Bukti: Kelompok mencari bukti dan informasi relevan dari bacaan serta contoh kontekstual di lingkungan sekitar sekolah (~${mStep} menit). (Mengaplikasikan – Menggembirakan)`,
+        `Sintaks Inquiry 5 – Menguji Hipotesis: Peserta didik menganalisis bukti yang terkumpul untuk memastikan kebenaran dugaan awal dengan pendampingan guru (~${mStep} menit). (Mengaplikasikan – Berkesadaran)`,
+        `Sintaks Inquiry 6 – Merumuskan Kesimpulan & Presentasi: Perwakilan kelompok memaparkan kesimpulan penyelidikan di depan kelas dan menerima tanggapan kelompok lain (~${mStep} menit). (Mengaplikasikan – Kolaboratif)`
+      ];
+    } else if (model === 'Cooperative Learning') {
+      const mStep = Math.max(5, Math.round(mInti / 6));
+      tahapMengaplikasikan = [
+        `Sintaks Cooperative 1 – Menyampaikan Tujuan & Memotivasi: Guru menjelaskan target kerja sama tim dan pentingnya saling menghargai dalam mempelajari "${materi}" (~${mStep} menit). (Mengaplikasikan – Berkesadaran)`,
+        `Sintaks Cooperative 2 – Menyajikan Informasi: Peserta didik menyimak penjelasan ringkas dan bahan bacaan kunci tentang "${materi}" (~${mStep} menit). (Mengaplikasikan – Bermakna)`,        `Sintaks Cooperative 3 – Mengorganisasikan ke dalam Kelompok Belajar: Peserta didik dibagi ke dalam 3 kelompok heterogen (4–5 anak per kelompok) dengan pembagian peran ketua, pencatat, dan penyaji pada LKPD Kelompok 1–3 (~${mStep} menit). (Mengaplikasikan – Kolaboratif)`,
+        `Sintaks Cooperative 4 – Membimbing Kelompok Bekerja & Belajar: Setiap kelompok menyelesaikan tugas analisis dan menyusun karya ringkasan "${materi}" sementara guru berkeliling memberi bimbingan (~${mStep} menit). (Mengaplikasikan – Menggembirakan)`,
+        `Sintaks Cooperative 5 – Evaluasi & Presentasi Hasil Kelompok: Setiap kelompok mempresentasikan hasil kerja timnya di depan kelas untuk ditanggapi kelompok lain (~${mStep} menit). (Mengaplikasikan – Kolaboratif)`,
+        `Sintaks Cooperative 6 – Memberikan Penghargaan Kelompok: Guru dan peserta didik memberikan apresiasi terhadap kekompakan, sikap toleransi, dan hasil kerja terbaik setiap kelompok (~${mStep} menit). (Mengaplikasikan – Bermakna)`
+      ];
+    } else {
+      const mStep = Math.max(5, Math.round(mInti / 6));
+      const langkahKkaPbl = pakaiKka
+        ? `Sintaks PBL 3 – Membimbing Penyelidikan (Integrasi KKA): Kelompok mengumpulkan informasi dan menyusun alur logika pemecahan masalah "${materi}" secara sistematis dengan pendampingan guru (~${mStep} menit). (Mengaplikasikan – Berkesadaran)`
+        : `Sintaks PBL 3 – Membimbing Penyelidikan Kelompok: Peserta didik berkolaborasi menggali informasi dari kartu bacaan dan lingkungan sekitar untuk menemukan penyebab serta solusi masalah "${materi}" dengan bimbingan guru (~${mStep} menit). (Mengaplikasikan – Berkesadaran)`;
+      tahapMengaplikasikan = [
+        `Sintaks PBL 1 – Orientasi Peserta Didik pada Masalah: Guru menyajikan masalah kontekstual nyata yang berkaitan dengan "${materi}" agar peserta didik tergerak mencari solusinya (~${mStep} menit). (Mengaplikasikan – Bermakna)`,
+        `Sintaks PBL 2 – Mengorganisasikan Peserta Didik untuk Belajar: Peserta didik dibagi ke dalam 3 kelompok kecil heterogen (4–5 anak per kelompok) dan membagi peran sesuai panduan LKPD Kelompok 1–3 (~${mStep} menit). (Mengaplikasikan – Kolaboratif)`,
+        langkahKkaPbl,
+        `Sintaks PBL 4a – Mengembangkan Hasil Karya: Setiap kelompok menyusun hasil penyelidikan dan gagasan solusi ke dalam bagan/peta pikiran kreatif pada kertas kerja kelompok (~${mStep} menit). (Mengaplikasikan – Menggembirakan)`,
+        `Sintaks PBL 4b – Menyajikan Hasil Karya: Perwakilan tiap kelompok mempresentasikan hasil karya pemecahan masalah "${materi}" di depan kelas dengan percaya diri (~${mStep} menit). (Mengaplikasikan – Kolaboratif)`,
+        `Sintaks PBL 5 – Menganalisis & Mengevaluasi Proses Pemecahan Masalah: Kelompok lain memberikan tanggapan konstruktif lalu bersama guru mengevaluasi ketepatan solusi yang dihasilkan (~${mStep} menit). (Mengaplikasikan – Bermakna)`
+      ];
+    }
+
+    const tahapMerefleksikan = [
+      `Guru memberikan penguatan konsep esensial serta meluruskan miskonsepsi yang muncul selama pembelajaran "${materi}" (~${mPerLangkahAkhir} menit). (Merefleksikan – Berkesadaran)`,
+      `Peserta didik bersama guru menyimpulkan poin-poin utama pembelajaran "${materi}" secara runtut (~${mPerLangkahAkhir} menit). (Merefleksikan – Bermakna)`,
+      `Peserta didik menuliskan refleksi diri singkat mengenai hal baru yang dipahami, sikap yang perlu dibiasakan, dan rencana penerapan "${materi}" dalam kehidupan sehari-hari (~${mPerLangkahAkhir} menit). (Merefleksikan – Menggembirakan)`
+    ];
+
+    return [...tahapMemahami, ...tahapMengaplikasikan, ...tahapMerefleksikan];
+  }
 
     function viewRPM() {
       const { kelas, semester, mapel } = appState.context;
@@ -7280,10 +7324,11 @@ function viewProsem() {
         ? `${materiBersih} (Tahap Penyelesaian Karya Akhir, Presentasi & Evaluasi Menyeluruh — Pertemuan ${pertemuanKe} dari ${totalPertemuan})`
         : `${materiBersih} (Tahap Pendalaman Konsep Lanjutan & Praktik Terbimbing — Pertemuan ${pertemuanKe} dari ${totalPertemuan})`;
 
-  const langkahInti = Array.isArray(appState.geminiRpmIntiMap[rpmAiKey]) && appState.geminiRpmIntiMap[rpmAiKey].length
-    ? appState.geminiRpmIntiMap[rpmAiKey]
-    : build12LangkahIntiRPM(konteksMateriPertemuan);
-  const guru = getActiveGuru();
+ const langkahInti = Array.isArray(appState.geminiRpmIntiMap[rpmAiKey]) && appState.geminiRpmIntiMap[rpmAiKey].length
+  ? appState.geminiRpmIntiMap[rpmAiKey]
+  : build12LangkahIntiRPM(konteksMateriPertemuan, jpPertemuanIni, modelPedagogis);
+const guruRaw = getActiveGuru();
+const guru = Object.assign({}, guruRaw, { nama: formatNamaGelarBaku(guruRaw.nama) });
    window.downloadDocWord = function(jenisDok) {
     const firstCard = document.querySelector('#main-content .card') || document.querySelector('.card');
     if (!firstCard) {
@@ -7588,7 +7633,7 @@ const formatted = escapeHtml(bersih).replace(/(\([^)]+\))/g, '<strong>$1</strong
               <tbody>
                 <tr><td class="label-col">Asesmen Awal (Diagnostik)</td><td>${escapeHtml((appState.geminiRpmFullMap && appState.geminiRpmFullMap[rpmAiKey] && appState.geminiRpmFullMap[rpmAiKey].asesmenAwal) || 'Tanya jawab lisan dan kuis pemantik singkat untuk memetakan kesiapan dan pengetahuan awal peserta didik.')}</td></tr>
                 <tr><td class="label-col">Asesmen Proses (Formatif)</td><td>${escapeHtml((appState.geminiRpmFullMap && appState.geminiRpmFullMap[rpmAiKey] && appState.geminiRpmFullMap[rpmAiKey].asesmenProses) || 'Observasi keaktifan diskusi kelompok, kolaborasi, penalaran kritis, serta penilaian kinerja saat mengerjakan LKPD.')}</td></tr>
-                <tr><td class="label-col">Asesmen Akhir (Sumatif)</td><td>${escapeHtml((appState.geminiRpmFullMap && appState.geminiRpmFullMap[rpmAiKey] && appState.geminiRpmFullMap[rpmAiKey].asesmenAkhir) || 'Tes tertulis pemahaman konsep dan evaluasi produk hasil karya kelompok sesuai KKTP.')}</td></tr>
+        <tr><td class="label-col">Asesmen Akhir (Sumatif)</td><td>${escapeHtml((appState.geminiRpmFullMap && appState.geminiRpmFullMap[rpmAiKey] && appState.geminiRpmFullMap[rpmAiKey].asesmenAkhir) || `Tes tertulis berbasis bacaan kontekstual mengenai "${materiBersih}" yang terdiri atas 4 butir soal analisis terstruktur lengkap dengan pedoman penskoran (Lampiran 4) untuk mengukur ketercapaian tujuan pembelajaran secara objektif.`)}</td></tr>
               </tbody>
             </table>
           </div>
@@ -7764,61 +7809,61 @@ const formatted = escapeHtml(bersih).replace(/(\([^)]+\))/g, '<strong>$1</strong
           </div>
         `;
 
-              const paketPertanyaanRamahAnak = [
+                    const paketPertanyaanRamahAnak = [
           [
             {
-              judul: `1. Apa saja fakta yang kalian temukan?`,
-              uraian: `Baca kembali kotak bacaan di atas! Tuliskan 3 hal penting yang kalian ketahui tentang <em>${escapeHtml(materiBersih)}</em>!`
+              judul: '1. Mengidentifikasi Unsur Penting:',
+              uraian: `Cermati kartu bacaan di atas! Tuliskan minimal 3 fakta atau unsur utama yang terdapat pada <em>${escapeHtml(materiBersih)}</em> beserta ciri khasnya!`
             },
             {
-              judul: `2. Bagaimana contohnya di sekitar kita?`,
-              uraian: `Diskusikan bersama teman kelompokmu, lalu tuliskan 2 contoh nyata yang ada di lingkungan Pulubala atau Kabupaten Gorontalo!`
+              judul: '2. Mengelompokkan & Membandingkan Contoh Lokal:',
+              uraian: `Bandingkan 2 contoh nyata <em>${escapeHtml(materiBersih)}</em> yang ada di sekitar Kabupaten Gorontalo atau daerah lain di Indonesia ke dalam bentuk tabel/poin perbandingan sederhana!`
             },
             {
-              judul: `3. Apa kesimpulan kelompok kalian?`,
-              uraian: `${appState.rpmIntegrasiKka ? 'Tuliskan langkah-langkah berurutan dan ' : 'Tuliskan '}rangkuman singkat hasil diskusi <strong>Kelompok ${k}</strong> untuk dipresentasikan!`
+              judul: '3. Merumuskan Makna & Sikap:',
+              uraian: `${appState.rpmIntegrasiKka ? 'Susun urutan langkah sistematis dan r' : 'R'}umuskan 1 paragraf kesimpulan <strong>Kelompok ${k}</strong> mengenai pentingnya menghargai dan melestarikan <em>${escapeHtml(materiBersih)}</em>!`
             }
           ],
           [
             {
-              judul: `1. Apa yang terjadi dalam cerita di atas?`,
-              uraian: `Ceritakan kembali secara singkat perbedaan atau kejadian penting yang dialami tokoh dalam cerita kasus <strong>Kelompok ${k}</strong>!`
+              judul: '1. Menemukan Inti Peristiwa dalam Kasus:',
+              uraian: `Baca cerita studi kasus di atas dengan saksama! Jelaskan situasi utama yang dialami tokoh dan sikap positif apa yang ditunjukkan dalam cerita <strong>Kelompok ${k}</strong>!`
             },
             {
-              judul: `2. Mengapa hal itu bisa terjadi?`,
-              uraian: `Diskusikan bersama kelompokmu! Jelaskan alasan atau penyebab terjadinya peristiwa pada cerita tersebut terkait <em>${escapeHtml(materiBersih)}</em>!`
+              judul: '2. Menganalisis Hubungan Sebab-Akibat:',
+              uraian: `Diskusikan bersama anggota kelompokmu! Mengapa perbedaan atau peristiwa pada cerita tersebut dapat terjadi, dan apa akibatnya bagi kerukunan bersama?`
             },
             {
-              judul: `3. Apa kesimpulan kelompok kalian?`,
-              uraian: `${appState.rpmIntegrasiKka ? 'Susun langkah penyelesaian secara runtut dan ' : 'Tuliskan '}kesimpulan kelompok kalian untuk dibacakan di depan kelas!`
+              judul: '3. Menarik Pelajaran Berharga (Hikmah):',
+              uraian: `${appState.rpmIntegrasiKka ? 'Urutkan langkah penerapan secara logis dan t' : 'T'}uliskan 2 pelajaran berharga yang dapat diterapkan siswa kelas ${kelas} di sekolah berdasarkan studi kasus tersebut!`
             }
           ],
           [
             {
-              judul: `1. Apa masalah yang terjadi pada cerita?`,
-              uraian: `Baca cerita masalah di atas! Tuliskan masalah utama yang sedang terjadi dan siapa saja yang terkena dampaknya!`
+              judul: '1. Menemukan Akar Permasalahan:',
+              uraian: `Cermati skenario masalah di atas! Identifikasi masalah pokok yang sedang terjadi, siapa yang terdampak, dan 2 faktor penyebab utamanya!`
             },
             {
-              judul: `2. Apa penyebab dan bagaimana cara mengatasinya?`,
-              uraian: `Diskusikan bersama teman kelompokmu! Tuliskan penyebab masalah tersebut dan minimal 2 cara mudah untuk menyelesaikannya!`
+              judul: '2. Membandingkan Dampak Masalah:',
+              uraian: `Diskusikan bersama kelompokmu! Apa yang akan terjadi jika masalah tersebut dibiarkan terus-menerus dibandingkan jika segera diatasi bersama?`
             },
             {
-              judul: `3. Apa kesimpulan kelompok kalian?`,
-              uraian: `${appState.rpmIntegrasiKka ? 'Tuliskan urutan langkah solusi yang tepat dan ' : 'Tuliskan '}pesan penting dari <strong>Kelompok ${k}</strong> untuk teman-teman sekelas!`
+              judul: '3. Merancang 3 Solusi Aksi Nyata:',
+              uraian: `${appState.rpmIntegrasiKka ? 'Susun algoritma langkah solusi secara berurutan dan t' : 'T'}uliskan 3 langkah solusi konkret yang dapat dilakukan siswa kelas ${kelas} <strong>Kelompok ${k}</strong> untuk mengatasi masalah tersebut!`
             }
           ],
           [
             {
-              judul: `1. Apa tugas kelompok kalian?`,
-              uraian: `Baca tantangan di atas! Tuliskan hal-hal menarik tentang <em>${escapeHtml(materiBersih)}</em> yang akan kalian perkenalkan kepada teman lain!`
+              judul: '1. Menentukan Gagasan & Pesan Utama Karya:',
+              uraian: `Berdasarkan tantangan di atas, tentukan judul menarik dan pesan utama kampanye <strong>Kelompok ${k}</strong> tentang <em>${escapeHtml(materiBersih)}</em>!`
             },
             {
-              judul: `2. Bagaimana langkah-langkahnya?`,
-              uraian: `Diskusikan bersama anggota kelompokmu! Tuliskan 3 langkah atau ide kegiatan sederhana yang bisa langsung dipraktikkan di sekolah!`
+              judul: '2. Menyusun Rancangan Isi / Peta Konsep:',
+              uraian: `Rancanglah 3 poin informasi penting atau ilustrasi sederhana yang akan ditampilkan pada poster/karya kelompok agar mudah dipahami teman sekelas!`
             },
             {
-              judul: `3. Apa ajakan atau kesimpulan kelompok kalian?`,
-              uraian: `Tuliskan kalimat ajakan yang menarik dan kesimpulan <strong>Kelompok ${k}</strong> untuk dipresentasikan di depan kelas!`
+              judul: '3. Membuat Slogan / Kalimat Ajakan:',
+              uraian: `Tuliskan 1 kalimat slogan atau ajakan yang santun dan inspiratif dari <strong>Kelompok ${k}</strong> untuk dipresentasikan di depan kelas!`
             }
           ]
         ];
@@ -7850,7 +7895,7 @@ const formatted = escapeHtml(bersih).replace(/(\([^)]+\))/g, '<strong>$1</strong
               <td colspan="2" style="border:none;padding:8px 6px 3px 6px;font-weight:700;">Ketua &amp; Anggota Kelompok ${k}:</td>
             </tr>
           </table>
-          <table style="width:100%;border-collapse:collapse;font-size:12.5px;font-weight:600;margin-top:2px;">
+                   <table style="width:100%;border-collapse:collapse;font-size:12.5px;font-weight:600;margin-top:2px;">
             <tr>
               <td style="width:33.3%;border:none;padding:3px 6px;">1. ....................................</td>
               <td style="width:33.3%;border:none;padding:3px 6px;">2. ....................................</td>
@@ -7859,10 +7904,10 @@ const formatted = escapeHtml(bersih).replace(/(\([^)]+\))/g, '<strong>$1</strong
             <tr>
               <td style="width:33.3%;border:none;padding:3px 6px;">4. ....................................</td>
               <td style="width:33.3%;border:none;padding:3px 6px;">5. ....................................</td>
-              <td style="width:33.3%;border:none;padding:3px 6px;">6. ....................................</td>
+              <td style="width:33.3%;border:none;padding:3px 6px;">&nbsp;</td>
             </tr>
           </table>
-        </div>
+          </div>
             <div class="doc-section-title">A. Tujuan Kegiatan Kelompok ${k}</div>
             <p style="font-size:12.5px;margin-bottom:10px;">Melalui model pembelajaran <strong>${escapeHtml(modelPedagogis)}</strong> dengan fokus kajian <strong>${escapeHtml(fokusKelompokIni)}</strong>, ${escapeHtml(currentAtp.tujuanPembelajaran)}</p>
             <div class="doc-section-title">B. Langkah Kerja Kelompok ${k} (Selaras Kegiatan Inti)</div>
@@ -7989,61 +8034,71 @@ const formatted = escapeHtml(bersih).replace(/(\([^)]+\))/g, '<strong>$1</strong
           const customBacaanMap = appState.customRpmBacaanMap || {};
           const bacaanCustom = customBacaanMap[rpmAiKey];
           const aiObj = appState.geminiRpmFullMap && appState.geminiRpmFullMap[rpmAiKey];
-          const matInd = String(materiBersih || '').toLowerCase();
-          const mapelLow = String(mapel || '').toLowerCase();
-          const isWilInd = matInd.includes('wilayah') || matInd.includes('geografis') || matInd.includes('peta') || matInd.includes('daerah') || matInd.includes('provinsi');
-          const isBahasa = mapelLow.includes('bahasa') || mapelLow.includes('muatan lokal') || mapelLow.includes('gorontalo') || matInd.includes('awalan') || matInd.includes('imbuhan') || matInd.includes('kalimat') || matInd.includes('kata');
-          const isMtk = mapelLow.includes('matematika') || matInd.includes('pecahan') || matInd.includes('bangun') || matInd.includes('luas') || matInd.includes('keliling') || matInd.includes('bilangan');
+                  const matInd = String(`${materiBersih} ${currentAtp.tujuanPembelajaran || ''}`).toLowerCase();
+        const mapelLow = String(mapel || '').toLowerCase();
+        const isBudayaInd = /(budaya|adat|suku|tradisi|bhinneka|keberagaman|kesenian|tarian|lagu daerah|pakaian adat|makanan khas|toleransi|gotong royong)/i.test(matInd);
+        const isWilInd = !isBudayaInd && /(wilayah|geografis|kenampakan alam|bentang alam|peta|kabupaten|provinsi|gunung|pantai|sungai|danau)/i.test(matInd);
+        const isBahasa = mapelLow.includes('bahasa') || mapelLow.includes('muatan lokal') || mapelLow.includes('gorontalo') || matInd.includes('awalan') || matInd.includes('imbuhan') || matInd.includes('kalimat') || matInd.includes('paragraf') || matInd.includes('puisi') || matInd.includes('cerita');
+        const isMtk = mapelLow.includes('matematika') || matInd.includes('pecahan') || matInd.includes('bangun') || matInd.includes('luas') || matInd.includes('keliling') || matInd.includes('bilangan') || matInd.includes('volume') || matInd.includes('sudut');
+        const sekNamaInd = escapeHtml(appState.identitas.namaSekolah || 'SDN 4 Pulubala');
 
-          let bacaanInd = '';
-          let daftarSoalInd = [];
+        let bacaanInd = '';
+        let daftarSoalInd = [];
 
-          if (bacaanCustom && bacaanCustom.trim()) {
-            const teksBersih = escapeHtml(bacaanCustom.trim());
-            const kalimatPertama = teksBersih.split(/[.!?]/)[0] || teksBersih.slice(0, 70);
-            bacaanInd = teksBersih.replace(/\n/g, '<br>');
-            daftarSoalInd = [
-              `Berdasarkan bacaan di atas, ceritakan kembali dengan bahasamu sendiri peristiwa atau penjelasan tentang <em>"${kalimatPertama}..."</em>!`,
-              `Sebutkan <strong>2 hal penting atau contoh nyata</strong> yang terdapat di dalam bacaan tentang <strong>${escapeHtml(materiBersih)}</strong> tersebut!`,
-              `Apa manfaat atau pelajaran baik yang bisa kamu tiru dari cerita bacaan di atas untuk kegiatan di rumah maupun di sekolah?`,
-              `Jika kamu diminta menjelaskan isi bacaan di atas kepada temanmu yang belum paham, tuliskan <strong>3 langkah atau poin penjelasanmu</strong> secara berurutan!`
-            ];
-          } else if (aiObj && Array.isArray(aiObj.soalIndividu) && aiObj.soalIndividu.length >= 4) {
-            bacaanInd = escapeHtml(aiObj.bacaanIndividu || `Hari ini di kelas ${kelas} SDN 4 Pulubala, Siti, Edo, dan teman-teman belajar bersama tentang <strong>${escapeHtml(materiBersih)}</strong> dengan gembira. Mereka berdiskusi dan mencoba contoh-contoh sederhana yang sering ditemui di rumah maupun di sekolah.`);
-            daftarSoalInd = aiObj.soalIndividu.slice(0, 4).map(s => escapeHtml(String(s)));
-          } else if (isWilInd) {
-            bacaanInd = `Di Provinsi Gorontalo terdapat berbagai bentuk wilayah yang berbeda. Di daerah perbukitan dan dataran seperti <strong>Kecamatan Pulubala</strong>, udara terasa sejuk dan banyak warga bekerja sebagai petani jagung atau berkebun. Sedangkan di daerah pesisir pantai, banyak warga bekerja sebagai nelayan.`;
-            daftarSoalInd = [
-              `Apa saja <strong>2 perbedaan</strong> alam dan pekerjaan warga di <strong>Pulubala</strong> dengan daerah pesisir pantai?`,
-              `Sebutkan <strong>2 contoh</strong> kenampakan alam (seperti gunung, sungai, atau pantai) yang ada di sekitar Gorontalo!`,
-              `Jika melihat selokan di dekat rumah tersumbat sampah saat hujan, apa <strong>2 cara mudah</strong> untuk membersihkannya?`,
-              `Tuliskan <strong>3 langkah berurutan</strong> yang bisa kamu lakukan setiap hari agar lingkungan sekolah tetap bersih!`
-            ];
-          } else if (isBahasa) {
-            bacaanInd = `Hari ini di kelas ${kelas} SDN 4 Pulubala, Siti dan Edo belajar tentang <strong>${escapeHtml(materiBersih)}</strong>. Ibu Guru menjelaskan bahwa penggunaan kata yang tepat membuat percakapan kita menjadi sopan, jelas, dan mudah dimengerti oleh orang tua maupun teman.`;
-            daftarSoalInd = [
-              `Menurut bacaan di atas, mengapa kita perlu memakai <strong>${escapeHtml(materiBersih)}</strong> dengan tepat saat berbicara?`,
-              `Tuliskan <strong>2 contoh kata atau kalimat sederhana</strong> yang menggunakan aturan <strong>${escapeHtml(materiBersih)}</strong>!`,
-              `Jika ada temanmu yang keliru mengucapkan kata tersebut saat berdiskusi, bagaimana cara sopan untuk mengingatkannya?`,
-              `Buatlah <strong>1 kalimat ajakan yang baik</strong> untuk temanmu di sekolah dengan memakai materi <strong>${escapeHtml(materiBersih)}</strong>!`
-            ];
-          } else if (isMtk) {
-            bacaanInd = `Di kantin dan kelas ${kelas} SDN 4 Pulubala, Siti dan Edo sering menggunakan hitungan <strong>${escapeHtml(materiBersih)}</strong> dalam kegiatan sehari-hari, misalnya saat membagi kue bersama teman, mengukur panjang meja belajar, atau menghitung uang saku.`;
-            daftarSoalInd = [
-              `Jelaskan dengan bahasamu sendiri, apa kegunaan belajar <strong>${escapeHtml(materiBersih)}</strong> dalam kehidupan sehari-hari!`,
-              `Berikan <strong>2 contoh benda atau kegiatan</strong> di rumah maupun di sekolah yang berkaitan dengan <strong>${escapeHtml(materiBersih)}</strong>!`,
-              `Edo mengalami kesulitan saat menghitung soal <strong>${escapeHtml(materiBersih)}</strong>. Langkah pertama apa yang sebaiknya Edo lakukan agar tidak salah hitung?`,
-              `Tuliskan <strong>3 langkah berurutan</strong> (Langkah 1, 2, dan 3) cara menyelesaikan soal tentang <strong>${escapeHtml(materiBersih)}</strong> dengan teliti!`
-            ];
-          } else {
-            bacaanInd = `Hari ini di kelas ${kelas} SDN 4 Pulubala, Siti dan Edo belajar tentang <strong>${escapeHtml(materiBersih)}</strong>. Mereka mengamati contoh nyata di sekitar sekolah dan berdiskusi bersama agar dapat mempraktikkannya dengan baik di rumah maupun di sekolah.`;
-            daftarSoalInd = [
-              `Tuliskan <strong>2 hal penting</strong> yang kamu pelajari hari ini tentang <strong>${escapeHtml(materiBersih)}</strong> dengan kalimatmu sendiri!`,
-              `Berikan <strong>2 contoh nyata</strong> penerapan <strong>${escapeHtml(materiBersih)}</strong> yang pernah kamu lihat di rumah atau di sekolah!`,
-              `Jika ada temanmu yang belum paham atau keliru mempraktikkan hal tersebut, bagaimana cara baik untuk membantunya?`,
-              `Tuliskan <strong>3 langkah berurutan</strong> (Langkah 1, 2, dan 3) untuk mempraktikkan <strong>${escapeHtml(materiBersih)}</strong> dengan benar!`
-            ];
-          }
+        if (bacaanCustom && bacaanCustom.trim()) {
+          const teksBersih = escapeHtml(bacaanCustom.trim());
+          const kalimatPertama = teksBersih.split(/[.!?]/)[0] || teksBersih.slice(0, 70);
+          bacaanInd = teksBersih.replace(/\n/g, '<br>');
+          daftarSoalInd = [
+            `Berdasarkan bacaan di atas, ceritakan kembali dengan bahasamu sendiri peristiwa atau penjelasan tentang <em>"${kalimatPertama}..."</em>!`,
+            `Sebutkan <strong>2 hal penting atau contoh nyata</strong> yang terdapat di dalam bacaan tentang <strong>${escapeHtml(materiBersih)}</strong> tersebut!`,
+            `Apa manfaat atau pelajaran baik yang bisa kamu tiru dari cerita bacaan di atas untuk kegiatan di rumah maupun di sekolah?`,
+            `Jika kamu diminta menjelaskan isi bacaan di atas kepada temanmu yang belum paham, tuliskan <strong>3 langkah atau poin penjelasanmu</strong> secara berurutan!`
+          ];
+        } else if (aiObj && Array.isArray(aiObj.soalIndividu) && aiObj.soalIndividu.length >= 4) {
+          bacaanInd = escapeHtml(aiObj.bacaanIndividu || `Hari ini di kelas ${kelas} ${sekNamaInd}, Siti, Edo, dan teman-teman belajar bersama tentang ${materiBersih}.`).replace(/inmdonesia/gi, 'Indonesia');
+          daftarSoalInd = aiObj.soalIndividu.slice(0, 4).map(s => escapeHtml(String(s)).replace(/inmdonesia/gi, 'Indonesia'));
+        } else if (isBudayaInd) {
+          bacaanInd = `Indonesia memiliki kekayaan <strong>${escapeHtml(materiBersih)}</strong> yang beragam dari Sabang sampai Merauke. Di kelas ${kelas} <strong>${sekNamaInd}</strong>, siswa-siswi berasal dari latar belakang budaya yang berbeda. Siti mengenakan pakaian adat Gorontalo (<em>Baju Biliu</em>) dan menyanyikan lagu <em>Hulondalo Lipu'u</em>, sedangkan Edo membawa makanan khas daerah asalnya untuk berbagi bersama teman. Meskipun berbeda adat, bahasa daerah, dan kebiasaan, mereka tetap rukun, saling menghormati, dan bekerja sama mengamalkan semboyan <em>Bhinneka Tunggal Ika</em>.`;
+          daftarSoalInd = [
+            `Berdasarkan bacaan di atas, jelaskan dengan bahasamu sendiri apa makna <strong>${escapeHtml(materiBersih)}</strong> bagi persatuan bangsa Indonesia!`,
+            `Sebutkan <strong>2 contoh wujud keberagaman budaya daerah</strong> yang terdapat di Kabupaten Gorontalo atau daerah lain di Indonesia!`,
+            `Jika di kelasmu ada teman yang memiliki logat bahasa daerah atau tradisi yang berbeda denganmu, bagaimana <strong>sikap toleransi</strong> yang sebaiknya kamu tunjukkan?`,
+            `Tuliskan <strong>3 tindakan nyata yang berurutan</strong> yang dapat kamu lakukan setiap hari untuk ikut melestarikan budaya daerah Indonesia di lingkungan sekolah dan rumah!`
+          ];
+        } else if (isWilInd) {
+          bacaanInd = `Di Provinsi Gorontalo terdapat berbagai bentuk wilayah yang berbeda. Di daerah perbukitan dan dataran seperti <strong>Kecamatan Pulubala</strong>, banyak warga berkebun jagung dan kelapa. Sementara di daerah pesisir pantai selatan (Teluk Tomini), warga bekerja sebagai nelayan mencari ikan, serta di bagian tengah terdapat <strong>Danau Limboto</strong>. Perbedaan kenampakan alam ini membuat jenis pekerjaan masyarakat ikut beragam.`;
+          daftarSoalInd = [
+            `Apa saja <strong>2 perbedaan</strong> alam dan pekerjaan warga di <strong>Pulubala</strong> dengan daerah pesisir pantai?`,
+            `Sebutkan <strong>2 contoh</strong> kenampakan alam (seperti gunung, sungai, atau pantai) yang ada di sekitar Gorontalo!`,
+            `Jika melihat selokan di dekat rumah tersumbat sampah saat hujan, apa <strong>2 cara mudah</strong> untuk membersihkannya?`,
+            `Tuliskan <strong>3 langkah berurutan</strong> yang bisa kamu lakukan setiap hari agar lingkungan sekolah tetap bersih!`
+          ];
+        } else if (isBahasa) {
+          bacaanInd = `Hari ini di kelas ${kelas} <strong>${sekNamaInd}</strong>, Siti dan Edo membaca teks cerita pendek bersama ibu guru. Mereka belajar menemukan gagasan pokok serta memperhatikan penggunaan <strong>${escapeHtml(materiBersih)}</strong> agar kalimat yang ditulis terasa runtut, santun, dan mudah dipahami pembaca.`;
+          daftarSoalInd = [
+            `Menurut bacaan di atas, mengapa kita perlu memakai <strong>${escapeHtml(materiBersih)}</strong> dengan tepat saat berbicara maupun menulis?`,
+            `Tuliskan <strong>2 contoh kata atau kalimat sederhana</strong> yang menggunakan aturan <strong>${escapeHtml(materiBersih)}</strong>!`,
+            `Jika ada temanmu yang keliru mengucapkan atau menuliskan kata tersebut saat berdiskusi, bagaimana cara sopan untuk mengingatkannya?`,
+            `Buatlah <strong>1 kalimat ajakan yang baik</strong> untuk temanmu di sekolah dengan memakai materi <strong>${escapeHtml(materiBersih)}</strong>!`
+          ];
+        } else if (isMtk) {
+          bacaanInd = `Di kantin dan kelas ${kelas} <strong>${sekNamaInd}</strong>, Siti dan Edo sering menggunakan hitungan <strong>${escapeHtml(materiBersih)}</strong> dalam kegiatan sehari-hari, seperti membagi kue bersama teman, mengukur panjang meja belajar, serta menghitung jumlah buku di perpustakaan secara teliti.`;
+          daftarSoalInd = [
+            `Jelaskan dengan bahasamu sendiri, apa kegunaan belajar <strong>${escapeHtml(materiBersih)}</strong> dalam kehidupan sehari-hari!`,
+            `Berikan <strong>2 contoh benda atau kegiatan</strong> di rumah maupun di sekolah yang berkaitan dengan <strong>${escapeHtml(materiBersih)}</strong>!`,
+            `Edo mengalami kesulitan saat menghitung soal <strong>${escapeHtml(materiBersih)}</strong>. Langkah pertama apa yang sebaiknya Edo lakukan agar tidak salah hitung?`,
+            `Tuliskan <strong>3 langkah berurutan</strong> (Langkah 1, 2, dan 3) cara menyelesaikan soal tentang <strong>${escapeHtml(materiBersih)}</strong> dengan teliti!`
+          ];
+        } else {
+          bacaanInd = `Hari ini di kelas ${kelas} <strong>${sekNamaInd}</strong>, Siti dan Edo belajar tentang <strong>${escapeHtml(materiBersih)}</strong>. Mereka mengamati contoh nyata di lingkungan sekitar sekolah dan berdiskusi bersama teman agar dapat mempraktikkan pemahaman tersebut dalam kehidupan sehari-hari dengan penuh tanggung jawab.`;
+          daftarSoalInd = [
+            `Tuliskan <strong>2 hal penting</strong> yang kamu pelajari hari ini tentang <strong>${escapeHtml(materiBersih)}</strong> dengan kalimatmu sendiri!`,
+            `Berikan <strong>2 contoh nyata</strong> penerapan <strong>${escapeHtml(materiBersih)}</strong> yang pernah kamu lihat di rumah atau di sekolah!`,
+            `Jika ada temanmu yang belum paham atau keliru mempraktikkan hal tersebut, bagaimana cara baik untuk membantunya?`,
+            `Tuliskan <strong>3 langkah berurutan</strong> (Langkah 1, 2, dan 3) untuk mempraktikkan <strong>${escapeHtml(materiBersih)}</strong> dengan benar!`
+          ];
+        }
 
           const teksPolosAwal = bacaanCustom || bacaanInd.replace(/<[^>]+>/g, '');
           const sedangEdit = Boolean(window._editBacaanRpmAktif);
@@ -8096,12 +8151,11 @@ const formatted = escapeHtml(bersih).replace(/(\([^)]+\))/g, '<strong>$1</strong
           const aiObj = appState.geminiRpmFullMap && appState.geminiRpmFullMap[rpmAiKey];
           const matLow = String(materiBersih || '').toLowerCase();
           const mapelLow = String(mapel || '').toLowerCase();
-          const isWilayah = matLow.includes('wilayah') || matLow.includes('geografis') || matLow.includes('peta') || matLow.includes('daerah') || matLow.includes('provinsi');
-          const isBahasa = mapelLow.includes('bahasa') || mapelLow.includes('muatan lokal') || mapelLow.includes('gorontalo') || matLow.includes('awalan') || matLow.includes('imbuhan') || matLow.includes('kalimat') || matLow.includes('kata');
-          const isMtk = mapelLow.includes('matematika') || matLow.includes('pecahan') || matLow.includes('bangun') || matLow.includes('luas') || matLow.includes('keliling') || matLow.includes('bilangan');
-          const isNorma = matLow.includes('norma') || matLow.includes('aturan') || matLow.includes('hak') || matLow.includes('kewajiban');
-          const isBudaya = matLow.includes('budaya') || matLow.includes('keberagaman') || matLow.includes('suku') || matLow.includes('adat');
-
+                 const isBudaya = /(budaya|adat|suku|tradisi|bhinneka|keberagaman|kesenian|tarian|lagu daerah|pakaian adat|makanan khas|toleransi|gotong royong)/i.test(matLow);
+        const isWilayah = !isBudaya && /(wilayah|geografis|kenampakan alam|bentang alam|peta|kabupaten|provinsi|gunung|pantai|sungai|danau)/i.test(matLow);
+        const isBahasa = mapelLow.includes('bahasa') || mapelLow.includes('muatan lokal') || mapelLow.includes('gorontalo') || matLow.includes('awalan') || matLow.includes('imbuhan') || matLow.includes('kalimat') || matLow.includes('paragraf') || matLow.includes('puisi') || matLow.includes('cerita');
+        const isMtk = mapelLow.includes('matematika') || matLow.includes('pecahan') || matLow.includes('bangun') || matLow.includes('luas') || matLow.includes('keliling') || matLow.includes('bilangan') || matLow.includes('volume') || matLow.includes('sudut');
+        const isNorma = matLow.includes('norma') || matLow.includes('aturan') || matLow.includes('hak') || matLow.includes('kewajiban');
           let kunciList = [];
           const bacaanCustom = (appState.customRpmBacaanMap || {})[rpmAiKey];
           if (bacaanCustom && bacaanCustom.trim()) {
