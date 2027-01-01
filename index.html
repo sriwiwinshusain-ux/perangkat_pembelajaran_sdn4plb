@@ -7471,7 +7471,7 @@ const guru = Object.assign({}, guruRaw, { nama: formatNamaGelarBaku(guruRaw.nama
       </div>
       <div class="form-group" style="margin-bottom:0;">
         <label class="form-label">Pilih Model Praktik Pedagogis (Pertemuan ${pertemuanKe})</label>
-        <select class="form-control" onchange="appState.selectedRpmModelPerPertemuan['${pertModelKey}']=this.value; appState.selectedRpmModel=this.value; localStorage.setItem('saved_rpm_model', this.value); saveState(); renderCurrentMenu();">
+        <select id="rpm-model-select" class="form-control" onchange="if(!appState.selectedRpmModelPerPertemuan)appState.selectedRpmModelPerPertemuan={};appState.selectedRpmModelPerPertemuan['${pertModelKey}']=this.value; appState.selectedRpmModel=this.value; localStorage.setItem('saved_rpm_model', this.value); saveState(); renderCurrentMenu();">
           ${['Problem Based Learning (PBL)', 'Project Based Learning (PjBL)', 'Discovery Learning', 'Inquiry Learning', 'Cooperative Learning', 'Rotation Station'].map(m =>
             `<option value="${m}" ${modelPedagogis === m ? 'selected' : ''}>${m}</option>`
           ).join('')}
@@ -12799,8 +12799,9 @@ window.susunKegiatanIntiRpmGemini = async function() {
   var sisaJp = totalJpTp - (pertemuanKe - 1) * jpPerPertemuan;
   var jpPertemuanIni = Math.min(jpPerPertemuan, Math.max(1, sisaJp));
 
-  var pertModelKey = tpKeyPert + '_P' + pertemuanKe;
-  var modelPedagogis = (appState.selectedRpmModelPerPertemuan && appState.selectedRpmModelPerPertemuan[pertModelKey])
+      var pertModelKey = tpKeyPert + '_P' + pertemuanKe;
+  var selElRpm = document.getElementById('rpm-model-select');  var modelPedagogis = (selElRpm && selElRpm.value)
+    || (appState.selectedRpmModelPerPertemuan && appState.selectedRpmModelPerPertemuan[pertModelKey])
     || appState.selectedRpmModel
     || localStorage.getItem('saved_rpm_model')
     || 'Problem Based Learning (PBL)';
@@ -12962,10 +12963,14 @@ window.susunKegiatanIntiRpmGemini = async function() {
       asesmenProses: ambilIsiTag('[ASESMEN_PROSES]'),
       asesmenAkhir: ambilIsiTag('[ASESMEN_AKHIR]')
     };
+   
     if (!appState.geminiRpmIntiMap) appState.geminiRpmIntiMap = {};
     appState.geminiRpmIntiMap[rpmAiKey] = intiArr;
+    if (!appState.selectedRpmModelPerPertemuan) appState.selectedRpmModelPerPertemuan = {};
+    appState.selectedRpmModelPerPertemuan[pertModelKey] = modelPedagogis;
+    appState.selectedRpmModel = modelPedagogis;
 
-    if (typeof saveState === 'function') saveState();
+       if (typeof saveState === 'function') saveState();
     renderCurrentMenu();
     showToast('Seluruh isi RPM (Bagian 2, 3, 4 & 5) berhasil disusun oleh Gemini AI!');
   } catch (err) {
