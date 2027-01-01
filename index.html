@@ -7303,7 +7303,8 @@ function viewProsem() {
 
   if (!appState.selectedRpmModelPerPertemuan) appState.selectedRpmModelPerPertemuan = {};
   const pertModelKey = `${tpKeyPert}_P${pertemuanKe}`;
-  const modelPedagogis = appState.selectedRpmModelPerPertemuan[pertModelKey]
+   const modelPedagogis = localStorage.getItem('rpm_model_' + pertModelKey)
+    || appState.selectedRpmModelPerPertemuan[pertModelKey]
     || appState.selectedRpmModel
     || localStorage.getItem('saved_rpm_model')
     || 'Problem Based Learning (PBL)';
@@ -7471,7 +7472,7 @@ const guru = Object.assign({}, guruRaw, { nama: formatNamaGelarBaku(guruRaw.nama
       </div>
       <div class="form-group" style="margin-bottom:0;">
         <label class="form-label">Pilih Model Praktik Pedagogis (Pertemuan ${pertemuanKe})</label>
-        <select id="rpm-model-select" class="form-control" onchange="if(!appState.selectedRpmModelPerPertemuan)appState.selectedRpmModelPerPertemuan={};appState.selectedRpmModelPerPertemuan['${pertModelKey}']=this.value; appState.selectedRpmModel=this.value; localStorage.setItem('saved_rpm_model', this.value); saveState(); renderCurrentMenu();">
+                   <select id="rpm-model-select" class="form-control" onchange="if(!appState.selectedRpmModelPerPertemuan)appState.selectedRpmModelPerPertemuan={};appState.selectedRpmModelPerPertemuan['${pertModelKey}']=this.value; appState.selectedRpmModel=this.value; localStorage.setItem('rpm_model_' + '${pertModelKey}', this.value); localStorage.setItem('saved_rpm_model', this.value); saveState(); renderCurrentMenu();">
           ${['Problem Based Learning (PBL)', 'Project Based Learning (PjBL)', 'Discovery Learning', 'Inquiry Learning', 'Cooperative Learning', 'Rotation Station'].map(m =>
             `<option value="${m}" ${modelPedagogis === m ? 'selected' : ''}>${m}</option>`
           ).join('')}
