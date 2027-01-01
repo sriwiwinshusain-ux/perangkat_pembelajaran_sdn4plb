@@ -7001,22 +7001,50 @@ function viewProsem() {
                 { mIdx: 5, tahun: thDefault + 1, nama: 'Juni' }
               ];
 
-          // Kumpulkan seluruh tanggal hari mengajar efektif secara estafet dalam 1 semester
-          const slotTanggalEfektif = [];
-          daftarBulanSem.forEach(b => {
-            const jmlHari = new Date(b.tahun, b.mIdx + 1, 0).getDate();
-            for (let d = 1; d <= jmlHari; d++) {
-              const dt = new Date(b.tahun, b.mIdx, d);
-              const dow = dt.getDay();
-              const isHariCocok = dow !== 0 && (hariDipilih.length ? hariDipilih.includes(dow) : (dow === 2 || dow === 4));
-              // Lewati minggu awal Juli (MPLS) & minggu akhir Desember/Juni (SAS & Libur Semester)
-              const isLiburAwalAkhir = (b.mIdx === 6 && d <= 12) || ((b.mIdx === 11 || b.mIdx === 5) && d >= 15);
-              if (isHariCocok && !isLiburAwalAkhir) {
-                const mingguKe = Math.min(5, Math.ceil(d / 7));
-                slotTanggalEfektif.push({ mIdx: b.mIdx, tahun: b.tahun, d: d, mingguKe: mingguKe });
-              }
-            }
-          });
+                          // Kumpulkan tanggal efektif per bulan sesuai kuota Minggu Efektif Kalender Pendidikan (Kaldik)
+                const kaldikSemData = Array.isArray(appState.kaldikList)
+                  ? appState.kaldikList.filter(k => String(k.semester || '') === String(semester))
+                  : [];
+                const defaultEfektifSem = semester === '1'
+                  ? { 6: 3, 7: 4, 8: 3, 9: 5, 10: 4, 11: 2 }
+                  : { 0: 3, 1: 4, 2: 3, 3: 3, 4: 4, 5: 2 };
+
+                const slotTanggalEfektif = [];
+                daftarBulanSem.forEach((b, bIdx) => {
+                  const jmlHari = new Date(b.tahun, b.mIdx + 1, 0).getDate();
+                  const rowKaldik = kaldikSemData[bIdx] || kaldikSemData.find(k => String(k.bulan || '').toLowerCase().includes(b.nama.toLowerCase()));
+                  const kuotaMingguEfektif = (rowKaldik && parseInt(rowKaldik.mingguEfektif, 10) > 0)
+                    ? parseInt(rowKaldik.mingguEfektif, 10)
+                    : (defaultEfektifSem[b.mIdx] || 3);
+
+                  const kandidatBulanIni = [];
+                  for (let d = 1; d <= jmlHari; d++) {
+                    const dt = new Date(b.tahun, b.mIdx, d);
+                    const dow = dt.getDay();
+                    const isHariCocok = dow !== 0 && (hariDipilih.length ? hariDipilih.includes(dow) : (dow === 2 || dow === 4));
+                    if (isHariCocok) {
+                      const mingguKe = Math.min(5, Math.ceil(d / 7));
+                      kandidatBulanIni.push({ mIdx: b.mIdx, tahun: b.tahun, d: d, mingguKe: mingguKe });
+                    }
+                  }
+
+                  const daftarMingguUnik = [...new Set(kandidatBulanIni.map(x => x.mingguKe))];
+                  let mingguTerpilih = daftarMingguUnik.slice();
+                  if (mingguTerpilih.length > kuotaMingguEfektif) {
+                    const selisihLibur = mingguTerpilih.length - kuotaMingguEfektif;
+                    if (b.mIdx === 6) {
+                      mingguTerpilih = mingguTerpilih.slice(selisihLibur);
+                    } else if (b.mIdx === 0 && selisihLibur >= 1) {
+                      mingguTerpilih = mingguTerpilih.slice(1, 1 + kuotaMingguEfektif);
+                    } else {
+                      mingguTerpilih = mingguTerpilih.slice(0, kuotaMingguEfektif);
+                    }
+                  }
+
+                  kandidatBulanIni
+                    .filter(x => mingguTerpilih.includes(x.mingguKe))
+                    .forEach(x => slotTanggalEfektif.push(x));
+                });
 
           // Header baris 1 (Nama 6 Bulan) & baris 2 (Minggu 1..5 per bulan)
           let thBulan = '';
