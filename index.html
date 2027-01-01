@@ -8607,7 +8607,7 @@ const guru = Object.assign({}, guruRaw, { nama: formatNamaGelarBaku(guruRaw.nama
         const jadwal10Minggu = (aiData && Array.isArray(aiData.mingguan) && aiData.mingguan.length >= 4)
           ? aiData.mingguan
           : isPanganLokal
-
+? [
                           {
               minggu: `Minggu 1<br>(${jpPerMinggu10} JP)`,
               fokus: 'Mengenal Kekayaan Pangan Lokal Sekitar',
